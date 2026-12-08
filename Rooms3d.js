@@ -1,5 +1,5 @@
 /* Rooms3d.js v7 (2026-12-08) 점프·달리기·시점 버튼·단서 이야기·이모티콘·친구 아바타 */
-/* rooms3d.js — 수학 방탈출: 벽의 문양을 만지면 문제가 열리는 3D 방 5개
+/* rooms3d.js — 탈출 아카데미: 벽의 문양을 만지면 문제가 열리는 3D 방 5개
    사용법
      Rooms3D.mount(상자요소)                 처음 한 번(또는 상자를 바꿀 때) 호출
      Rooms3D.enter(방번호0~4, {figure:"3d:pyramid(4)", onTap:함수, noTarget:true/false, glyphDeg:신탁 위치 각도})

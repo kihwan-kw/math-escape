@@ -7,7 +7,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="theme-color" content="#efdcb0">
-    <title>수학 방탈출</title>
+    <title>탈출 아카데미</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
     <style>
         :root {
@@ -1065,7 +1065,7 @@
     <div class="card">
 
         <div id="joinBox">
-            <h1>🏺 수학 방탈출</h1>
+            <h1>🏺 탈출 아카데미</h1>
             <input type="text" id="code" placeholder="방 코드 (4자리 숫자)">
             <input type="text" id="sid" placeholder="학번">
             <input type="text" id="name" placeholder="이름">
@@ -1225,12 +1225,12 @@
         });
 
         // ---------- 시나리오(이야기) ----------
-        var scId = "pyramid";
+        var scId = "pyramid", subjectName = "";
         function applyScenario(id) {
             scId = id || "pyramid";
             var sc = Escape.setScenario(scId);
             try { if (window.Rooms3D && Rooms3D.setScenario) Rooms3D.setScenario(scId); } catch (e) { }
-            document.querySelector("#joinBox h1").textContent = sc.emoji + " 수학 방탈출";
+            document.querySelector("#joinBox h1").textContent = sc.emoji + " 탈출 아카데미";
         }
 
         // ---------- 입장 ----------
@@ -1246,6 +1246,7 @@
                 if (!snap.exists()) { msg.textContent = "방 코드를 다시 확인해 주세요."; return; }
                 var v = snap.val();
                 applyScenario(v.scenario);
+                subjectName = v.subject || "";
                 room = roomRef(code);
                 problems = v.problems || [];
                 unitName = v.unit || "";
@@ -1285,7 +1286,7 @@
                     $("timer2").textContent = fmt(elapsed());
                 }, 500);
                 showProblem();
-            }, { scenario: scId });
+            }, { scenario: scId, subject: subjectName });
         }
 
         // ---------- 열쇠 조각을 얻은 뒤: 이야기 + 방 이동 ----------

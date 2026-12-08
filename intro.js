@@ -361,7 +361,7 @@ var Intro = (function () {
                         }
                         ga.needsUpdate = true; grit.visible = t > 12.6;
                         // 제목 카드와 밝기
-                        ctl.title(t > .6 && t < 3.6, lab ? "멈춰 버린 시간" : "피라미드의 비밀", "수 학 방 탈 출");
+                        ctl.title(t > .6 && t < 3.6, lab ? "멈춰 버린 시간" : "피라미드의 비밀", "탈 출 아 카 데 미" + (opt && opt.subject ? "  ·  " + String(opt.subject).split("").join(" ") : ""));
                         ctl.fade(1 - ss(0, 1.5, t));
                         ctl.flash(t >= TS && t < TS + .25 ? .5 * (1 - (t - TS) / .25) : 0);
                     },

@@ -53,7 +53,7 @@ var Escape = (function () {
     var scenarios = {
         pyramid: {
             id: "pyramid", emoji: "🏺", name: "피라미드의 비밀", tagline: "고대 피라미드에 갇힌 탐험대 · 모래/거울/불꽃/보물의 방",
-            title: "피라미드의 비밀", subtitle: "수 학 방 탈 출",
+            title: "피라미드의 비밀", subtitle: "탈 출 아 카 데 미",
             rooms: [
                 { name: "모래시계의 방", emoji: "⏳", bg: "#3a2a12", glow: "#f6d57a" },
                 { name: "거울의 방", emoji: "🪞", bg: "#10343b", glow: "#7fe3ef" },
@@ -87,7 +87,7 @@ var Escape = (function () {
         },
         lab: {
             id: "lab", emoji: "⏳", name: "타임머신 연구소", tagline: "시간 균열로 봉쇄된 연구소 · 톱니바퀴/얼음동굴/네온서버/별의 방",
-            title: "멈춰 버린 시간", subtitle: "수 학 방 탈 출",
+            title: "멈춰 버린 시간", subtitle: "탈 출 아 카 데 미",
             rooms: [
                 { name: "톱니바퀴의 방", emoji: "⚙️", bg: "#3a2d12", glow: "#ffcf6a" },
                 { name: "얼음 동굴의 방", emoji: "❄️", bg: "#0f3347", glow: "#9fe8ff" },
@@ -138,7 +138,7 @@ var Escape = (function () {
     function setScenario(id) {
         curSc = scenarios[id] || scenarios.pyramid;
         api.rooms = curSc.rooms;
-        try { document.title = "수학 방탈출 · " + curSc.name; } catch (e) { }
+        try { document.title = "탈출 아카데미 · " + curSc.name; } catch (e) { }
         return curSc;
     }
     function list() { return Object.keys(scenarios).map(function (k) { return scenarios[k]; }); }
