@@ -155,6 +155,7 @@
             <label for="subject">과목</label>
             <select id="subject">
                 <option value="수학">수학</option>
+                <option value="과학">과학</option>
             </select>
             <label for="unit">단원</label>
             <select id="unit">
@@ -212,7 +213,7 @@
         // 처음 열릴 때: 시트에서 단원 목록을 읽어 온다
         function loadUnits() {
             $("unit").innerHTML = "<option>불러오는 중...</option>";
-            getProblems($("grade").value, "수학").then(function (rows) {
+            getProblems($("grade").value, $("subject").value).then(function (rows) {
                 var units = [], count = {};
                 rows.forEach(function (p) {
                     if (!count[p.unit]) { count[p.unit] = 0; units.push(p.unit); }
@@ -234,6 +235,7 @@
             });
         }
         $("grade").addEventListener("change", function () { $("msg").textContent = ""; loadUnits(); });
+        $("subject").addEventListener("change", function () { $("msg").textContent = ""; loadUnits(); });
         loadUnits();
 
         // 방 열기
