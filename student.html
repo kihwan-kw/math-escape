@@ -6,40 +6,60 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>수학 방탈출</title>
     <style>
+        :root {
+            --bg: #efdcb0;
+            --panel: #f8ecd0;
+            --ink: #2a1d0e;
+            --muted: #6d5634;
+            --line: #d6bd86;
+            --gold: #b8861b;
+            --ok: #1d6b3a;
+            --bad: #a8321f;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
         body {
             font-family: "맑은 고딕", sans-serif;
-            background: #1f2937;
-            color: #f9fafb;
+            background: var(--bg);
+            color: var(--ink);
+            margin: 0;
             display: flex;
             justify-content: center;
-            padding: 30px 16px;
+            padding: 24px 14px;
+            font-size: 17px;
         }
 
         .card {
-            background: #374151;
-            border-radius: 12px;
+            background: var(--panel);
+            border: 2px solid var(--line);
+            border-radius: 18px;
             padding: 22px;
             width: 100%;
-            max-width: 480px;
+            max-width: 520px;
         }
 
         h1 {
-            font-size: 20px;
+            font-size: 22px;
             margin: 0 0 12px;
         }
 
         .question {
-            font-size: 22px;
-            margin: 14px 0;
+            font-size: 21px;
+            margin: 12px 0;
+            line-height: 1.5;
         }
 
         input {
             font-size: 20px;
             padding: 10px;
             width: 100%;
-            box-sizing: border-box;
-            border-radius: 8px;
-            border: none;
+            border-radius: 10px;
+            border: 2px solid var(--line);
+            background: #fff8e4;
+            color: var(--ink);
             margin-bottom: 10px;
         }
 
@@ -47,20 +67,84 @@
             font-size: 18px;
             padding: 10px 20px;
             border: none;
-            border-radius: 8px;
-            background: #f59e0b;
+            border-radius: 12px;
+            background: var(--gold);
+            color: #241703;
+            font-weight: 800;
             cursor: pointer;
         }
 
         #msg,
-        #result {
+        #result,
+        #lockMsg {
             margin-top: 12px;
             font-size: 18px;
             font-weight: bold;
+            min-height: 1.4em;
         }
 
         .hidden {
-            display: none;
+            display: none !important;
+        }
+
+        /* 윗줄: 문제 번호와 시간 */
+        .hud {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 800;
+            margin-bottom: 8px;
+        }
+
+        #timer {
+            font-variant-numeric: tabular-nums;
+            color: var(--gold);
+        }
+
+        /* 열쇠 조각 칸 */
+        .keybar {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            margin: 4px 0 12px;
+        }
+
+        .slot {
+            width: 52px;
+            height: 58px;
+            border-radius: 12px;
+            border: 2px dashed var(--line);
+            background: #fff8e4;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            font-weight: 900;
+            color: var(--muted);
+        }
+
+        .slot.on {
+            border: 2px solid var(--gold);
+            background: linear-gradient(160deg, #f6d57a, #c99a2e);
+            color: #2a1a02;
+        }
+
+        .slot.pop {
+            animation: pop .6s;
+        }
+
+        @keyframes pop {
+            0% {
+                transform: scale(.6);
+            }
+
+            60% {
+                transform: scale(1.25);
+            }
+
+            100% {
+                transform: scale(1);
+            }
         }
 
         /* 그림 */
@@ -74,14 +158,14 @@
 
         #solid {
             height: 280px;
-            border-radius: 12px;
-            border: 2px solid #d6bd86;
+            border-radius: 14px;
+            border: 2px solid var(--line);
             background: #e4cd98;
             margin: 10px 0;
             overflow: hidden;
         }
 
-        /* 5지선다 보기 */
+        /* 5지선다 */
         #choices {
             display: grid;
             gap: 8px;
@@ -94,12 +178,103 @@
             text-align: left;
             font-size: 18px;
             padding: 12px 14px;
-            background: #4b5563;
-            color: #f9fafb;
+            background: #fff8e4;
+            color: var(--ink);
+            border: 2px solid var(--line);
+            font-weight: 600;
         }
 
-        .choice:disabled {
-            opacity: .7;
+        /* 이야기 */
+        .storyline {
+            margin: 10px 0;
+            line-height: 1.7;
+            opacity: 0;
+            animation: fadein .8s forwards;
+        }
+
+        @keyframes fadein {
+            to {
+                opacity: 1;
+            }
+        }
+
+        /* 자물쇠 */
+        .dial {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            margin: 10px 0;
+        }
+
+        .dial .slot {
+            width: 60px;
+            height: 70px;
+            font-size: 34px;
+            color: var(--ink);
+        }
+
+        .pad {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .pad button {
+            padding: 14px 0;
+            font-size: 22px;
+            background: #fff8e4;
+            border: 2px solid var(--line);
+            color: var(--ink);
+        }
+
+        .pad button.go {
+            background: var(--gold);
+            border-color: transparent;
+        }
+
+        .shake {
+            animation: shake .45s;
+        }
+
+        @keyframes shake {
+            20% {
+                transform: translateX(-10px);
+            }
+
+            40% {
+                transform: translateX(10px);
+            }
+
+            60% {
+                transform: translateX(-6px);
+            }
+
+            80% {
+                transform: translateX(6px);
+            }
+        }
+
+        .big {
+            font-size: 56px;
+            text-align: center;
+            margin: 6px 0;
+        }
+
+        .stat {
+            font-size: 20px;
+            margin: 6px 0;
+            text-align: center;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            * {
+                animation: none !important;
+            }
+
+            .storyline {
+                opacity: 1;
+            }
         }
     </style>
 </head>
@@ -108,7 +283,7 @@
     <div class="card">
 
         <div id="joinBox">
-            <h1>입장</h1>
+            <h1>🏺 수학 방탈출</h1>
             <input type="text" id="code" placeholder="방 코드 (4자리 숫자)">
             <input type="text" id="sid" placeholder="학번">
             <input type="text" id="name" placeholder="이름">
@@ -121,8 +296,15 @@
             <div>선생님이 시작할 때까지 기다려 주세요.</div>
         </div>
 
+        <div id="storyBox" class="hidden">
+            <h1>🚪 갇혔다!</h1>
+            <div id="storyText"></div>
+            <button id="startBtn" style="margin-top:14px">탐험 시작</button>
+        </div>
+
         <div id="gameBox" class="hidden">
-            <h1 id="stageTitle"></h1>
+            <div class="hud"><span id="stageTitle"></span><span id="timer">00:00</span></div>
+            <div class="keybar" id="keybar" aria-label="열쇠 조각"></div>
             <div class="question" id="question"></div>
             <div id="solid" class="hidden"></div>
             <img id="pimg" class="hidden" alt="문제 그림">
@@ -134,6 +316,23 @@
             <div id="result"></div>
         </div>
 
+        <div id="lockBox" class="hidden">
+            <div class="hud"><span>🔒 황금 자물쇠</span><span id="timer2">00:00</span></div>
+            <div>열쇠 조각을 모두 모았어요! 숫자 4개를 순서대로 눌러 문을 여세요.</div>
+            <div class="keybar" id="keybar2" style="margin-top:12px"></div>
+            <div class="dial" id="dial"></div>
+            <div class="pad" id="pad"></div>
+            <div id="lockMsg"></div>
+        </div>
+
+        <div id="escBox" class="hidden">
+            <div class="big">🎉🚪🎉</div>
+            <h1 style="text-align:center">탈출 성공!</h1>
+            <div class="stat" id="escTime"></div>
+            <div class="stat" id="escWrong"></div>
+            <div class="stat">다른 친구들이 탈출할 때까지 잠시 기다려 주세요.</div>
+        </div>
+
         <div id="endBox" class="hidden">
             <h1>수업이 끝났습니다</h1>
         </div>
@@ -143,74 +342,114 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="solid3d.js"></script>
+    <script src="escape.js"></script>
     <script src="data.js"></script>
     <script>
-        var room = null;
-        var problems = [];
-        var idx = 0;
-        var started = false;
-        var locked = false;
+        var room = null, meRef = null;
+        var problems = [], unitName = "";
+        var key = null;
+        var idx = 0, started = false, locked = false, finished = false;
+        var wrong = 0, tries = 0, startTime = 0, timerId = null, entered = "";
+
+        function $(id) { return document.getElementById(id); }
 
         function show(boxId) {
-            ["joinBox", "waitBox", "gameBox", "endBox"].forEach(function (id) {
-                document.getElementById(id).classList.add("hidden");
+            ["joinBox", "waitBox", "storyBox", "gameBox", "lockBox", "escBox", "endBox"].forEach(function (id) {
+                $(id).classList.add("hidden");
             });
-            document.getElementById(boxId).classList.remove("hidden");
+            $(boxId).classList.remove("hidden");
         }
 
-        // 입장
-        document.getElementById("joinBtn").addEventListener("click", function () {
-            var code = document.getElementById("code").value.trim();
-            var sid = document.getElementById("sid").value.trim();
-            var name = document.getElementById("name").value.trim();
-            var msg = document.getElementById("msg");
+        function fmt(s) {
+            var m = Math.floor(s / 60), r = s % 60;
+            return (m < 10 ? "0" : "") + m + ":" + (r < 10 ? "0" : "") + r;
+        }
+        function elapsed() { return Math.floor((Date.now() - startTime) / 1000); }
+
+        // ---------- 입장 ----------
+        $("joinBtn").addEventListener("click", function () {
+            var code = $("code").value.trim();
+            var sid = $("sid").value.trim();
+            var name = $("name").value.trim();
+            var msg = $("msg");
             if (!code || !sid || !name) { msg.textContent = "세 칸을 모두 입력해 주세요."; return; }
 
             roomRef(code).once("value").then(function (snap) {
                 if (!snap.exists()) { msg.textContent = "방 코드를 다시 확인해 주세요."; return; }
+                var v = snap.val();
                 room = roomRef(code);
-                problems = snap.val().problems || [];
+                problems = v.problems || [];
+                unitName = v.unit || "";
+                key = Escape.makeKey(problems);
 
-                var me = room.child("players").push();
-                me.set({ id: sid, name: name });
-                me.onDisconnect().remove();
+                meRef = room.child("players").push();
+                meRef.set({ id: sid, name: name, progress: 0, total: problems.length });
+                meRef.onDisconnect().remove();
 
                 show("waitBox");
                 room.child("status").on("value", onStatus);
             });
         });
 
-        // 방 상태가 바뀔 때
+        // ---------- 방 상태 ----------
         function onStatus(snap) {
             var status = snap.val();
             if (status === "playing") {
-                if (!started) { started = true; showProblem(); }
+                if (!started) { started = true; showStory(); }
             } else if (status === "ended") {
+                if (finished) return;
+                clearInterval(timerId);
                 Solid3D.clear();
                 show("endBox");
-                document.querySelector("#endBox h1").textContent = "수업이 끝났습니다";
             }
         }
 
-        // 문제 보여 주기
+        // ---------- 이야기 ----------
+        function showStory() {
+            var box = $("storyText");
+            box.innerHTML = "";
+            Escape.story(unitName).forEach(function (line, i) {
+                var d = document.createElement("div");
+                d.className = "storyline";
+                d.style.animationDelay = (i * 1.1) + "s";
+                d.textContent = line;
+                box.appendChild(d);
+            });
+            show("storyBox");
+        }
+        $("startBtn").addEventListener("click", function () {
+            startTime = Date.now();
+            timerId = setInterval(function () {
+                $("timer").textContent = fmt(elapsed());
+                $("timer2").textContent = fmt(elapsed());
+            }, 500);
+            showProblem();
+        });
+
+        // ---------- 열쇠 조각 칸 ----------
+        function renderKeys(el, popIndex) {
+            el.innerHTML = "";
+            key.positions.forEach(function (pos, j) {
+                var s = document.createElement("div");
+                var got = pos < idx;
+                s.className = "slot" + (got ? " on" : "") + (j === popIndex ? " pop" : "");
+                s.textContent = got ? key.digits[j] : "?";
+                el.appendChild(s);
+            });
+        }
+
+        // ---------- 문제 ----------
         function showProblem() {
             locked = false;
-            if (idx >= problems.length) {
-                Solid3D.clear();
-                show("endBox");
-                document.querySelector("#endBox h1").textContent = "모든 문제를 풀었습니다!";
-                return;
-            }
+            if (idx >= problems.length) { showLock(); return; }
             var p = problems[idx];
             show("gameBox");
-            document.getElementById("stageTitle").textContent =
-                "문제 " + (idx + 1) + " / " + problems.length;
-            document.getElementById("question").textContent = p.text;
-            document.getElementById("result").textContent = "";
+            $("stageTitle").textContent = "문제 " + (idx + 1) + " / " + problems.length;
+            renderKeys($("keybar"));
+            $("question").textContent = p.text;
+            $("result").textContent = "";
 
-            // 그림: 3d: 글자면 움직이는 입체도형, 아니면 images 폴더의 그림 파일
-            var solid = document.getElementById("solid");
-            var pimg = document.getElementById("pimg");
+            var solid = $("solid"), pimg = $("pimg");
             Solid3D.clear();
             solid.classList.add("hidden");
             pimg.classList.add("hidden");
@@ -222,9 +461,7 @@
                 pimg.classList.remove("hidden");
             }
 
-            // 답하는 방식: 객관식이면 보기 버튼, 아니면 입력칸
-            var box = document.getElementById("choices");
-            var inputRow = document.getElementById("inputRow");
+            var box = $("choices"), inputRow = $("inputRow");
             box.innerHTML = "";
             if (p.type === "객관식" && p.choices) {
                 inputRow.classList.add("hidden");
@@ -237,34 +474,110 @@
                 });
             } else {
                 inputRow.classList.remove("hidden");
-                document.getElementById("answer").value = "";
+                $("answer").value = "";
             }
         }
 
-        // 채점
         function judge(input) {
             if (locked || idx >= problems.length) return;
-            var result = document.getElementById("result");
+            var result = $("result");
             if (isCorrect(input, problems[idx].answer)) {
                 locked = true;
-                result.textContent = "맞았습니다! 🎉";
-                result.style.color = "#34d399";
+                var j = key.positions.indexOf(idx);
+                result.style.color = "#1d6b3a";
                 idx++;
-                setTimeout(showProblem, 1200);
+                meRef.update({ progress: idx });
+                if (j >= 0) {
+                    result.textContent = "맞았습니다! 🔑 열쇠 조각 획득: " + key.digits[j];
+                    renderKeys($("keybar"), j);
+                    setTimeout(showProblem, 2200);
+                } else {
+                    result.textContent = "맞았습니다! 🎉";
+                    setTimeout(showProblem, 1000);
+                }
             } else {
+                wrong++;
                 result.textContent = "틀렸습니다. 다시 해 보세요.";
-                result.style.color = "#f87171";
+                result.style.color = "#a8321f";
             }
         }
 
-        // 제출 (단답형)
-        function check() {
-            judge(document.getElementById("answer").value.trim());
+        function check() { judge($("answer").value.trim()); }
+        $("submit").addEventListener("click", check);
+        $("answer").addEventListener("keydown", function (e) { if (e.key === "Enter") check(); });
+
+        // ---------- 자물쇠 ----------
+        function renderDial() {
+            var el = $("dial");
+            el.innerHTML = "";
+            for (var i = 0; i < key.digits.length; i++) {
+                var s = document.createElement("div");
+                s.className = "slot" + (i < entered.length ? " on" : "");
+                s.textContent = i < entered.length ? entered.charAt(i) : "";
+                el.appendChild(s);
+            }
         }
-        document.getElementById("submit").addEventListener("click", check);
-        document.getElementById("answer").addEventListener("keydown", function (e) {
-            if (e.key === "Enter") check();
-        });
+
+        function buildPad() {
+            var pad = $("pad");
+            pad.innerHTML = "";
+            ["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0", "열기"].forEach(function (k) {
+                var b = document.createElement("button");
+                b.textContent = k;
+                if (k === "열기") b.className = "go";
+                b.addEventListener("click", function () { press(k); });
+                pad.appendChild(b);
+            });
+        }
+
+        function press(k) {
+            if (finished) return;
+            var msg = $("lockMsg");
+            if (k === "⌫") { entered = entered.slice(0, -1); }
+            else if (k === "열기") { tryOpen(); return; }
+            else if (entered.length < key.digits.length) { entered += k; }
+            msg.textContent = "";
+            renderDial();
+        }
+
+        function tryOpen() {
+            var msg = $("lockMsg");
+            if (entered.length < key.digits.length) {
+                msg.textContent = "숫자 " + key.digits.length + "개를 모두 눌러 주세요.";
+                msg.style.color = "#a8321f";
+                return;
+            }
+            tries++;
+            if (entered === key.code) { escape(); return; }
+            msg.textContent = "철컥! 번호가 맞지 않아요. 열쇠 조각의 순서를 확인해 보세요.";
+            msg.style.color = "#a8321f";
+            var d = $("dial");
+            d.classList.remove("shake"); void d.offsetWidth; d.classList.add("shake");
+            entered = "";
+            renderDial();
+        }
+
+        function showLock() {
+            Solid3D.clear();
+            entered = "";
+            show("lockBox");
+            renderKeys($("keybar2"));
+            buildPad();
+            renderDial();
+            $("lockMsg").textContent = "";
+        }
+
+        // ---------- 탈출 ----------
+        function escape() {
+            finished = true;
+            clearInterval(timerId);
+            var t = elapsed();
+            meRef.onDisconnect().cancel();
+            meRef.update({ done: true, time: t, wrong: wrong, tries: tries, progress: problems.length });
+            $("escTime").textContent = "걸린 시간 " + fmt(t);
+            $("escWrong").textContent = "오답 " + wrong + "번 · 자물쇠 시도 " + tries + "번";
+            show("escBox");
+        }
     </script>
 </body>
 

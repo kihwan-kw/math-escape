@@ -4,164 +4,300 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>교사 대시보드</title>
+    <title>수학 방탈출 - 교사 화면</title>
     <style>
-        body {
-            font-family: "맑은 고딕", sans-serif;
-            background: #1f2937;
-            color: #f9fafb;
-            display: flex;
-            justify-content: center;
-            padding: 30px 16px;
+        :root {
+            --bg: #efdcb0;
+            --panel: #f8ecd0;
+            --ink: #2a1d0e;
+            --muted: #6d5634;
+            --line: #d6bd86;
+            --gold: #b8861b;
+            --ok: #1d6b3a;
         }
 
-        .wrap {
-            width: 100%;
-            max-width: 520px;
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "맑은 고딕", sans-serif;
+            background: var(--bg);
+            color: var(--ink);
+            margin: 0;
+            padding: 24px 14px;
+            display: flex;
+            justify-content: center;
+            font-size: 17px;
         }
 
         .card {
-            background: #374151;
-            border-radius: 12px;
+            background: var(--panel);
+            border: 2px solid var(--line);
+            border-radius: 18px;
             padding: 22px;
-            margin-bottom: 16px;
+            width: 100%;
+            max-width: 640px;
         }
 
         h1 {
             font-size: 22px;
-            margin: 0 0 12px;
+            margin: 0 0 14px;
         }
 
-        h2 {
-            font-size: 18px;
-            margin: 0 0 10px;
+        label {
+            display: block;
+            font-weight: 800;
+            color: var(--muted);
+            font-size: 15px;
+            margin: 10px 0 4px;
         }
 
         select {
+            width: 100%;
             font-size: 18px;
-            padding: 8px;
-            border-radius: 8px;
-            margin: 4px 8px 4px 0;
+            padding: 10px;
+            border-radius: 10px;
+            border: 2px solid var(--line);
+            background: #fff8e4;
+            color: var(--ink);
         }
 
         button {
             font-size: 18px;
-            padding: 10px 18px;
-            margin: 8px 8px 0 0;
+            padding: 10px 20px;
             border: none;
-            border-radius: 8px;
-            background: #f59e0b;
+            border-radius: 12px;
+            background: var(--gold);
+            color: #241703;
+            font-weight: 800;
             cursor: pointer;
+            margin: 14px 8px 0 0;
         }
 
-        button.gray {
-            background: #9ca3af;
+        button.sub {
+            background: #fff8e4;
+            border: 2px solid var(--line);
+            color: var(--ink);
         }
 
-        #code {
-            font-size: 64px;
-            font-weight: bold;
-            letter-spacing: 8px;
-            color: #fcd34d;
-            margin: 8px 0;
-        }
-
-        li {
-            font-size: 18px;
-            margin: 4px 0;
+        button:disabled {
+            opacity: .5;
+            cursor: default;
         }
 
         .hidden {
-            display: none;
+            display: none !important;
+        }
+
+        #msg {
+            margin-top: 10px;
+            font-weight: bold;
+            min-height: 1.4em;
+        }
+
+        .code {
+            font-size: 64px;
+            font-weight: 900;
+            color: var(--gold);
+            letter-spacing: 6px;
+            text-align: center;
+            margin: 8px 0;
+        }
+
+        .info {
+            text-align: center;
+            color: var(--muted);
+            font-weight: 700;
+        }
+
+        .teachkey {
+            margin: 10px 0;
+            padding: 8px;
+            background: #fff8e4;
+            border: 2px dashed var(--line);
+            border-radius: 10px;
+            text-align: center;
+            font-weight: 700;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 14px;
+        }
+
+        th,
+        td {
+            text-align: left;
+            padding: 8px 6px;
+            border-bottom: 1px dashed var(--line);
+            font-size: 16px;
+        }
+
+        .done {
+            color: var(--ok);
+            font-weight: 800;
         }
     </style>
 </head>
 
 <body>
-    <div class="wrap">
-        <div class="card">
-            <h1>교사 대시보드</h1>
-            <label>학년</label>
+    <div class="card">
+
+        <div id="setupBox">
+            <h1>🏺 수학 방탈출 - 방 만들기</h1>
+            <label for="grade">학년</label>
             <select id="grade">
                 <option value="중1">중학교 1학년</option>
-                <option disabled>중학교 2학년 (준비 중)</option>
-                <option disabled>중학교 3학년 (준비 중)</option>
             </select>
-            <label>과목</label>
+            <label for="subject">과목</label>
             <select id="subject">
                 <option value="수학">수학</option>
             </select>
-            <div><button id="openBtn">방 열기</button></div>
+            <label for="unit">단원</label>
+            <select id="unit">
+                <option>불러오는 중...</option>
+            </select>
+            <label for="count">문제 수</label>
+            <select id="count">
+                <option value="all">단원의 문제 모두</option>
+                <option value="8">8문제 (약 15분)</option>
+                <option value="12">12문제 (약 25분)</option>
+                <option value="16">16문제 (약 35분)</option>
+            </select>
+            <button id="openBtn" disabled>방 열기</button>
+            <div id="msg"></div>
         </div>
 
-        <div class="card hidden" id="roomCard">
-            <h2>방 코드 (학생에게 알려 주세요)</h2>
-            <div id="code"></div>
-            <div>학생 주소: <b>math-escape-kkh.vercel.app/student.html</b></div>
-            <div style="margin-top:8px">상태: <b id="status">대기</b></div>
-            <button id="startBtn">게임 시작</button>
-            <button id="endBtn" class="gray">종료</button>
-        </div>
-
-        <div class="card hidden" id="playerCard">
-            <h2>참가 현황: <span id="count">0</span>명</h2>
-            <ul id="players"></ul>
+        <div id="roomBox" class="hidden">
+            <h1>방 코드</h1>
+            <div class="code" id="roomCode"></div>
+            <div class="info" id="roomInfo"></div>
+            <div class="teachkey" id="teachKey"></div>
+            <div class="info">상태: <span id="status">대기 중</span></div>
+            <div style="text-align:center">
+                <button id="startBtn">시작</button>
+                <button id="endBtn" class="sub">종료</button>
+            </div>
+            <h1 style="margin-top:20px">학생 <span id="pcount">0</span>명 (탈출 <span id="dcount">0</span>명)</h1>
+            <table>
+                <thead>
+                    <tr>
+                        <th>순위</th>
+                        <th>학번</th>
+                        <th>이름</th>
+                        <th>진행</th>
+                    </tr>
+                </thead>
+                <tbody id="plist"></tbody>
+            </table>
         </div>
     </div>
 
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+    <script src="escape.js"></script>
     <script src="data.js"></script>
     <script>
-        var room = null;
+        function $(id) { return document.getElementById(id); }
+        var room = null, total = 0;
+
+        function fmt(s) {
+            var m = Math.floor(s / 60), r = s % 60;
+            return (m < 10 ? "0" : "") + m + ":" + (r < 10 ? "0" : "") + r;
+        }
+
+        // 처음 열릴 때: 시트에서 단원 목록을 읽어 온다
+        getProblems("중1", "수학").then(function (rows) {
+            var units = [], count = {};
+            rows.forEach(function (p) {
+                if (!count[p.unit]) { count[p.unit] = 0; units.push(p.unit); }
+                count[p.unit]++;
+            });
+            var sel = $("unit");
+            sel.innerHTML = "";
+            units.forEach(function (u) {
+                var o = document.createElement("option");
+                o.value = u;
+                o.textContent = u + " (" + count[u] + "문제)";
+                sel.appendChild(o);
+            });
+            $("openBtn").disabled = units.length === 0;
+            if (!units.length) $("msg").textContent = "시트에서 문제를 찾지 못했습니다.";
+        }).catch(function (e) {
+            $("msg").textContent = "문제를 불러오지 못했습니다. data.js의 주소를 확인해 주세요.";
+            console.error(e);
+        });
 
         // 방 열기
-        document.getElementById("openBtn").addEventListener("click", function () {
-            var grade = document.getElementById("grade").value;
-            var subject = document.getElementById("subject").value;
-            var code = makeRoomCode();
-
-            getProblems(grade, subject).then(function (problems) {
-                room = roomRef(code);
-                return room.set({
-                    grade: grade,
-                    subject: subject,
-                    status: "waiting",
-                    problems: problems
-                });
-            }).then(function () {
-                document.getElementById("code").textContent = code;
-                document.getElementById("roomCard").classList.remove("hidden");
-                document.getElementById("playerCard").classList.remove("hidden");
-
-                // 참가자 목록 실시간 표시
-                room.child("players").on("value", function (snap) {
-                    var ul = document.getElementById("players");
-                    ul.innerHTML = "";
-                    var n = 0;
-                    snap.forEach(function (child) {
-                        var v = child.val();
-                        var li = document.createElement("li");
-                        li.textContent = v.id + " " + v.name;
-                        ul.appendChild(li);
-                        n++;
+        $("openBtn").addEventListener("click", function () {
+            var grade = $("grade").value, subject = $("subject").value, unit = $("unit").value, cnt = $("count").value;
+            var msg = $("msg");
+            msg.textContent = "방을 만드는 중...";
+            $("openBtn").disabled = true;
+            getProblems(grade, subject).then(function (all) {
+                var list = all.filter(function (p) { return p.unit === unit; });
+                if (cnt !== "all") list = list.slice(0, parseInt(cnt, 10));
+                if (!list.length) { msg.textContent = "이 단원에는 문제가 없습니다."; $("openBtn").disabled = false; return; }
+                var code = makeRoomCode();
+                return roomRef(code).once("value").then(function (s) {
+                    if (s.exists()) code = makeRoomCode();
+                    return roomRef(code).set({ grade: grade, subject: subject, unit: unit, status: "waiting", problems: list }).then(function () {
+                        enterRoom(code, unit, list);
                     });
-                    document.getElementById("count").textContent = n;
                 });
+            }).catch(function (e) {
+                msg.textContent = "방을 만들지 못했습니다. F12 콘솔의 빨간 글씨를 확인해 주세요.";
+                $("openBtn").disabled = false;
+                console.error(e);
             });
         });
 
-        // 시작과 종료
-        document.getElementById("startBtn").addEventListener("click", function () {
-            if (!room) return;
-            room.update({ status: "playing" });
-            document.getElementById("status").textContent = "진행 중";
-        });
-        document.getElementById("endBtn").addEventListener("click", function () {
-            if (!room) return;
-            room.update({ status: "ended" });
-            document.getElementById("status").textContent = "종료";
-        });
+        function enterRoom(code, unit, list) {
+            room = roomRef(code);
+            total = list.length;
+            $("setupBox").classList.add("hidden");
+            $("roomBox").classList.remove("hidden");
+            $("roomCode").textContent = code;
+            $("roomInfo").textContent = unit + " · " + total + "문제";
+            $("teachKey").textContent = "🔑 정답 열쇠 번호(교사용): " + Escape.makeKey(list).code;
+
+            room.child("status").on("value", function (s) {
+                var v = s.val();
+                $("status").textContent = v === "playing" ? "진행 중" : (v === "ended" ? "종료" : "대기 중");
+            });
+            room.child("players").on("value", renderPlayers);
+        }
+
+        function renderPlayers(snap) {
+            var arr = [];
+            snap.forEach(function (c) { arr.push(c.val()); });
+            arr.sort(function (a, b) {
+                if (!!a.done !== !!b.done) return a.done ? -1 : 1;
+                if (a.done && b.done) return (a.time - b.time) || (a.wrong - b.wrong);
+                return (b.progress || 0) - (a.progress || 0);
+            });
+            var tb = $("plist"), d = 0;
+            tb.innerHTML = "";
+            arr.forEach(function (p, i) {
+                var tr = document.createElement("tr");
+                var prog;
+                if (p.done) { d++; prog = "탈출 " + fmt(p.time) + " (오답 " + (p.wrong || 0) + ")"; tr.className = "done"; }
+                else { prog = (p.progress || 0) + " / " + (p.total || total); }
+                [p.done ? (d + "등") : "", p.id, p.name, prog].forEach(function (t) {
+                    var td = document.createElement("td");
+                    td.textContent = t;
+                    tr.appendChild(td);
+                });
+                tb.appendChild(tr);
+            });
+            $("pcount").textContent = arr.length;
+            $("dcount").textContent = d;
+        }
+
+        $("startBtn").addEventListener("click", function () { if (room) room.child("status").set("playing"); });
+        $("endBtn").addEventListener("click", function () { if (room) room.child("status").set("ended"); });
     </script>
 </body>
 
