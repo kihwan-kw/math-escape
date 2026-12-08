@@ -267,6 +267,95 @@
             text-align: center;
         }
 
+        /* 3D 방 */
+        .roomview {
+            position: relative;
+            height: min(72vh, 540px);
+            min-height: 360px;
+            border-radius: 14px;
+            border: 2px solid var(--line);
+            overflow: hidden;
+            background: #000;
+            cursor: grab;
+        }
+
+        .roomview.short {
+            height: 230px;
+            min-height: 0;
+            margin: 10px 0;
+        }
+
+        .r3chip {
+            position: absolute;
+            left: 50%;
+            bottom: 14px;
+            transform: translateX(-50%);
+            max-width: 92%;
+            background: rgba(255, 226, 140, .95);
+            color: #2a1a02;
+            font-weight: 800;
+            font-size: 16px;
+            padding: 8px 18px;
+            border-radius: 999px;
+            pointer-events: none;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, .4);
+            animation: chipb 1.2s ease-in-out infinite alternate;
+            white-space: nowrap;
+        }
+
+        @keyframes chipb {
+            to {
+                transform: translateX(-50%) translateY(-4px);
+            }
+        }
+
+        .qpanel {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            max-height: 90%;
+            overflow: auto;
+            background: rgba(248, 236, 208, .98);
+            border-top: 3px solid var(--gold);
+            border-radius: 18px 18px 0 0;
+            padding: 12px 14px 14px;
+            cursor: default;
+            touch-action: pan-y;
+        }
+
+        .qpanel .qx {
+            position: absolute;
+            right: 8px;
+            top: 8px;
+            width: 40px;
+            height: 40px;
+            padding: 0;
+            border-radius: 50%;
+            border: 2px solid var(--line);
+            background: #fff8e4;
+            color: var(--ink);
+            font-size: 18px;
+        }
+
+        .qpanel .question {
+            margin: 6px 44px 8px 0;
+            font-size: 19px;
+        }
+
+        .qpanel #solid {
+            height: 150px;
+            margin: 6px 0;
+        }
+
+        .qpanel .choice {
+            padding: 9px 14px;
+        }
+
+        .qpanel #choices {
+            gap: 6px;
+        }
+
         @media (prefers-reduced-motion: reduce) {
             * {
                 animation: none !important;
@@ -308,19 +397,25 @@
             <div class="hud"><span id="roomName"></span><span id="timer">00:00</span></div>
             <div class="hud" style="font-weight:600;color:var(--muted)"><span id="stageTitle"></span></div>
             <div class="keybar" id="keybar" aria-label="열쇠 조각"></div>
-            <div class="question" id="question"></div>
-            <div id="solid" class="hidden"></div>
-            <img id="pimg" class="hidden" alt="문제 그림">
-            <div id="choices"></div>
-            <div id="inputRow">
-                <input type="text" id="answer" placeholder="답을 입력하세요">
-                <button id="submit">제출</button>
+            <div class="roomview" id="roomView">
+                <div class="qpanel hidden" id="qpanel">
+                    <button class="qx" id="qclose" type="button" aria-label="문제 닫고 방 둘러보기">✕</button>
+                    <div class="question" id="question"></div>
+                    <div id="solid" class="hidden"></div>
+                    <img id="pimg" class="hidden" alt="문제 그림">
+                    <div id="choices"></div>
+                    <div id="inputRow">
+                        <input type="text" id="answer" placeholder="답을 입력하세요">
+                        <button id="submit">제출</button>
+                    </div>
+                    <div id="result"></div>
+                </div>
             </div>
-            <div id="result"></div>
         </div>
 
         <div id="lockBox" class="hidden">
             <div class="hud"><span>👑 왕의 문 · 황금 자물쇠</span><span id="timer2">00:00</span></div>
+            <div class="roomview short" id="lockView"></div>
             <div>열쇠 조각을 모두 모았어요! 숫자 4개를 순서대로 눌러 문을 여세요.</div>
             <div class="keybar" id="keybar2" style="margin-top:12px"></div>
             <div class="dial" id="dial"></div>
@@ -345,6 +440,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="solid3d.js"></script>
+    <script src="rooms3d.js"></script>
     <script src="escape.js"></script>
     <script src="intro.js"></script>
     <script src="data.js"></script>
@@ -426,7 +522,7 @@
         function showScene(j) {
             var isLast = (j === key.positions.length - 1);
             var from = Date.now();
-            Solid3D.clear();
+            closePanel(true);
             show("sceneBox");
             Intro.door($("sceneHost"), {
                 digit: key.digits[j],
@@ -453,26 +549,37 @@
         }
 
         // ---------- 문제 ----------
+        // 방(3D)에 들어가면 벽의 빛나는 문양을 만져서 문제 카드를 연다.
         function showProblem() {
             locked = false;
             if (idx >= problems.length) { showLock(); return; }
             var p = problems[idx];
             show("gameBox");
             var got = key.positions.filter(function (q) { return q < idx; }).length;
-            var rm = Escape.rooms[Math.min(got, 3)];
+            var rmIdx = Math.min(got, 3);
+            var rm = Escape.rooms[rmIdx];
             $("roomName").textContent = "방 " + (got + 1) + " · " + rm.emoji + " " + rm.name;
             $("stageTitle").textContent = "문제 " + (idx + 1) + " / " + problems.length;
             renderKeys($("keybar"));
+            closePanel(true);
+            Rooms3D.mount($("roomView"));
+            Rooms3D.enter(rmIdx, { figure: p.image, onTap: openPanel });
+        }
+
+        function openPanel() {
+            var p = problems[idx];
             $("question").textContent = p.text;
             $("result").textContent = "";
 
             var solid = $("solid"), pimg = $("pimg");
-            Solid3D.clear();
             solid.classList.add("hidden");
             pimg.classList.add("hidden");
+            $("qpanel").classList.remove("hidden");
             if (p.image && String(p.image).indexOf("3d:") === 0) {
                 solid.classList.remove("hidden");
                 Solid3D.show(solid, p.image);
+                // 그림 화면이 따로 돌아가는 동안 방 그리기는 잠깐 멈춰서 폰 부담을 줄인다
+                setTimeout(function () { if (!$("qpanel").classList.contains("hidden")) Rooms3D.pause(true); }, 900);
             } else if (p.image) {
                 pimg.src = "images/" + p.image;
                 pimg.classList.remove("hidden");
@@ -495,6 +602,17 @@
             }
         }
 
+        function closePanel(silent) {
+            $("qpanel").classList.add("hidden");
+            Solid3D.clear();
+            Rooms3D.pause(false);
+            if (!silent) Rooms3D.panelOpen(false);
+        }
+        $("qclose").addEventListener("click", function () { closePanel(); });
+        ["pointerdown", "pointerup", "pointermove"].forEach(function (ev) {
+            $("qpanel").addEventListener(ev, function (e) { e.stopPropagation(); });
+        });
+
         function judge(input) {
             if (locked || idx >= problems.length) return;
             var result = $("result");
@@ -504,10 +622,12 @@
                 result.style.color = "#1d6b3a";
                 idx++;
                 meRef.update({ progress: idx });
+                Rooms3D.pause(false);
+                Rooms3D.solve();
                 if (j >= 0) {
                     result.textContent = "맞았습니다! 🔑 열쇠 조각 획득: " + key.digits[j];
                     renderKeys($("keybar"), j);
-                    setTimeout(function () { showScene(j); }, 1800);
+                    setTimeout(function () { closePanel(true); showScene(j); }, 1800);
                 } else {
                     result.textContent = "맞았습니다! 🎉";
                     setTimeout(showProblem, 1000);
@@ -575,9 +695,11 @@
         }
 
         function showLock() {
-            Solid3D.clear();
+            closePanel(true);
             entered = "";
             show("lockBox");
+            Rooms3D.mount($("lockView"));
+            Rooms3D.enter(4, { noTarget: true });
             renderKeys($("keybar2"));
             buildPad();
             renderDial();
@@ -593,7 +715,8 @@
             meRef.update({ done: true, time: t, wrong: wrong, tries: tries, progress: problems.length });
             $("escTime").textContent = "걸린 시간 " + fmt(t);
             $("escWrong").textContent = "오답 " + wrong + "번 · 자물쇠 시도 " + tries + "번";
-            show("escBox");
+            Rooms3D.openDoor();            // 황금 문이 열리는 모습을 잠깐 보여 준다
+            setTimeout(function () { show("escBox"); }, 2300);
         }
     </script>
 </body>
