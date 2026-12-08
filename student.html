@@ -1041,6 +1041,113 @@
             }
         }
 
+        /* ===== 첫 화면 꾸미기 ===== */
+        body {
+            background: radial-gradient(ellipse at 50% -10%, #fbe9b8 0%, #efdcb0 45%, #dcbf84 100%) fixed;
+        }
+
+        .card {
+            box-shadow: 0 10px 34px rgba(80, 50, 10, .22), inset 0 1px 0 rgba(255, 255, 255, .6);
+        }
+
+        .hero {
+            text-align: center;
+            margin: 4px 0 18px;
+        }
+
+        .hero .logo {
+            width: 76px;
+            height: 76px;
+            margin: 0 auto 10px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 42px;
+            background: radial-gradient(circle at 35% 30%, #fff3cf, #e6b84d 70%, #b8861b);
+            box-shadow: 0 6px 16px rgba(120, 80, 10, .35), inset 0 -3px 6px rgba(120, 70, 0, .25);
+        }
+
+        .hero h1 {
+            margin: 0;
+            font-size: 30px;
+            letter-spacing: 3px;
+            color: #4a2f08;
+            text-shadow: 0 2px 0 rgba(255, 255, 255, .6);
+        }
+
+        .hero .tag {
+            margin: 6px 0 0;
+            color: var(--muted);
+            font-weight: 700;
+            font-size: 15px;
+            letter-spacing: 1px;
+        }
+
+        .hero .line {
+            width: 120px;
+            height: 3px;
+            margin: 12px auto 0;
+            border-radius: 3px;
+            background: linear-gradient(90deg, transparent, #b8861b, transparent);
+        }
+
+        .field {
+            margin-bottom: 4px;
+        }
+
+        .fbtn {
+            width: 100%;
+            margin: 14px 0 0 !important;
+            padding: 14px 20px !important;
+            font-size: 20px !important;
+            letter-spacing: 2px;
+            background: linear-gradient(180deg, #d9a42c, #b8861b) !important;
+            box-shadow: 0 4px 0 #8a6210, 0 8px 16px rgba(120, 80, 10, .3);
+            transition: transform .08s, box-shadow .08s;
+        }
+
+        .fbtn:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #8a6210;
+        }
+
+        .fbtn:disabled {
+            box-shadow: none;
+        }
+
+        input:focus,
+        select:focus {
+            outline: none;
+            border-color: var(--gold);
+            box-shadow: 0 0 0 4px rgba(184, 134, 27, .25);
+        }
+
+        #joinBox input {
+            text-align: center;
+            font-size: 20px;
+            padding: 13px 12px;
+            border-radius: 12px;
+            letter-spacing: 1px;
+        }
+
+        #joinBox input#code {
+            font-size: 26px;
+            font-weight: 800;
+            letter-spacing: 8px;
+        }
+
+        #joinBox input::placeholder {
+            letter-spacing: 0;
+            font-size: 16px;
+            font-weight: 400;
+            color: #a38b5c;
+        }
+
+        #joinBox #msg {
+            text-align: center;
+        }
+
         @media (prefers-reduced-motion: reduce) {
             * {
                 animation: none !important;
@@ -1065,11 +1172,16 @@
     <div class="card">
 
         <div id="joinBox">
-            <h1>🏺 탈출 아카데미</h1>
+            <div class="hero">
+                <div class="logo">🏺</div>
+                <h1>탈출 아카데미</h1>
+                <p class="tag">교실에서 떠나는 배움의 모험</p>
+                <div class="line"></div>
+            </div>
             <input type="text" id="code" placeholder="방 코드 (4자리 숫자)">
             <input type="text" id="sid" placeholder="학번">
             <input type="text" id="name" placeholder="이름">
-            <button id="joinBtn">입장</button>
+            <button id="joinBtn" class="fbtn">입장하기</button>
             <div id="msg"></div>
         </div>
 
@@ -1230,7 +1342,7 @@
             scId = id || "pyramid";
             var sc = Escape.setScenario(scId);
             try { if (window.Rooms3D && Rooms3D.setScenario) Rooms3D.setScenario(scId); } catch (e) { }
-            document.querySelector("#joinBox h1").textContent = sc.emoji + " 탈출 아카데미";
+            document.querySelector("#joinBox .logo").textContent = sc.emoji;
         }
 
         // ---------- 입장 ----------

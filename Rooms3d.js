@@ -490,7 +490,7 @@ window.Rooms3D = (function () {
 
     /* ---------- 캐릭터(아바타) ---------- */
     var av = null, joy = { x: 0, y: 0 }, keys = {}, camTh = 0, camP = .25, orc = null, clue = null, stage = 'clue', cine = null, near = false, hintOver = '', hintT = 0, joyEl = null, avOn = false, avSpd = 0;
-    var SCN = 'pyramid', dev = null, K = 1.45, world = null, plats = [], star = null, gnd = 0, busy = null, runOn = false, vy = 0, jy = 0, camDir = 0, toastEl = null, toastT = 0, btnAct = null, btnRun = null, palEl = null, meSay = null, meSayT = 0, danceT = 0, remotes = {}, stT = 0, lastSent = '', orcRise = -1, burst = null;
+    var SCN = 'pyramid', dev = null, K = 2.175, world = null, plats = [], star = null, gnd = 0, busy = null, runOn = false, vy = 0, jy = 0, camDir = 0, toastEl = null, toastT = 0, btnAct = null, btnRun = null, palEl = null, meSay = null, meSayT = 0, danceT = 0, remotes = {}, stT = 0, lastSent = '', orcRise = -1, burst = null;
     var AVCOL = [0x2b6fd6, 0xd6452b, 0x2ba85a, 0x8a4ad6, 0xd6a82b, 0x2bb5c9, 0xd62b8a, 0x6a7a2b];
     function colOf(id) { var h = 0, i; id = String(id || ''); for (i = 0; i < id.length; i++)h = (h * 31 + id.charCodeAt(i)) >>> 0; return AVCOL[h % AVCOL.length] }
     function textSprite(txt, fg, bg, fs) {
@@ -934,7 +934,7 @@ window.Rooms3D = (function () {
             if (busy.t >= busy.dur) { busy = null; av.rotation.x = 0; finishClue(); updateChip(true) }
         } else if (!panel && !cine && l > .08) {
             var sn = Math.sin(camTh), cs = Math.cos(camTh);
-            var dx = (-sn) * my + cs * mx, dz = (-cs) * my + (-sn) * mx, sp = runOn ? 7.0 : 4.0;
+            var dx = (-sn) * my + cs * mx, dz = (-cs) * my + (-sn) * mx, sp = runOn ? 8.5 : 5.0;
             p.x += dx * sp * dt; p.z += dz * sp * dt;
             var ta = Math.atan2(dx, dz), da = wrap(ta - av.rotation.y); av.rotation.y += da * Math.min(1, dt * 12);
             avSpd = Math.min(1, avSpd + dt * 6);

@@ -139,6 +139,126 @@
             color: var(--ok);
             font-weight: 800;
         }
+
+        body {
+            background: radial-gradient(ellipse at 50% -10%, #fbe9b8 0%, #efdcb0 45%, #dcbf84 100%) fixed;
+        }
+
+        .card {
+            box-shadow: 0 10px 34px rgba(80, 50, 10, .22), inset 0 1px 0 rgba(255, 255, 255, .6);
+        }
+
+        .hero {
+            text-align: center;
+            margin: 4px 0 18px;
+        }
+
+        .hero .logo {
+            width: 70px;
+            height: 70px;
+            margin: 0 auto 10px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 38px;
+            background: radial-gradient(circle at 35% 30%, #fff3cf, #e6b84d 70%, #b8861b);
+            box-shadow: 0 6px 16px rgba(120, 80, 10, .35), inset 0 -3px 6px rgba(120, 70, 0, .25);
+        }
+
+        .hero h1 {
+            margin: 0;
+            font-size: 28px;
+            letter-spacing: 3px;
+            color: #4a2f08;
+            text-shadow: 0 2px 0 rgba(255, 255, 255, .6);
+        }
+
+        .hero .tag {
+            margin: 6px 0 0;
+            color: var(--muted);
+            font-weight: 700;
+            font-size: 15px;
+            letter-spacing: 1px;
+        }
+
+        .hero .line {
+            width: 120px;
+            height: 3px;
+            margin: 12px auto 0;
+            border-radius: 3px;
+            background: linear-gradient(90deg, transparent, #b8861b, transparent);
+        }
+
+        .grid2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0 14px;
+        }
+
+        @media (max-width: 520px) {
+            .grid2 {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        select {
+            appearance: none;
+            -webkit-appearance: none;
+            padding-right: 40px;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            overflow: hidden;
+            cursor: pointer;
+            background: #fff8e4 url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='10' viewBox='0 0 16 10'><path d='M2 2l6 6 6-6' fill='none' stroke='%236d5634' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/></svg>") no-repeat right 14px center;
+        }
+
+        select:focus {
+            outline: none;
+            border-color: var(--gold);
+            box-shadow: 0 0 0 4px rgba(184, 134, 27, .25);
+        }
+
+        select option {
+            font-size: 17px;
+            padding: 8px;
+        }
+
+        #scDesc {
+            margin-top: 8px;
+            padding: 10px 14px;
+            border-radius: 12px;
+            background: #fff3cf;
+            border: 2px dashed var(--line);
+            color: var(--muted);
+            font-weight: 700;
+            font-size: 15px;
+            line-height: 1.5;
+        }
+
+        #scDesc b {
+            color: var(--ink);
+        }
+
+        #openBtn {
+            width: 100%;
+            margin: 18px 0 0;
+            padding: 14px 20px;
+            font-size: 20px;
+            letter-spacing: 2px;
+            background: linear-gradient(180deg, #d9a42c, #b8861b);
+            box-shadow: 0 4px 0 #8a6210, 0 8px 16px rgba(120, 80, 10, .3);
+            transition: transform .08s, box-shadow .08s;
+        }
+
+        #openBtn:active:not(:disabled) {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #8a6210;
+        }
+
+        #openBtn:disabled {
+            box-shadow: none;
+        }
     </style>
 </head>
 
@@ -146,19 +266,29 @@
     <div class="card">
 
         <div id="setupBox">
-            <h1>🏺 탈출 아카데미 - 방 만들기</h1>
-            <label for="grade">학년</label>
-            <select id="grade">
-                <option value="중1">중학교 1학년</option>
-                <option value="중2">중학교 2학년</option>
-            </select>
+            <div class="hero">
+                <div class="logo">🏺</div>
+                <h1>탈출 아카데미</h1>
+                <p class="tag">방 만들기 · 선생님 화면</p>
+                <div class="line"></div>
+            </div>
             <label for="scenario">이야기(시나리오)</label>
             <select id="scenario"></select>
-            <label for="subject">과목</label>
-            <select id="subject">
-                <option value="수학">수학</option>
-                <option value="과학">과학</option>
-            </select>
+            <div id="scDesc"></div>
+            <div class="grid2">
+                <div><label for="grade">학년</label>
+                    <select id="grade">
+                        <option value="중1">중학교 1학년</option>
+                        <option value="중2">중학교 2학년</option>
+                    </select>
+                </div>
+                <div><label for="subject">과목</label>
+                    <select id="subject">
+                        <option value="수학">수학</option>
+                        <option value="과학">과학</option>
+                    </select>
+                </div>
+            </div>
             <label for="unit">단원</label>
             <select id="unit">
                 <option>불러오는 중...</option>
@@ -237,7 +367,9 @@
             });
         }
         $("grade").addEventListener("change", function () { $("msg").textContent = ""; loadUnits(); });
-        Escape.list().forEach(function (s) { var o = document.createElement("option"); o.value = s.id; o.textContent = s.emoji + " " + s.name + " — " + s.tagline; $("scenario").appendChild(o); });
+        Escape.list().forEach(function (s) { var o = document.createElement("option"); o.value = s.id; o.textContent = s.emoji + " " + s.name; $("scenario").appendChild(o); });
+        function showScDesc() { var l = Escape.list(), id = $("scenario").value, i; for (i = 0; i < l.length; i++) if (l[i].id === id) $("scDesc").innerHTML = "<b>" + l[i].emoji + " " + l[i].name + "</b><br>" + l[i].tagline; }
+        $("scenario").addEventListener("change", showScDesc); showScDesc();
         $("subject").addEventListener("change", function () { $("msg").textContent = ""; loadUnits(); });
         loadUnits();
 
