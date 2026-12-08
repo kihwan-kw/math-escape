@@ -267,7 +267,7 @@ window.Rooms3D = (function () {
 
     /* ---------- 캐릭터(아바타) ---------- */
     var av = null, joy = { x: 0, y: 0 }, keys = {}, camTh = 0, camP = .25, orc = null, clue = null, stage = 'clue', cine = null, near = false, hintOver = '', hintT = 0, joyEl = null, avOn = false, avSpd = 0;
-    var plats = [], star = null, gnd = 0, busy = null, runOn = false, vy = 0, jy = 0, camDir = 0, toastEl = null, toastT = 0, btnAct = null, btnRun = null, palEl = null, meSay = null, meSayT = 0, danceT = 0, remotes = {}, stT = 0, lastSent = '', orcRise = -1, burst = null;
+    var K = 1.45, world = null, plats = [], star = null, gnd = 0, busy = null, runOn = false, vy = 0, jy = 0, camDir = 0, toastEl = null, toastT = 0, btnAct = null, btnRun = null, palEl = null, meSay = null, meSayT = 0, danceT = 0, remotes = {}, stT = 0, lastSent = '', orcRise = -1, burst = null;
     var AVCOL = [0x2b6fd6, 0xd6452b, 0x2ba85a, 0x8a4ad6, 0xd6a82b, 0x2bb5c9, 0xd62b8a, 0x6a7a2b];
     function colOf(id) { var h = 0, i; id = String(id || ''); for (i = 0; i < id.length; i++)h = (h * 31 + id.charCodeAt(i)) >>> 0; return AVCOL[h % AVCOL.length] }
     function textSprite(txt, fg, bg, fs) {
@@ -322,8 +322,8 @@ window.Rooms3D = (function () {
     function setRemote(id, d) {
         if (!cur) return;
         var r = remotes[id];
-        if (!d) { if (r) { cur.group.remove(r.obj); delete remotes[id] } return }
-        if (!r) { var o = makeAvatar(colOf(id), d.n || '친구'); o.position.set(d.x || 0, 0, d.z || 0); o.rotation.y = d.ry || 0; cur.group.add(o); r = { obj: o, tx: d.x || 0, tz: d.z || 0, try_: d.ry || 0, sayT: 0, pt: 0, px: d.x || 0, pz: d.z || 0 }; remotes[id] = r }
+        if (!d) { if (r) { world.remove(r.obj); delete remotes[id] } return }
+        if (!r) { var o = makeAvatar(colOf(id), d.n || '친구'); o.position.set(d.x || 0, 0, d.z || 0); o.rotation.y = d.ry || 0; world.add(o); r = { obj: o, tx: d.x || 0, tz: d.z || 0, try_: d.ry || 0, sayT: 0, pt: 0, px: d.x || 0, pz: d.z || 0 }; remotes[id] = r }
         r.tx = d.x || 0; r.tz = d.z || 0; r.try_ = d.ry || 0; r.run = !!d.run; r.jmp = d.j || 0; r.y = d.y || 0;
         if (d.sayT && d.sayT !== r.sayT) { r.sayT = d.sayT; if (d.say) { var sv = String(d.say); if (sv === '💃') { r.obj.userData.dance = 3 } if (sv === '👋') { r.obj.userData.wave = 2.2 } say(r.obj, sv, 3.4) } }
     }
@@ -416,10 +416,10 @@ window.Rooms3D = (function () {
     /* ---------- 점프 코스: 발판을 타고 올라가 꼭대기 별(⭐)을 잡으면 문제가 나타난다 ---------- */
     function buildCourse(sg, col) {
         plats = []; star = null;
-        var tops = [.5, 1.1, 1.7], angs = [108, 130, 152], i;
+        var tops = [.5, 1.1, 1.7], CR = 5.4 * K, dg = 2.06 / CR * 180 / Math.PI, angs = [108, 108 + dg, 108 + 2 * dg], i;
         var grp = new THREE.Group();
         tops.forEach(function (tp, k) {
-            var a = sg * angs[k] * Math.PI / 180, x = 5.4 * Math.sin(a), z = -5.4 * Math.cos(a);
+            var a = sg * angs[k] * Math.PI / 180, x = CR * Math.sin(a), z = -CR * Math.cos(a);
             var st = new THREE.Mesh(new THREE.CylinderGeometry(.8, .88, tp, 24), mat(0x8a7350, { roughness: .85 })); st.position.set(x, tp / 2, z); grp.add(st);
             var top = new THREE.Mesh(new THREE.CylinderGeometry(.74, .74, .05, 24), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: .55, roughness: .4 })); top.position.set(x, tp + .02, z); grp.add(top);
             var rg = new THREE.Mesh(new THREE.TorusGeometry(.8, .035, 8, 32), new THREE.MeshBasicMaterial({ color: col })); rg.rotation.x = Math.PI / 2; rg.position.set(x, tp + .04, z); grp.add(rg);
@@ -434,7 +434,7 @@ window.Rooms3D = (function () {
         var bm = beam(0xffe27a); bm.scale.set(.5, .6, .5); bm.position.y = -.2; sm.add(bm);
         sm.position.set(L.x, L.top + 1.15, L.z); grp.add(sm);
         star = { obj: sm, x: L.x, z: L.z, y: L.top + 1.15, top: L.top, t: 0, done: false, spin: sm1 };
-        cur.group.add(grp); star.grp = grp;
+        world.add(grp); star.grp = grp;
     }
     function collectStar() {
         if (!star || star.done || stage !== 'clue') return;
@@ -444,17 +444,17 @@ window.Rooms3D = (function () {
     function addTarget(R) {
         var deg = (typeof opts.glyphDeg === 'number') ? opts.glyphDeg : R.gdeg;
         var idx = Math.min(curIdx, 3);
-        orc = buildOracle(idx); place(orc.group, deg, 6.3, 0); cur.group.add(orc.group);
+        orc = buildOracle(idx); place(orc.group, deg, 6.3 * K, 0); world.add(orc.group);
         orc.pos = new THREE.Vector3(); orc.group.getWorldPosition(orc.pos); orc.group.visible = false; orc.group.scale.setScalar(.01);
         var cdeg = deg + ((deg > 0) ? -125 : 125); if (cdeg > 180) cdeg -= 360; if (cdeg < -180) cdeg += 360;
-        clue = buildClue(idx); place(clue.group, cdeg, 5.9, 0); cur.group.add(clue.group);
+        clue = buildClue(idx); place(clue.group, cdeg, 5.9 * K, 0); world.add(clue.group);
         clue.pos = new THREE.Vector3(); clue.group.getWorldPosition(clue.pos);
         buildCourse(deg > 0 ? 1 : -1, clue.col);
         stage = 'clue'; orcRise = -1; burst = null;
         target = { deg: deg * Math.PI / 180, solved: false, objs: [orc.hit] };
-        av = makeAvatar(colOf(opts.me && opts.me.id) || 0x2b6fd6, null); av.position.set(0, 0, 5.6); av.rotation.y = Math.PI; cur.group.add(av);
+        av = makeAvatar(colOf(opts.me && opts.me.id) || 0x2b6fd6, null); av.position.set(0, 0, 4.4 * K); av.rotation.y = Math.PI; world.add(av);
         camTh = 0; camP = .28; avOn = true; near = false; cine = null; busy = null; vy = 0; jy = 0; gnd = 0; remotes = {};
-        camera.position.set(0, 2.6, 5.6 + 4.4);
+        camera.position.set(0, 2.6, 4.4 * K + 4.4);
         toast(opts.again ? STORY.again[idx] : STORY.enter[idx], opts.again ? 3.5 : 7);
     }
     function curT() { return stage === 'clue' ? clue : orc }
@@ -476,7 +476,7 @@ window.Rooms3D = (function () {
         toast(STORY.found[Math.min(curIdx, 3)], 6);
         var n = 60, pos = new Float32Array(n * 3), vel = [], i; for (i = 0; i < n; i++) { pos[i * 3] = orc.pos.x; pos[i * 3 + 1] = .3; pos[i * 3 + 2] = orc.pos.z; var a = Math.random() * 6.28, sp = 1 + Math.random() * 2.5; vel.push(Math.cos(a) * sp, 2 + Math.random() * 3, Math.sin(a) * sp) }
         var geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-        var pts = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffe27a, size: .14, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false })); cur.group.add(pts); burst = { pts: pts, vel: vel, t: 0 };
+        var pts = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffe27a, size: .14, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false })); world.add(pts); burst = { pts: pts, vel: vel, t: 0 };
         near = false;
     }
     function openQ() {
@@ -572,7 +572,7 @@ window.Rooms3D = (function () {
             if (busy.t >= busy.dur) { busy = null; av.rotation.x = 0; finishClue(); updateChip(true) }
         } else if (!panel && !cine && l > .08) {
             var sn = Math.sin(camTh), cs = Math.cos(camTh);
-            var dx = (-sn) * my + cs * mx, dz = (-cs) * my + (-sn) * mx, sp = runOn ? 6.0 : 3.4;
+            var dx = (-sn) * my + cs * mx, dz = (-cs) * my + (-sn) * mx, sp = runOn ? 7.0 : 4.0;
             p.x += dx * sp * dt; p.z += dz * sp * dt;
             var ta = Math.atan2(dx, dz), da = wrap(ta - av.rotation.y); av.rotation.y += da * Math.min(1, dt * 12);
             avSpd = Math.min(1, avSpd + dt * 6);
@@ -588,8 +588,8 @@ window.Rooms3D = (function () {
         if (vy !== 0 || jy > gnd + .001) { vy -= 15 * dt; jy += vy * dt; if (jy <= gnd) { jy = gnd; vy = 0 } }
         if (jy < gnd) jy = gnd;
         if (star && !star.done && stage === 'clue' && !busy) { var sdx = p.x - star.x, sdz = p.z - star.z; if (Math.hypot(sdx, sdz) < .95 && jy >= star.top + .3) collectStar() }
-        var rr = Math.hypot(p.x, p.z); if (rr > 7.7) { p.x *= 7.7 / rr; p.z *= 7.7 / rr }
-        var px = p.x, pz = p.z + 3.4, pd = Math.hypot(px, pz); if (pd < 1.35 && pd > 0 && jy < .5 && gnd === 0) { p.x = px / pd * 1.35; p.z = pz / pd * 1.35 - 3.4 }
+        var rr = Math.hypot(p.x, p.z), RB = 7.7 * K; if (rr > RB) { p.x *= RB / rr; p.z *= RB / rr }
+        var px = p.x, pz = p.z + 3.4 * K, pd = Math.hypot(px, pz), PR = 1.35 * K; if (pd < PR && pd > 0 && jy < .5 && gnd === 0) { p.x = px / pd * PR; p.z = pz / pd * PR - 3.4 * K }
         [clue, orc].forEach(function (T, q) { if (!T || (q === 1 && stage === 'clue')) return; var ox = p.x - T.pos.x, oz = p.z - T.pos.z, od = Math.hypot(ox, oz), rad = q ? .95 : .7; if (od < rad && od > 0 && jy < .4) { p.x = T.pos.x + ox / od * rad; p.z = T.pos.z + oz / od * rad } });
         if (!busy) animAvatar(av, t, dt, avSpd, runOn && avSpd > .2, jy > gnd + .02); else { if (u.bubble) animAvatar(av, t, dt, 0, false, false) }
         if (!busy && av.rotation.x) av.rotation.x = 0;
@@ -615,11 +615,11 @@ window.Rooms3D = (function () {
         stT += dt; if (stT > .25 && opts.onState) { stT = 0; var st = { x: Math.round(p.x * 100) / 100, z: Math.round(p.z * 100) / 100, ry: Math.round(av.rotation.y * 100) / 100, run: runOn && avSpd > .2 ? 1 : 0, j: jy > gnd + .02 ? 1 : 0, y: Math.round(jy * 100) / 100, say: meSay || '', sayT: meSayT || 0 }, js = JSON.stringify(st); if (js !== lastSent) { lastSent = js; opts.onState(st) } }
         // 카메라(3인칭: 캐릭터 뒤)
         var hgt = 1.3 + camP * 3.6, dist = 4.4;
-        var tx = p.x + Math.sin(camTh) * dist, tz = p.z + Math.cos(camTh) * dist, tr = Math.hypot(tx, tz); if (tr > 8.5) { tx *= 8.5 / tr; tz *= 8.5 / tr }
+        var tx = p.x + Math.sin(camTh) * dist, tz = p.z + Math.cos(camTh) * dist, tr = Math.hypot(tx, tz), RC = 8.5 * K; if (tr > RC) { tx *= RC / tr; tz *= RC / tr }
         if (cine) {
             cine.t += dt;
             camera.position.x += ((cine.x) - camera.position.x) * Math.min(1, dt * 3); camera.position.y += ((cine.y) - camera.position.y) * Math.min(1, dt * 3); camera.position.z += ((cine.z) - camera.position.z) * Math.min(1, dt * 3);
-            camera.lookAt(0, 1.9, -3.4);
+            camera.lookAt(0, 1.9 * K, -3.4 * K);
         } else {
             var kk = Math.min(1, dt * 6); camera.position.x += (tx - camera.position.x) * kk; camera.position.y += (hgt + .6 + jy * .8 - camera.position.y) * kk; camera.position.z += (tz - camera.position.z) * kk;
             camera.lookAt(p.x, 1.25 + jy * .7, p.z);
@@ -686,7 +686,7 @@ window.Rooms3D = (function () {
 
     /* ---------- 방 바꾸기 ---------- */
     function clearScene() {
-        if (!cur) return; scene.remove(cur.group);
+        if (!cur) return; if (world) { scene.remove(world); world.traverse(function (o) { if (o.geometry) o.geometry.dispose(); if (o.material) { (Array.isArray(o.material) ? o.material : [o.material]).forEach(function (m) { if (m.map) m.map.dispose(); m.dispose() }) } }); world = null } scene.remove(cur.group);
         cur.group.traverse(function (o) { if (o.geometry) o.geometry.dispose(); if (o.material) { (Array.isArray(o.material) ? o.material : [o.material]).forEach(function (m) { if (m.map) m.map.dispose(); m.dispose() }) } });
         cur = null; target = null;
     }
@@ -698,10 +698,10 @@ window.Rooms3D = (function () {
     function enter(i, o) {
         opts = o || {}; panel = false; paused = false;
         var R = ROOMS[i]; curIdx = i; clearScene(); figSpec = parseFig(opts.figure);
-        scene.background = new THREE.Color(R.fog); scene.fog = new THREE.Fog(R.fog, 9, 22);
+        scene.background = new THREE.Color(R.fog); scene.fog = new THREE.Fog(R.fog, 9 * K, 22 * K);
         [].slice.call(scene.children).forEach(function (c) { if (c.isLight) scene.remove(c) });
         scene.add(new THREE.AmbientLight(R.amb, .55));
-        lastPed = null; fx = null; cur = R.build(); cur.ped = lastPed; scene.add(cur.group);
+        lastPed = null; fx = null; cur = R.build(); cur.ped = lastPed; cur.group.scale.setScalar(K); scene.add(cur.group); world = new THREE.Group(); scene.add(world);
         avOn = false; av = null; orc = null; clue = null; plats = []; star = null; gnd = 0; cine = null; near = false; busy = null; remotes = {}; meSay = null; meSayT = 0; lastSent = ''; stage = 'clue';
         if (!opts.noTarget) addTarget(R);
         if (joyEl) joyEl.style.display = (avOn ? 'block' : 'none'); if (palEl) palEl.style.display = 'none';
@@ -765,7 +765,7 @@ window.Rooms3D = (function () {
     return {
         ok: true, mount: mount, enter: enter,
         panelOpen: function (b) { panel = !!b; if (!b && joyEl && avOn) joyEl.style.display = 'block'; if (b && joyEl) { joy.x = joy.y = 0; joyEl.style.display = 'none' } updateChip(true) },
-        solve: function (digit) { if (target) { target.solved = true; near = false } if (avOn) { cine = { t: 0, x: 0, y: 2.7, z: 1.6 }; if (joyEl) joyEl.style.display = 'none' } if (cur && cur.ped && !fx) startFx(digit); updateChip(true) },
+        solve: function (digit) { if (target) { target.solved = true; near = false } if (avOn) { cine = { t: 0, x: 0, y: 2.7 * K, z: 1.6 * K }; if (joyEl) joyEl.style.display = 'none' } if (cur && cur.ped && !fx) startFx(digit); updateChip(true) },
         openDoor: function () { if (cur && cur.openDoor) cur.openDoor() },
         pause: function (b) { paused = !!b },
         setRemote: setRemote,
