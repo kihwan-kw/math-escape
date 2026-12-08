@@ -62,6 +62,45 @@
         .hidden {
             display: none;
         }
+
+        /* 그림 */
+        #pimg {
+            display: block;
+            max-width: 100%;
+            border-radius: 10px;
+            background: #fff;
+            margin: 10px 0;
+        }
+
+        #solid {
+            height: 280px;
+            border-radius: 12px;
+            border: 2px solid #d6bd86;
+            background: #e4cd98;
+            margin: 10px 0;
+            overflow: hidden;
+        }
+
+        /* 5지선다 보기 */
+        #choices {
+            display: grid;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+
+        .choice {
+            display: block;
+            width: 100%;
+            text-align: left;
+            font-size: 18px;
+            padding: 12px 14px;
+            background: #4b5563;
+            color: #f9fafb;
+        }
+
+        .choice:disabled {
+            opacity: .7;
+        }
     </style>
 </head>
 
@@ -85,8 +124,13 @@
         <div id="gameBox" class="hidden">
             <h1 id="stageTitle"></h1>
             <div class="question" id="question"></div>
-            <input type="text" id="answer" placeholder="답을 입력하세요">
-            <button id="submit">제출</button>
+            <div id="solid" class="hidden"></div>
+            <img id="pimg" class="hidden" alt="문제 그림">
+            <div id="choices"></div>
+            <div id="inputRow">
+                <input type="text" id="answer" placeholder="답을 입력하세요">
+                <button id="submit">제출</button>
+            </div>
             <div id="result"></div>
         </div>
 
@@ -97,12 +141,15 @@
 
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="solid3d.js"></script>
     <script src="data.js"></script>
     <script>
         var room = null;
         var problems = [];
         var idx = 0;
         var started = false;
+        var locked = false;
 
         function show(boxId) {
             ["joinBox", "waitBox", "gameBox", "endBox"].forEach(function (id) {
@@ -139,6 +186,7 @@
             if (status === "playing") {
                 if (!started) { started = true; showProblem(); }
             } else if (status === "ended") {
+                Solid3D.clear();
                 show("endBox");
                 document.querySelector("#endBox h1").textContent = "수업이 끝났습니다";
             }
@@ -146,24 +194,59 @@
 
         // 문제 보여 주기
         function showProblem() {
+            locked = false;
             if (idx >= problems.length) {
+                Solid3D.clear();
                 show("endBox");
                 document.querySelector("#endBox h1").textContent = "모든 문제를 풀었습니다!";
                 return;
             }
+            var p = problems[idx];
             show("gameBox");
             document.getElementById("stageTitle").textContent =
                 "문제 " + (idx + 1) + " / " + problems.length;
-            document.getElementById("question").textContent = problems[idx].text;
-            document.getElementById("answer").value = "";
+            document.getElementById("question").textContent = p.text;
             document.getElementById("result").textContent = "";
+
+            // 그림: 3d: 글자면 움직이는 입체도형, 아니면 images 폴더의 그림 파일
+            var solid = document.getElementById("solid");
+            var pimg = document.getElementById("pimg");
+            Solid3D.clear();
+            solid.classList.add("hidden");
+            pimg.classList.add("hidden");
+            if (p.image && String(p.image).indexOf("3d:") === 0) {
+                solid.classList.remove("hidden");
+                Solid3D.show(solid, p.image);
+            } else if (p.image) {
+                pimg.src = "images/" + p.image;
+                pimg.classList.remove("hidden");
+            }
+
+            // 답하는 방식: 객관식이면 보기 버튼, 아니면 입력칸
+            var box = document.getElementById("choices");
+            var inputRow = document.getElementById("inputRow");
+            box.innerHTML = "";
+            if (p.type === "객관식" && p.choices) {
+                inputRow.classList.add("hidden");
+                String(p.choices).split("|").forEach(function (c, i) {
+                    var b = document.createElement("button");
+                    b.className = "choice";
+                    b.textContent = (i + 1) + "번  " + c;
+                    b.addEventListener("click", function () { judge(String(i + 1)); });
+                    box.appendChild(b);
+                });
+            } else {
+                inputRow.classList.remove("hidden");
+                document.getElementById("answer").value = "";
+            }
         }
 
-        // 제출
-        function check() {
-            var input = document.getElementById("answer").value.trim();
+        // 채점
+        function judge(input) {
+            if (locked || idx >= problems.length) return;
             var result = document.getElementById("result");
             if (isCorrect(input, problems[idx].answer)) {
+                locked = true;
                 result.textContent = "맞았습니다! 🎉";
                 result.style.color = "#34d399";
                 idx++;
@@ -172,6 +255,11 @@
                 result.textContent = "틀렸습니다. 다시 해 보세요.";
                 result.style.color = "#f87171";
             }
+        }
+
+        // 제출 (단답형)
+        function check() {
+            judge(document.getElementById("answer").value.trim());
         }
         document.getElementById("submit").addEventListener("click", check);
         document.getElementById("answer").addEventListener("keydown", function (e) {
