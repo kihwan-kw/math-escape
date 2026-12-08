@@ -140,6 +140,7 @@
                 if (!started) { started = true; showProblem(); }
             } else if (status === "ended") {
                 show("endBox");
+                document.querySelector("#endBox h1").textContent = "수업이 끝났습니다";
             }
         }
 
