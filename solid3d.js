@@ -56,6 +56,8 @@
         if (mod.update) mod.update(dt);
         if (!dragging && mod.spin) yaw += dt * 0.6;
         root.rotation.set(pitch, yaw, 0);
+        root.updateMatrixWorld(true);
+        if (mod.sync) mod.sync();
         renderer.render(scene, camera);
     }
 
@@ -174,9 +176,12 @@
             cap = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(poly.map(function (q) { return new THREE.Vector2(q[0], q[1]); }))), capMat);
             cap.rotation.y = b;
         }
+        var localPlane = plane.clone();
         var mesh = new THREE.Mesh(new THREE.LatheGeometry(vp, 64), new THREE.MeshStandardMaterial({ color: prof.color, roughness: 0.6, side: THREE.DoubleSide, clippingPlanes: [plane] }));
         var g = new THREE.Group(); g.add(mesh); g.add(cap);
-        return { obj: g, spin: false, yaw: mode === "perp" ? 0.4 : 0, pitch: mode === "perp" ? 0.6 : 0.12 };
+        /* 자르는 면이 도형과 같이 돌아가도록, 매 프레임 도형 좌표를 세계 좌표로 바꿔 준다 */
+        var sync = function () { plane.copy(localPlane).applyMatrix4(g.matrixWorld); };
+        return { obj: g, sync: sync, spin: false, yaw: mode === "perp" ? 0.4 : -(p * Math.PI) + 0.5, pitch: mode === "perp" ? 0.6 : 0.12 };
     }
 
     /* ---------- 전개도 ---------- */
