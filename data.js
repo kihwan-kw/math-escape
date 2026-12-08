@@ -11,14 +11,31 @@ var firebaseConfig = {
 firebase.initializeApp(firebaseConfig);
 var db = firebase.database();
 
-// ===== 문제 가져오기 =====
-// 지금은 연습용 문제 3개입니다. 6단계에서 구글 시트에서 불러오도록 이 함수만 바꿉니다.
+// ===== 문제 가져오기 (구글 시트 → GAS) =====
+var GAS_URL = "여기에_/exec로_끝나는_주소_붙여넣기";
+
 function getProblems(grade, subject) {
-    return Promise.resolve([
-        { text: "(-3) + (+8) 을 계산하세요.", answer: "5" },
-        { text: "(-7) - (-2) 를 계산하세요.", answer: "-5" },
-        { text: "(+4) × (-3) 을 계산하세요.", answer: "-12" }
-    ]);
+    var url = GAS_URL + "?grade=" + encodeURIComponent(grade) +
+        "&subject=" + encodeURIComponent(subject);
+    return fetch(url)
+        .then(function (res) { return res.json(); })
+        .then(function (rows) {
+            return rows.map(function (r) {
+                return {
+                    id: r["문제ID"],
+                    unit: r["단원"],
+                    room: Number(r["방번호"]),
+                    step: Number(r["단계번호"]),
+                    text: r["문제글"],
+                    image: r["그림파일"],
+                    type: r["답형식"],
+                    choices: r["보기"],
+                    answer: r["정답"],
+                    hint: r["힌트"],
+                    level: r["난이도"]
+                };
+            });
+        });
 }
 
 // ===== 방 도우미 =====
