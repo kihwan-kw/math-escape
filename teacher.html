@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>교사 대시보드</title>
+    <style>
+        body {
+            font-family: "맑은 고딕", sans-serif;
+            background: #1f2937;
+            color: #f9fafb;
+            display: flex;
+            justify-content: center;
+            padding: 30px 16px;
+        }
+
+        .wrap {
+            width: 100%;
+            max-width: 520px;
+        }
+
+        .card {
+            background: #374151;
+            border-radius: 12px;
+            padding: 22px;
+            margin-bottom: 16px;
+        }
+
+        h1 {
+            font-size: 22px;
+            margin: 0 0 12px;
+        }
+
+        h2 {
+            font-size: 18px;
+            margin: 0 0 10px;
+        }
+
+        select {
+            font-size: 18px;
+            padding: 8px;
+            border-radius: 8px;
+            margin: 4px 8px 4px 0;
+        }
+
+        button {
+            font-size: 18px;
+            padding: 10px 18px;
+            margin: 8px 8px 0 0;
+            border: none;
+            border-radius: 8px;
+            background: #f59e0b;
+            cursor: pointer;
+        }
+
+        button.gray {
+            background: #9ca3af;
+        }
+
+        #code {
+            font-size: 64px;
+            font-weight: bold;
+            letter-spacing: 8px;
+            color: #fcd34d;
+            margin: 8px 0;
+        }
+
+        li {
+            font-size: 18px;
+            margin: 4px 0;
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="wrap">
+        <div class="card">
+            <h1>교사 대시보드</h1>
+            <label>학년</label>
+            <select id="grade">
+                <option value="중1">중학교 1학년</option>
+                <option disabled>중학교 2학년 (준비 중)</option>
+                <option disabled>중학교 3학년 (준비 중)</option>
+            </select>
+            <label>과목</label>
+            <select id="subject">
+                <option value="수학">수학</option>
+            </select>
+            <div><button id="openBtn">방 열기</button></div>
+        </div>
+
+        <div class="card hidden" id="roomCard">
+            <h2>방 코드 (학생에게 알려 주세요)</h2>
+            <div id="code"></div>
+            <div>학생 주소: <b>math-escape-kkh.vercel.app/student.html</b></div>
+            <div style="margin-top:8px">상태: <b id="status">대기</b></div>
+            <button id="startBtn">게임 시작</button>
+            <button id="endBtn" class="gray">종료</button>
+        </div>
+
+        <div class="card hidden" id="playerCard">
+            <h2>참가 현황: <span id="count">0</span>명</h2>
+            <ul id="players"></ul>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+    <script src="data.js"></script>
+    <script>
+        var room = null;
+
+        // 방 열기
+        document.getElementById("openBtn").addEventListener("click", function () {
+            var grade = document.getElementById("grade").value;
+            var subject = document.getElementById("subject").value;
+            var code = makeRoomCode();
+
+            getProblems(grade, subject).then(function (problems) {
+                room = roomRef(code);
+                return room.set({
+                    grade: grade,
+                    subject: subject,
+                    status: "waiting",
+                    problems: problems
+                });
+            }).then(function () {
+                document.getElementById("code").textContent = code;
+                document.getElementById("roomCard").classList.remove("hidden");
+                document.getElementById("playerCard").classList.remove("hidden");
+
+                // 참가자 목록 실시간 표시
+                room.child("players").on("value", function (snap) {
+                    var ul = document.getElementById("players");
+                    ul.innerHTML = "";
+                    var n = 0;
+                    snap.forEach(function (child) {
+                        var v = child.val();
+                        var li = document.createElement("li");
+                        li.textContent = v.id + " " + v.name;
+                        ul.appendChild(li);
+                        n++;
+                    });
+                    document.getElementById("count").textContent = n;
+                });
+            });
+        });
+
+        // 시작과 종료
+        document.getElementById("startBtn").addEventListener("click", function () {
+            if (!room) return;
+            room.update({ status: "playing" });
+            document.getElementById("status").textContent = "진행 중";
+        });
+        document.getElementById("endBtn").addEventListener("click", function () {
+            if (!room) return;
+            room.update({ status: "ended" });
+            document.getElementById("status").textContent = "종료";
+        });
+    </script>
+</body>
+
+</html>

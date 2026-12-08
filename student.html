@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>수학 방탈출</title>
+    <style>
+        body {
+            font-family: "맑은 고딕", sans-serif;
+            background: #1f2937;
+            color: #f9fafb;
+            display: flex;
+            justify-content: center;
+            padding: 30px 16px;
+        }
+
+        .card {
+            background: #374151;
+            border-radius: 12px;
+            padding: 22px;
+            width: 100%;
+            max-width: 480px;
+        }
+
+        h1 {
+            font-size: 20px;
+            margin: 0 0 12px;
+        }
+
+        .question {
+            font-size: 22px;
+            margin: 14px 0;
+        }
+
+        input {
+            font-size: 20px;
+            padding: 10px;
+            width: 100%;
+            box-sizing: border-box;
+            border-radius: 8px;
+            border: none;
+            margin-bottom: 10px;
+        }
+
+        button {
+            font-size: 18px;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            background: #f59e0b;
+            cursor: pointer;
+        }
+
+        #msg,
+        #result {
+            margin-top: 12px;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="card">
+
+        <div id="joinBox">
+            <h1>입장</h1>
+            <input type="text" id="code" placeholder="방 코드 (4자리 숫자)">
+            <input type="text" id="sid" placeholder="학번">
+            <input type="text" id="name" placeholder="이름">
+            <button id="joinBtn">입장</button>
+            <div id="msg"></div>
+        </div>
+
+        <div id="waitBox" class="hidden">
+            <h1>잠시만 기다려 주세요</h1>
+            <div>선생님이 시작할 때까지 기다려 주세요.</div>
+        </div>
+
+        <div id="gameBox" class="hidden">
+            <h1 id="stageTitle"></h1>
+            <div class="question" id="question"></div>
+            <input type="text" id="answer" placeholder="답을 입력하세요">
+            <button id="submit">제출</button>
+            <div id="result"></div>
+        </div>
+
+        <div id="endBox" class="hidden">
+            <h1>수업이 끝났습니다</h1>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+    <script src="data.js"></script>
+    <script>
+        var room = null;
+        var problems = [];
+        var idx = 0;
+        var started = false;
+
+        function show(boxId) {
+            ["joinBox", "waitBox", "gameBox", "endBox"].forEach(function (id) {
+                document.getElementById(id).classList.add("hidden");
+            });
+            document.getElementById(boxId).classList.remove("hidden");
+        }
+
+        // 입장
+        document.getElementById("joinBtn").addEventListener("click", function () {
+            var code = document.getElementById("code").value.trim();
+            var sid = document.getElementById("sid").value.trim();
+            var name = document.getElementById("name").value.trim();
+            var msg = document.getElementById("msg");
+            if (!code || !sid || !name) { msg.textContent = "세 칸을 모두 입력해 주세요."; return; }
+
+            roomRef(code).once("value").then(function (snap) {
+                if (!snap.exists()) { msg.textContent = "방 코드를 다시 확인해 주세요."; return; }
+                room = roomRef(code);
+                problems = snap.val().problems || [];
+
+                var me = room.child("players").push();
+                me.set({ id: sid, name: name });
+                me.onDisconnect().remove();
+
+                show("waitBox");
+                room.child("status").on("value", onStatus);
+            });
+        });
+
+        // 방 상태가 바뀔 때
+        function onStatus(snap) {
+            var status = snap.val();
+            if (status === "playing") {
+                if (!started) { started = true; showProblem(); }
+            } else if (status === "ended") {
+                show("endBox");
+            }
+        }
+
+        // 문제 보여 주기
+        function showProblem() {
+            if (idx >= problems.length) {
+                show("endBox");
+                document.querySelector("#endBox h1").textContent = "모든 문제를 풀었습니다!";
+                return;
+            }
+            show("gameBox");
+            document.getElementById("stageTitle").textContent =
+                "문제 " + (idx + 1) + " / " + problems.length;
+            document.getElementById("question").textContent = problems[idx].text;
+            document.getElementById("answer").value = "";
+            document.getElementById("result").textContent = "";
+        }
+
+        // 제출
+        function check() {
+            var input = document.getElementById("answer").value.trim();
+            var result = document.getElementById("result");
+            if (input === problems[idx].answer) {
+                result.textContent = "맞았습니다! 🎉";
+                result.style.color = "#34d399";
+                idx++;
+                setTimeout(showProblem, 1200);
+            } else {
+                result.textContent = "틀렸습니다. 다시 해 보세요.";
+                result.style.color = "#f87171";
+            }
+        }
+        document.getElementById("submit").addEventListener("click", check);
+        document.getElementById("answer").addEventListener("keydown", function (e) {
+            if (e.key === "Enter") check();
+        });
+    </script>
+</body>
+
+</html>
