@@ -490,7 +490,7 @@ window.Rooms3D = (function () {
 
     /* ---------- 캐릭터(아바타) ---------- */
     var av = null, joy = { x: 0, y: 0 }, keys = {}, camTh = 0, camP = .25, orc = null, clue = null, stage = 'clue', cine = null, near = false, hintOver = '', hintT = 0, joyEl = null, avOn = false, avSpd = 0;
-    var fin = null, SCN = 'pyramid', dev = null, K = 2.175, world = null, plats = [], star = null, gnd = 0, busy = null, runOn = false, vy = 0, jy = 0, camDir = 0, toastEl = null, toastT = 0, btnAct = null, btnRun = null, palEl = null, meSay = null, meSayT = 0, danceT = 0, remotes = {}, stT = 0, lastSent = '', orcRise = -1, burst = null;
+    var portal = null, arriveH = null, fin = null, SCN = 'pyramid', dev = null, K = 2.175, world = null, plats = [], star = null, gnd = 0, busy = null, runOn = false, vy = 0, jy = 0, camDir = 0, toastEl = null, toastT = 0, btnAct = null, btnRun = null, palEl = null, meSay = null, meSayT = 0, danceT = 0, remotes = {}, stT = 0, lastSent = '', orcRise = -1, burst = null;
     var AVCOL = [0x2b6fd6, 0xd6452b, 0x2ba85a, 0x8a4ad6, 0xd6a82b, 0x2bb5c9, 0xd62b8a, 0x6a7a2b];
     function colOf(id) { var h = 0, i; id = String(id || ''); for (i = 0; i < id.length; i++)h = (h * 31 + id.charCodeAt(i)) >>> 0; return AVCOL[h % AVCOL.length] }
     function textSprite(txt, fg, bg, fs) {
@@ -898,11 +898,56 @@ window.Rooms3D = (function () {
         camTh = 0; camP = .28; avOn = true; near = false; cine = null; busy = null; vy = 0; jy = 0; gnd = 0; remotes = {};
         camera.position.set(0, 2.6, 4.4 * K + 4.4);
         var sv = opts.variant || 0, dv = opts.dev || 'dig';
-        if (dv !== 'dig' && DEV_TXT[dv]) toast(DEV_TXT[dv](R.name), 7);
-        else toast(opts.again ? pickV(ST().again[idx], sv) : pickV(ST().enter[idx], sv), opts.again ? 3.5 : 7);
+        var first = function () {
+            if (dv !== 'dig' && DEV_TXT[dv]) toast(DEV_TXT[dv](R.name), 7);
+            else toast(opts.again ? pickV(ST().again[idx], sv) : pickV(ST().enter[idx], sv), opts.again ? 3.5 : 7);
+        };
+        if (opts.arrive && opts.arrive.length) seqToast(opts.arrive, first); else first();
     }
     function curT() { return stage === 'clue' ? clue : orc }
 
+
+    /* ---------- 열쇠 조각을 얻은 뒤: 가운데 도형 받침대가 가라앉고 입구가 열린다. 걸어 들어가면 다음 방 ---------- */
+    function swirlTex() {
+        var c = document.createElement('canvas'); c.width = c.height = 256; var x = c.getContext('2d');
+        var g = x.createRadialGradient(128, 128, 4, 128, 128, 126); g.addColorStop(0, 'rgba(10,6,0,1)'); g.addColorStop(.38, 'rgba(20,12,0,.95)'); g.addColorStop(.62, 'rgba(255,200,70,.85)'); g.addColorStop(.85, 'rgba(255,230,140,.5)'); g.addColorStop(1, 'rgba(255,230,140,0)');
+        x.fillStyle = g; x.fillRect(0, 0, 256, 256);
+        x.strokeStyle = 'rgba(255,245,200,.55)'; x.lineWidth = 5;
+        for (var k = 0; k < 5; k++) { x.beginPath(); for (var a = 0; a <= Math.PI * 1.3; a += .1) { var r = 26 + a * 28, aa = a + k * (Math.PI * 2 / 5); var px = 128 + r * Math.cos(aa), py = 128 + r * Math.sin(aa); if (a) x.lineTo(px, py); else x.moveTo(px, py) } x.stroke() }
+        return new THREE.CanvasTexture(c);
+    }
+    function seqToast(lines, after) {
+        var i = 0; if (arriveH) { clearTimeout(arriveH); arriveH = null }
+        (function next() { if (i < lines.length) { toast(lines[i], 4.4); i++; arriveH = setTimeout(next, 4600) } else { arriveH = null; if (after) after() } })();
+    }
+    function openPortal(cb) {
+        if (!cur || !world || portal || !avOn) return false;
+        var R = 1.25 * K, cz = -3.4 * K, col = SCN === 'lab' ? 0x6af0ff : 0xffd23a, grp = new THREE.Group();
+        var disc = new THREE.Mesh(new THREE.CircleGeometry(1, 48), new THREE.MeshBasicMaterial({ map: swirlTex(), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); disc.rotation.x = -Math.PI / 2; disc.position.set(0, .07, cz); disc.scale.setScalar(.01); grp.add(disc);
+        var rim = new THREE.Mesh(new THREE.TorusGeometry(1, .035, 8, 48), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0 })); rim.rotation.x = Math.PI / 2; rim.position.set(0, .1, cz); rim.scale.setScalar(.01); grp.add(rim);
+        var bm = new THREE.Mesh(new THREE.CylinderGeometry(.9, 1.2, 7, 24, 1, true), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); bm.position.set(0, 3.5, cz); bm.scale.set(R, 1, R); grp.add(bm);
+        var pl = new THREE.PointLight(col, 0, 10); pl.position.set(0, 1.5, cz); grp.add(pl);
+        world.add(grp);
+        portal = { grp: grp, disc: disc, rim: rim, bm: bm, pl: pl, R: R, cz: cz, t: 0, ft: -1, cb: cb, ped: cur.ped };
+        cine = null; if (joyEl && !panel) joyEl.style.display = 'block'; near = false;
+        toast('🌀 가운데에 길이 열렸어요! 빛나는 입구로 걸어 들어가세요', 6); updateChip(true);
+        return true;
+    }
+    function stepPortal(t, dt, p) {
+        var P = portal; P.t += dt;
+        var k = Math.min(1, P.t / 1.4), e = 1 - Math.pow(1 - k, 3);
+        if (P.ped) { P.ped.obj.position.y = -1.9 * e; P.ped.spin.scale.setScalar(Math.max(.01, .7 * (1 - e))) }
+        P.disc.scale.setScalar(Math.max(.01, P.R * e)); P.disc.material.opacity = e; P.disc.rotation.z += dt * 1.4;
+        P.rim.scale.setScalar(Math.max(.01, P.R * e * 1.02)); P.rim.material.opacity = e * (.7 + .3 * Math.sin(t * 5));
+        P.bm.material.opacity = e * (.12 + .06 * Math.sin(t * 3)); P.pl.intensity = e * (1.4 + .4 * Math.sin(t * 4));
+        if (P.ft >= 0) {
+            P.ft += dt; p.x += (0 - p.x) * Math.min(1, dt * 6); p.z += (P.cz - p.z) * Math.min(1, dt * 6);
+            av.scale.setScalar(Math.max(.05, 1 - P.ft * 1.5)); av.position.y = -P.ft * 1.1;
+            if (P.ft > .75 && P.cb) { var f = P.cb; P.cb = null; f() }
+            return;
+        }
+        if (k >= .9 && Math.hypot(p.x, p.z - P.cz) < P.R * .55 && jy < 1) { P.ft = 0; panel = true; joy.x = joy.y = 0; if (joyEl) joyEl.style.display = 'none'; updateChip(true) }
+    }
     /* ---------- 마지막 방: 네 곳의 자물쇠 장치에 숫자를 넣으면 문이 열린다 ---------- */
     function stTex(num, title, done, col) {
         var c = document.createElement('canvas'); c.width = 320; c.height = 200; var x = c.getContext('2d'), hex = '#' + ('000000' + col.toString(16)).slice(-6);
@@ -934,7 +979,8 @@ window.Rooms3D = (function () {
         av = makeAvatar(colOf(opts.me && opts.me.id) || 0x2b6fd6, null); av.position.set(0, 0, 3.2 * K); av.rotation.y = Math.PI; world.add(av);
         camTh = 0; camP = .28; avOn = true; near = false; cine = null; busy = null; vy = 0; jy = 0; gnd = 0; remotes = {};
         camera.position.set(0, 2.6, 3.2 * K + 4.4);
-        toast(F.intro || '마지막 방! 네 곳의 자물쇠 장치에 숫자를 넣으면 문이 열려요', 7);
+        var fi = function () { toast(F.intro || '마지막 방! 네 곳의 자물쇠 장치에 숫자를 넣으면 문이 열려요', 7) };
+        if (opts.arrive && opts.arrive.length) seqToast(opts.arrive, fi); else fi();
     }
     function openStation(i) {
         if (!fin || panel || !fin.st[i] || fin.st[i].done) return;
@@ -1016,7 +1062,8 @@ window.Rooms3D = (function () {
         if (panel || cine) { chip.hidden = true; return }
         chip.hidden = false;
         var txt;
-        if (target.solved) txt = '열쇠 조각을 얻었어요 🔑';
+        if (portal) txt = '🌀 가운데 빛나는 입구로 걸어 들어가세요!';
+        else if (target.solved) txt = '열쇠 조각을 얻었어요 🔑';
         else if (hintOver && performance.now() - hintT < 2200) txt = hintOver;
         else if (near) txt = stage === 'clue' ? '👉 오른쪽 아래 버튼을 눌러 보세요' : '👉 오른쪽 아래 버튼으로 문제 열기';
         else if (performance.now() - roomT0 < 5000) txt = '🚶 조이스틱으로 걸어 다니며 단서를 찾아보세요';
@@ -1115,7 +1162,7 @@ window.Rooms3D = (function () {
         if (dev && dev.update && stage === 'clue') dev.update(t, dt, p);
         if (star && !star.done && stage === 'clue' && !busy) { var sdx = p.x - star.x, sdz = p.z - star.z; if (Math.hypot(sdx, sdz) < .95 && jy >= star.top + .3) collectStar() }
         var rr = Math.hypot(p.x, p.z), RB = 7.7 * K; if (rr > RB) { p.x *= RB / rr; p.z *= RB / rr }
-        var px = p.x, pz = p.z + 3.4 * K, pd = Math.hypot(px, pz), PR = 1.35 * K; if (!fin && pd < PR && pd > 0 && jy < .5 && gnd === 0) { p.x = px / pd * PR; p.z = pz / pd * PR - 3.4 * K }
+        var px = p.x, pz = p.z + 3.4 * K, pd = Math.hypot(px, pz), PR = 1.35 * K; if (!fin && !portal && pd < PR && pd > 0 && jy < .5 && gnd === 0) { p.x = px / pd * PR; p.z = pz / pd * PR - 3.4 * K }
         [clue, orc].forEach(function (T, q) { if (!T || (q === 1 && stage === 'clue')) return; var ox = p.x - T.pos.x, oz = p.z - T.pos.z, od = Math.hypot(ox, oz), rad = q ? .95 : .7; if (od < rad && od > 0 && jy < .4) { p.x = T.pos.x + ox / od * rad; p.z = T.pos.z + oz / od * rad } });
         if (!busy) animAvatar(av, t, dt, avSpd, runOn && avSpd > .2, jy > gnd + .02); else { if (u.bubble) animAvatar(av, t, dt, 0, false, false) }
         if (!busy && av.rotation.x) av.rotation.x = 0;
@@ -1137,6 +1184,7 @@ window.Rooms3D = (function () {
             }
         }
         if (burst) { burst.t += dt; var a = burst.pts.geometry.attributes.position, i2; for (i2 = 0; i2 < burst.vel.length / 3; i2++)a.setXYZ(i2, a.getX(i2) + burst.vel[i2 * 3] * dt, a.getY(i2) + (burst.vel[i2 * 3 + 1] - burst.t * 5) * dt, a.getZ(i2) + burst.vel[i2 * 3 + 2] * dt); a.needsUpdate = true; burst.pts.material.opacity = Math.max(0, 1 - burst.t / 1.6); if (burst.t > 1.7) { cur.group.remove(burst.pts); burst = null } }
+        if (portal) stepPortal(t, dt, p);
         stepRemotes(t, dt);
         if (toastEl && toastT && performance.now() > toastT) { toastEl.style.opacity = '0'; toastT = 0 }
         // 내 상태 보내기(1초에 약 4번, 바뀔 때만)
@@ -1230,7 +1278,7 @@ window.Rooms3D = (function () {
         [].slice.call(scene.children).forEach(function (c) { if (c.isLight) scene.remove(c) });
         scene.add(new THREE.AmbientLight(R.amb, .55));
         lastPed = null; fx = null; cur = R.build(); cur.ped = lastPed; cur.group.scale.setScalar(K); scene.add(cur.group); world = new THREE.Group(); scene.add(world);
-        fin = null; avOn = false; av = null; orc = null; clue = null; plats = []; star = null; dev = null; gnd = 0; cine = null; near = false; busy = null; remotes = {}; meSay = null; meSayT = 0; lastSent = ''; stage = 'clue';
+        if (arriveH) { clearTimeout(arriveH); arriveH = null } portal = null; fin = null; avOn = false; av = null; orc = null; clue = null; plats = []; star = null; dev = null; gnd = 0; cine = null; near = false; busy = null; remotes = {}; meSay = null; meSayT = 0; lastSent = ''; stage = 'clue';
         if (opts.final) addFinal(R); else if (!opts.noTarget) addTarget(R);
         if (joyEl) joyEl.style.display = (avOn ? 'block' : 'none'); if (palEl) palEl.style.display = 'none';
         roomT0 = performance.now(); focusing = false; chipTxt = '';
@@ -1295,7 +1343,7 @@ window.Rooms3D = (function () {
         panelOpen: function (b) { panel = !!b; if (!b && joyEl && avOn) joyEl.style.display = 'block'; if (b && joyEl) { joy.x = joy.y = 0; joyEl.style.display = 'none' } updateChip(true) },
         solve: function (digit) { if (target) { target.solved = true; near = false } if (avOn) { cine = { t: 0, x: 0, y: 2.7 * K, z: 1.6 * K }; if (joyEl) joyEl.style.display = 'none' } if (cur && cur.ped && !fx) startFx(digit); updateChip(true) },
         openDoor: function () { if (cur && cur.openDoor) cur.openDoor() },
-        finalDone: finalDone, finalOpen: finalOpen, __fin: function () { return fin },
+        finalDone: finalDone, finalOpen: finalOpen, openPortal: openPortal, __portal: function () { return portal }, __fin: function () { return fin },
         pause: function (b) { paused = !!b },
         setRemote: setRemote,
         setScenario: function (id) { SCN = (id === 'lab') ? 'lab' : 'pyramid' },

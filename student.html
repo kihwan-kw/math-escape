@@ -1072,6 +1072,20 @@
             background: #6aff9a;
         }
 
+        #fade {
+            position: fixed;
+            inset: 0;
+            z-index: 9000;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity .6s;
+            background: radial-gradient(circle, #fffbe0 0%, #ffd36a 55%, #b8861b 100%);
+        }
+
+        #fade.on {
+            opacity: 1;
+        }
+
         /* ===== 첫 화면 꾸미기 ===== */
         body {
             background: radial-gradient(ellipse at 50% -10%, #fbe9b8 0%, #efdcb0 45%, #dcbf84 100%) fixed;
@@ -1192,6 +1206,7 @@
 </head>
 
 <body>
+    <div id="fade"></div>
     <button id="fsBtn" title="전체화면">⛶</button>
     <div id="exitModal">
         <div class="box">
@@ -1443,6 +1458,19 @@
         }
 
         // ---------- 열쇠 조각을 얻은 뒤: 이야기 + 방 이동 ----------
+        // 열린 입구로 들어갔을 때: 번쩍이며 다음 방(또는 마지막 방)으로 넘어간다. 이야기는 새 방에서 안내 글로 보여 준다.
+        function goNext(j) {
+            var isLast = (j === key.positions.length - 1);
+            var lines = Escape.roomStory(j, key.digits[j], isLast).slice(1);
+            var fade = $("fade");
+            fade.classList.add("on");
+            setTimeout(function () {
+                leaveAvatars(); closePanel(true);
+                if (isLast) showLock(lines); else showProblem(lines);
+                setTimeout(function () { fade.classList.remove("on"); }, 300);
+            }, 650);
+        }
+
         function showScene(j) {
             leaveAvatars();
             var isLast = (j === key.positions.length - 1);
@@ -1542,7 +1570,7 @@
             }
         }
 
-        function showProblem() {
+        function showProblem(arrive) {
             locked = false;
             ensureGood();
             if (idx >= problems.length) { showLock(); return; }
@@ -1561,7 +1589,7 @@
             var gdeg = ((idx * 137.5 + rmIdx * 53) % 300) - 150;
             var again = (lastRoom === rmIdx);
             lastRoom = rmIdx;
-            var ok = start3D($("roomView"), rmIdx, { figure: p.image, glyphDeg: gdeg, onTap: openPanel, again: again, dev: ["dig", "ladder", "shards", "plates", "jump"][(idx + rmIdx) % 5], variant: idx, me: { id: myKey(), name: myName }, onState: sendState });
+            var ok = start3D($("roomView"), rmIdx, { figure: p.image, glyphDeg: gdeg, onTap: openPanel, again: again, dev: ["dig", "ladder", "shards", "plates", "jump"][(idx + rmIdx) % 5], variant: idx, arrive: arrive, me: { id: myKey(), name: myName }, onState: sendState });
             if (ok) joinAvatars(rmIdx);
             if (!ok) { $("stage").classList.add("no3d"); $("roomView").classList.add("hidden"); openPanel(); }
             else { $("stage").classList.remove("no3d"); $("roomView").classList.remove("hidden"); }
@@ -1667,9 +1695,16 @@
                 setTimeout(function () {
                     flyOutPanel(function () {
                         if (window.Rooms3D) { Rooms3D.panelOpen(false); Rooms3D.solve(j >= 0 ? key.digits[j] : null); }
-                        setTimeout(function () {
-                            if (j >= 0) { closePanel(true); showScene(j); } else { showProblem(); }
-                        }, j >= 0 ? 4800 : 3000);
+                        if (j >= 0) {
+                            // 숫자를 보여 준 뒤 가운데 받침대가 열리고, 걸어 들어가면 다음 방으로 간다
+                            setTimeout(function () {
+                                var opened = false;
+                                try { opened = !!(window.Rooms3D && Rooms3D.ok !== false && Rooms3D.openPortal && Rooms3D.openPortal(function () { goNext(j); })); } catch (e) { }
+                                if (!opened) goNext(j);
+                            }, 4300);
+                        } else {
+                            setTimeout(function () { showProblem(); }, 3000);
+                        }
                     });
                 }, 700);
             } else {
@@ -1817,7 +1852,7 @@
             });
         }
 
-        function showLock() {
+        function showLock(arrive) {
             leaveAvatars();
             closePanel(true);
             entered = ""; usedT = []; tileJ = -1;
@@ -1831,7 +1866,7 @@
             var sc = Escape.scenario();
             var ok = start3D($("lockView"), 4, {
                 final: { n: stages.length, labels: stages.map(function (x) { return x.title; }), onOpen: openLockPanel, intro: sc.finalIntro },
-                me: { id: myKey(), name: myName }, onState: sendState
+                arrive: arrive, me: { id: myKey(), name: myName }, onState: sendState
             });
             if (ok) { joinAvatars(4); $("lstage").classList.remove("no3d"); $("lockView").classList.remove("hidden"); }
             else { $("lockView").classList.add("hidden"); fb.classList.remove("hidden"); fb.dataset.on = "1"; renderLockFallback(); }
