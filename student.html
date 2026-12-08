@@ -1041,6 +1041,37 @@
             }
         }
 
+        #lpanel {
+            width: min(560px, 94%);
+        }
+
+        #lpanel .lockside {
+            margin-right: 0;
+        }
+
+        #lpanel .pad button {
+            padding: 11px 0;
+        }
+
+        #lpanel #lockQ {
+            margin: 4px 44px 6px 0;
+            font-size: clamp(16px, 2.2vw, 20px);
+            line-height: 1.5;
+        }
+
+        #lockFallback {
+            margin-top: 10px;
+            text-align: center;
+        }
+
+        #lockFallback button {
+            margin: 6px;
+        }
+
+        #lockFallback button.ok {
+            background: #6aff9a;
+        }
+
         /* ===== 첫 화면 꾸미기 ===== */
         body {
             background: radial-gradient(ellipse at 50% -10%, #fbe9b8 0%, #efdcb0 45%, #dcbf84 100%) fixed;
@@ -1225,15 +1256,20 @@
 
         <div id="lockBox" class="hidden">
             <div class="hud"><span id="lockTitle">👑 왕의 문 · 황금 자물쇠</span><span id="timer2">00:00</span></div>
-            <div class="lockwrap">
-                <div class="roomview short" id="lockView"></div>
-                <div class="lockside">
-                    <div id="lockQ"></div>
-                    <div class="tiles" id="tiles"></div>
-                    <div class="dial" id="dial"></div>
-                    <div class="pad" id="pad"></div>
-                    <div id="lockMsg"></div>
+            <div class="keybar" id="lkeybar" aria-label="모은 열쇠 조각"></div>
+            <div class="stage" id="lstage">
+                <div class="roomview" id="lockView"></div>
+                <div class="qpanel th4 hidden" id="lpanel">
+                    <button class="qx" id="lclose" type="button" aria-label="닫고 방 둘러보기">✕</button>
+                    <div class="lockside">
+                        <div id="lockQ"></div>
+                        <div class="tiles" id="tiles"></div>
+                        <div class="dial" id="dial"></div>
+                        <div class="pad" id="pad"></div>
+                        <div id="lockMsg"></div>
+                    </div>
                 </div>
+                <div id="lockFallback" class="hidden"></div>
             </div>
         </div>
 
@@ -1271,7 +1307,7 @@
     <script src="data.js"></script>
     <script>
         var room = null, meRef = null;
-        var problems = [], unitName = "";
+        var problems = [], spare = [], unitName = "";
         var key = null;
         var lastRoom = -1, myName = "", avRef = null, avListen = null, avListenRoom = -1, curRoom = 0, idx = 0, started = false, locked = false, finished = false;
         var lockStage = 0, stages = [], usedT = [], wrong = 0, tries = 0, startTime = 0, paused = 0, timerId = null, entered = "";
@@ -1360,13 +1396,18 @@
                 applyScenario(v.scenario);
                 subjectName = v.subject || "";
                 room = roomRef(code);
-                problems = v.problems || [];
+                // 문제 은행에서 이 학생 몫의 문제를 무작위로 뽑는다 (학생마다 다름). 깨진 문제는 여기서도 한 번 더 걸러낸다.
+                var clean = Escape.cleanPool(v.pool || v.problems || [], window.katex || null).ok;
+                var want = Math.min(v.count || clean.length, clean.length);
+                problems = Escape.pickSet(clean, want);
+                spare = clean.filter(function (q) { return problems.indexOf(q) < 0; });
                 unitName = v.unit || "";
+                if (problems.length < 1) { msg.textContent = "이 방에는 출제할 수 있는 문제가 없어요. 선생님께 알려 주세요."; return; }
                 key = Escape.makeKey(problems);
 
                 meRef = room.child("players").push();
                 myName = name;
-                meRef.set({ id: sid, name: name, progress: 0, total: problems.length });
+                meRef.set({ id: sid, name: name, progress: 0, total: problems.length, code: key.digits.join("") });
                 meRef.onDisconnect().remove();
 
                 show("waitBox");
@@ -1437,58 +1478,20 @@
         // 방(3D)에 들어가면 벽의 빛나는 문양을 만져서 문제 카드를 연다.
         // ---------- 수식(KaTeX) ----------
         // 시트에 $...$ 로 쓴 문제는 그대로, 수식 표시가 없는 문제는 자동으로 수식으로 바꿔 준다.
-        var TEXCH = /[0-9A-Za-z+\-−×÷=<>≤≥≠()\[\].,\/·²³ᵃᵇ□π°′∠△≡|℃ ]/;
-        function texMath(c) {
-            c = c.trim();
-            c = c.replace(/\|([^|]+)\|/g, "\\lvert $1\\rvert ");
-            c = c.replace(/(\d+(?:\.\d+)?|[A-Za-z]+|\([^()]*\))\/(\d+(?:\.\d+)?|[A-Za-z]+|\([^()]*\))/g, function (m, a, b) {
-                if (a.charAt(0) === "(") a = a.slice(1, -1); if (b.charAt(0) === "(") b = b.slice(1, -1);
-                return "\\frac{" + a + "}{" + b + "}";
-            });
-            c = c.replace(/×/g, "\\times ").replace(/÷/g, "\\div ").replace(/−/g, "-")
-                .replace(/□/g, "\\square ").replace(/π/g, "\\pi ").replace(/∠/g, "\\angle ").replace(/△/g, "\\triangle ").replace(/≡/g, "\\equiv ")
-                .replace(/≤/g, "\\le ").replace(/≥/g, "\\ge ").replace(/≠/g, "\\ne ")
-                .replace(/℃/g, "{}^{\\circ}\\text{C}").replace(/°/g, "^{\\circ}")
-                .replace(/\s*(cm|km)(?![A-Za-z])/g, "\\,\\text{$1}")
-                .replace(/²/g, "^2").replace(/³/g, "^3").replace(/ᵃ/g, "^a").replace(/ᵇ/g, "^b");
-            return c.replace(/\s+/g, " ");
-        }
-        function autoTex(text) {
-            text = String(text == null ? "" : text);
-            if (text.indexOf("$") >= 0) return text;           // 이미 수식 표시가 있으면 그대로
-            var spans = [], cur = null, i;
-            for (i = 0; i < text.length; i++) {
-                if (TEXCH.test(text.charAt(i))) { if (!cur) cur = [i, i + 1]; else cur[1] = i + 1; }
-                else if (cur) { spans.push(cur); cur = null; }
-            }
-            if (cur) spans.push(cur);
-            var out = "", pos = 0;
-            spans.forEach(function (sp) {
-                var seg = text.slice(sp[0], sp[1]);
-                var lead = seg.match(/^[ .,]*/)[0], rest = seg.slice(lead.length);
-                var trail = rest.match(/[ .,]*$/)[0], core = trail ? rest.slice(0, rest.length - trail.length) : rest;
-                if (!/[0-9A-Za-z□π]/.test(core)) return;
-                if (/^(SSS|SAS|ASA|AAA|RHS)$/.test(core)) return;
-                if (/^(cm|km)$/.test(core)) return;
-                out += text.slice(pos, sp[0]) + lead + "$" + texMath(core) + "$" + trail;
-                pos = sp[1];
-            });
-            return out + text.slice(pos);
-        }
         // el 안에 text 를 넣고 수식으로 그린다 (KaTeX를 못 불러오면 $ 기호만 빼고 보여 준다)
         function setTex(el, text) {
-            var t = autoTex(text);
+            var t = Escape.autoTex(Escape.repairTex(text));
             el.textContent = t;
             try {
                 if (window.katex) {
                     var parts = t.split("$"), frag = document.createDocumentFragment();
                     parts.forEach(function (seg, k) {
-                        if (k % 2 === 1) { var sp = document.createElement("span"); try { katex.render(seg, sp, { throwOnError: true }); } catch (e) { sp.textContent = seg; } frag.appendChild(sp); }
+                        if (k % 2 === 1) { var sp = document.createElement("span"); try { katex.render(seg, sp, { throwOnError: true }); } catch (e) { sp.textContent = Escape.plainTex(seg); } frag.appendChild(sp); }
                         else if (seg) frag.appendChild(document.createTextNode(seg));
                     });
                     el.textContent = ""; el.appendChild(frag);
-                } else { el.textContent = t.replace(/\$/g, ""); }
-            } catch (e) { el.textContent = t.replace(/\$/g, ""); }
+                } else { el.textContent = Escape.plainTex(t); }
+            } catch (e) { el.textContent = Escape.plainTex(t); }
         }
 
         // ---------- 같은 방 친구 아바타 (Firebase) ----------
@@ -1523,8 +1526,25 @@
             } catch (e) { if (window.console) console.warn("친구 아바타 연결 실패", e); }
         }
 
+        // 지금 풀 문제가 화면에서 깨지지 않는지 마지막으로 확인한다. 깨질 문제는 예비 문제로 바꾸거나 빼 버린다.
+        function ensureGood() {
+            var changed = false;
+            while (idx < problems.length) {
+                var r = Escape.checkProblem(problems[idx], window.katex || null);
+                if (r.ok) { problems[idx] = r.problem; break; }
+                if (window.console) console.warn("문제를 건너뜁니다:", problems[idx] && problems[idx].id, r.why);
+                if (spare.length) problems[idx] = spare.pop(); else problems.splice(idx, 1);
+                changed = true;
+            }
+            if (changed && problems.length) {
+                key = Escape.makeKey(problems);
+                try { meRef.update({ total: problems.length, code: key.digits.join("") }); } catch (e) { }
+            }
+        }
+
         function showProblem() {
             locked = false;
+            ensureGood();
             if (idx >= problems.length) { showLock(); return; }
             var p = problems[idx];
             show("gameBox");
@@ -1541,7 +1561,7 @@
             var gdeg = ((idx * 137.5 + rmIdx * 53) % 300) - 150;
             var again = (lastRoom === rmIdx);
             lastRoom = rmIdx;
-            var ok = start3D($("roomView"), rmIdx, { figure: p.image, glyphDeg: gdeg, onTap: openPanel, again: again, dev: ["dig", "shards", "plates", "jump"][(idx + rmIdx) % 4], variant: idx, me: { id: myKey(), name: myName }, onState: sendState });
+            var ok = start3D($("roomView"), rmIdx, { figure: p.image, glyphDeg: gdeg, onTap: openPanel, again: again, dev: ["dig", "ladder", "shards", "plates", "jump"][(idx + rmIdx) % 5], variant: idx, me: { id: myKey(), name: myName }, onState: sendState });
             if (ok) joinAvatars(rmIdx);
             if (!ok) { $("stage").classList.add("no3d"); $("roomView").classList.add("hidden"); openPanel(); }
             else { $("stage").classList.remove("no3d"); $("roomView").classList.remove("hidden"); }
@@ -1709,12 +1729,15 @@
             tries++;
             var cs = stages[lockStage];
             if (entered === cs.answer) {
-                if (lockStage >= stages.length - 1) { escape(); return; }
-                lockStage++;
+                stDone[lockStage] = true;
+                try { if (window.Rooms3D && Rooms3D.ok !== false) Rooms3D.finalDone(lockStage); } catch (e) { }
                 entered = ""; usedT = []; tileJ = -1;
-                renderLockQ(); renderTiles(); renderDial();
-                msg.textContent = "철컥! 자물쇠가 하나 열렸어요 🔓 다음 자물쇠가 남아 있어요.";
+                var left = stages.length - stDone.filter(Boolean).length;
+                refreshLockTitle(); renderLockFallback();
+                if (left === 0) { msg.textContent = "철컥! 마지막 자물쇠까지 열렸어요! 🔓"; msg.style.color = "#1d6b3a"; setTimeout(function () { closeLockPanel(true); escape(); }, 700); return; }
+                msg.textContent = "철컥! 자물쇠가 열렸어요 🔓 남은 자물쇠 " + left + "개";
                 msg.style.color = "#1d6b3a";
+                setTimeout(function () { closeLockPanel(); }, 1100);
                 return;
             }
             msg.textContent = "철컥! 번호가 맞지 않아요. " + (lockStage === 0 ? "방을 지나온 순서를 떠올려 보세요." : "조각 숫자를 다시 조합해 보세요.");
@@ -1728,8 +1751,43 @@
 
         function renderLockQ() {
             var c = stages[lockStage];
-            $("lockQ").innerHTML = (lockStage === 0 ? Escape.scenario().lockWho : "") + "<b>🔒 자물쇠 " + (lockStage + 1) + " / " + stages.length + " · " + c.title + "</b><br>" + c.q;
-            $("lockTitle").textContent = Escape.scenario().lockTitle + " " + (lockStage + 1) + "/" + stages.length;
+            $("lockQ").innerHTML = "<b>🔒 자물쇠 " + (lockStage + 1) + " / " + stages.length + " · " + c.title + "</b><br>" + c.q;
+        }
+        function refreshLockTitle() {
+            var n = stDone.filter(Boolean).length;
+            $("lockTitle").textContent = Escape.scenario().lockTitle + " · 열린 자물쇠 " + n + "/" + stages.length;
+        }
+        var stDone = [];
+        function openLockPanel(i) {
+            if (stDone[i]) return;
+            lockStage = i; entered = ""; usedT = []; tileJ = -1;
+            renderLockQ(); renderTiles(); renderDial();
+            $("lockMsg").textContent = "";
+            var lp = $("lpanel");
+            lp.classList.remove("hidden", "qout"); void lp.offsetWidth; lp.classList.add("qin");
+            lp.scrollTop = 0;
+        }
+        function closeLockPanel(silent) {
+            var lp = $("lpanel");
+            lp.classList.remove("qin", "qout"); lp.classList.add("hidden");
+            try { if (window.Rooms3D && Rooms3D.ok !== false) Rooms3D.panelOpen(false); } catch (e) { }
+        }
+        $("lclose").addEventListener("click", function () { closeLockPanel(); });
+        ["pointerdown", "pointerup", "pointermove"].forEach(function (ev) {
+            $("lpanel").addEventListener(ev, function (e) { e.stopPropagation(); });
+        });
+        // 3D 방을 못 열 때: 버튼으로 자물쇠를 고른다
+        function renderLockFallback() {
+            var fb = $("lockFallback");
+            if (!fb.dataset.on) return;
+            fb.innerHTML = "";
+            stages.forEach(function (st, i) {
+                var b = document.createElement("button");
+                b.className = stDone[i] ? "ok" : "";
+                b.textContent = (stDone[i] ? "🔓 " : "🔒 ") + (i + 1) + "번 · " + st.title;
+                if (!stDone[i]) b.addEventListener("click", function () { openLockPanel(i); });
+                fb.appendChild(b);
+            });
         }
 
         // 숫자 조각을 섞어서 보여 준다 (누르면 비밀번호 칸에 들어감)
@@ -1763,13 +1821,20 @@
             leaveAvatars();
             closePanel(true);
             entered = ""; usedT = []; tileJ = -1;
-            stages = Escape.lockStages(key.digits); lockStage = 0;
+            stages = Escape.lockStages(key.digits); lockStage = 0; stDone = [];
             show("lockBox");
-            start3D($("lockView"), 4, { noTarget: true });
-            renderLockQ();
-            renderTiles();
+            $("lpanel").classList.add("hidden");
+            var fb = $("lockFallback"); fb.classList.add("hidden"); delete fb.dataset.on;
+            renderKeys($("lkeybar"));
+            refreshLockTitle();
             buildPad();
-            renderDial();
+            var sc = Escape.scenario();
+            var ok = start3D($("lockView"), 4, {
+                final: { n: stages.length, labels: stages.map(function (x) { return x.title; }), onOpen: openLockPanel, intro: sc.finalIntro },
+                me: { id: myKey(), name: myName }, onState: sendState
+            });
+            if (ok) { joinAvatars(4); $("lstage").classList.remove("no3d"); $("lockView").classList.remove("hidden"); }
+            else { $("lockView").classList.add("hidden"); fb.classList.remove("hidden"); fb.dataset.on = "1"; renderLockFallback(); }
             $("lockMsg").textContent = "";
         }
 
@@ -1792,8 +1857,9 @@
             $("escStory").textContent = esc.escStory;
             document.querySelector("#victory h1").textContent = esc.escTitle;
             var door3d = window.Rooms3D && Rooms3D.ok !== false;
-            if (door3d) { try { Rooms3D.openDoor(); } catch (e) { door3d = false; } }
-            setTimeout(function () { show("escBox"); }, door3d ? 2300 : 0);
+            if (door3d) { try { if (Rooms3D.finalOpen) Rooms3D.finalOpen(); else Rooms3D.openDoor(); } catch (e) { door3d = false; } }
+            leaveAvatars();
+            setTimeout(function () { show("escBox"); }, door3d ? 3200 : 0);
         }
     </script>
 </body>

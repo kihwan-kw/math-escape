@@ -490,7 +490,7 @@ window.Rooms3D = (function () {
 
     /* ---------- 캐릭터(아바타) ---------- */
     var av = null, joy = { x: 0, y: 0 }, keys = {}, camTh = 0, camP = .25, orc = null, clue = null, stage = 'clue', cine = null, near = false, hintOver = '', hintT = 0, joyEl = null, avOn = false, avSpd = 0;
-    var SCN = 'pyramid', dev = null, K = 2.175, world = null, plats = [], star = null, gnd = 0, busy = null, runOn = false, vy = 0, jy = 0, camDir = 0, toastEl = null, toastT = 0, btnAct = null, btnRun = null, palEl = null, meSay = null, meSayT = 0, danceT = 0, remotes = {}, stT = 0, lastSent = '', orcRise = -1, burst = null;
+    var fin = null, SCN = 'pyramid', dev = null, K = 2.175, world = null, plats = [], star = null, gnd = 0, busy = null, runOn = false, vy = 0, jy = 0, camDir = 0, toastEl = null, toastT = 0, btnAct = null, btnRun = null, palEl = null, meSay = null, meSayT = 0, danceT = 0, remotes = {}, stT = 0, lastSent = '', orcRise = -1, burst = null;
     var AVCOL = [0x2b6fd6, 0xd6452b, 0x2ba85a, 0x8a4ad6, 0xd6a82b, 0x2bb5c9, 0xd62b8a, 0x6a7a2b];
     function colOf(id) { var h = 0, i; id = String(id || ''); for (i = 0; i < id.length; i++)h = (h * 31 + id.charCodeAt(i)) >>> 0; return AVCOL[h % AVCOL.length] }
     function textSprite(txt, fg, bg, fs) {
@@ -650,7 +650,8 @@ window.Rooms3D = (function () {
     var DEV_TXT = {
         jump: function (n) { return n + ': 높은 곳에서 ⭐이 빛나요. 발판을 타고 올라가 점프로 잡아 보세요!' },
         shards: function (n) { return n + ': 흩어진 빛 조각 3개를 모으세요! 하나는 높은 곳에 있어요 (점프!)' },
-        plates: function (n) { return n + ': 바닥 룬 발판이 켜지는 순서를 잘 보고, 똑같이 밟아 보세요!' }
+        plates: function (n) { return n + ': 바닥 룬 발판이 켜지는 순서를 잘 보고, 똑같이 밟아 보세요!' },
+        ladder: function (n) { return n + ': 빛나는 땅을 파 보세요. 묻혀 있는 사다리로 높은 곳에 올라가 문제를 찾아요!' }
     };
     function buildClue(i) {
         var g = new THREE.Group(), ups = [], col = 0xffe27a;
@@ -722,6 +723,87 @@ window.Rooms3D = (function () {
         if (dv === 'jump') { buildCourse(sg, col); dev = { type: 'jump', hint: function () { return '⭐ 높은 곳에 단서가! 점프 버튼으로 발판을 올라가 보세요' } }; hideClue() }
         else if (dv === 'shards') { dev = buildShards(col); hideClue() }
         else if (dv === 'plates') { dev = buildPlates(sg, col); hideClue() }
+        else if (dv === 'ladder') { dev = buildLadder(col) }
+    }
+
+    /* ---------- 사다리 장치: 땅을 파면 사다리가 나온다 → 줍는다 → 높은 탑에 세운다 → 타고 올라가 문제를 찾는다 ---------- */
+    function mkLadder(col) {
+        var g = new THREE.Group(), H = 3.3, W = .5, lab = SCN === 'lab';
+        var wood = lab ? mat(0xa8bad4, { metalness: .7, roughness: .35, emissive: 0x1a4a7a, emissiveIntensity: .55 }) : mat(0xa87432, { roughness: .7, emissive: 0x3a2208, emissiveIntensity: .5 });
+        [-1, 1].forEach(function (sd) { var r = new THREE.Mesh(new THREE.BoxGeometry(.09, H, .09), wood); r.position.set(sd * W / 2, H / 2, 0); g.add(r) });
+        for (var y = .3; y < H - .1; y += .36) { var rg = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, W, 8), wood); rg.rotation.z = Math.PI / 2; rg.position.set(0, y, 0); g.add(rg) }
+        var halo = new THREE.Mesh(new THREE.BoxGeometry(W + .5, H + .3, .5), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .1, blending: THREE.AdditiveBlending, depthWrite: false })); halo.position.y = H / 2; g.add(halo);
+        g.userData.halo = halo; g.rotation.order = 'YXZ';
+        return g;
+    }
+    function buildLadder(col) {
+        var tx = orc.pos.x, tz = orc.pos.z, TR = 1.35, TOP = 3.0, H = 3.3, lab = SCN === 'lab';
+        var grp = new THREE.Group();
+        var tw = new THREE.Mesh(new THREE.CylinderGeometry(TR, TR + .15, TOP, 28), lab ? mat(0x2a3050, { metalness: .5, roughness: .5, emissive: 0x0a1230, emissiveIntensity: .6 }) : mat(0x8a7350, { roughness: .9 })); tw.position.set(tx, TOP / 2, tz); grp.add(tw);
+        var tp = new THREE.Mesh(new THREE.CylinderGeometry(TR - .05, TR - .05, .08, 28), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: .5, roughness: .4 })); tp.position.set(tx, TOP + .03, tz); grp.add(tp);
+        var tr = new THREE.Mesh(new THREE.TorusGeometry(TR, .05, 8, 40), new THREE.MeshBasicMaterial({ color: col })); tr.rotation.x = Math.PI / 2; tr.position.set(tx, TOP + .06, tz); grp.add(tr);
+        var mk = new THREE.Mesh(new THREE.RingGeometry(TR + .45, TR + .7, 40), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })); mk.rotation.x = -Math.PI / 2; mk.position.set(tx, .04, tz); grp.add(mk);
+        var mb = beam(col); mb.position.set(tx, 3.1, tz); mb.material.opacity = 0; grp.add(mb);
+        var hl = glowRing(col); hl.visible = false; grp.add(hl); var hb = beam(col); hb.visible = false; grp.add(hb);
+        var L = mkLadder(col); L.visible = false; grp.add(L);
+        world.add(grp); plats.push({ x: tx, z: tz, r: TR, top: TOP });
+        orc.group.position.y = TOP;                         // 문제 상자는 탑 꼭대기에 놓인다
+        var d = { type: 'ladder', phase: 'dig', grp: grp }, spot = { x: 0, z: 0 }, rt = 0, lean = null, lt = 0, from = null, base = { x: 0, z: 0 }, dir = { x: 0, z: 1 };
+        d.label = function () { return d.phase === 'pick' ? '🪜 사다리 줍기' : (d.phase === 'carry' ? '🪜 사다리 세우기' : (d.phase === 'ready' ? '🧗 올라가기' : null)) };
+        d.hint = function () { return d.phase === 'rise' ? '🪜 사다리가 올라오고 있어요!' : (d.phase === 'pick' ? '🪜 사다리가 나왔어요! 가까이 가서 주워 보세요' : (d.phase === 'carry' ? '🗼 사다리를 들고 빛나는 높은 탑으로 가 보세요' : (d.phase === 'set' ? '🪜 사다리를 세우는 중…' : (d.phase === 'ready' ? '🧗 사다리 가까이에서 올라가기 버튼을 눌러요' : null)))) };
+        d.dug = function () {
+            d.phase = 'rise'; rt = 0; spot = { x: clue.pos.x, z: clue.pos.z }; hideClue();
+            L.visible = true; L.rotation.set(-Math.PI / 2, .7, 0); L.position.set(spot.x, -1.5, spot.z);
+            hl.visible = true; hl.position.x = spot.x; hl.position.z = spot.z; hb.visible = true; hb.position.x = spot.x; hb.position.z = spot.z;
+            toast('⛏ 땅속에서 무언가 올라와요!', 2.4); updateChip(true);
+        };
+        d.act = function () {
+            if (d.phase === 'pick') { d.phase = 'carry'; hl.visible = false; hb.visible = false; clue.pos.set(tx, 0, tz); toast('🪜 사다리를 얻었어요! 반짝이는 높은 탑으로 가져가세요', 4); updateChip(true); return true }
+            if (d.phase === 'carry') {
+                var p = av.position, dx = p.x - tx, dz = p.z - tz, l = Math.hypot(dx, dz) || 1; dir = { x: dx / l, z: dz / l };
+                base = { x: tx + dir.x * (TR + .22), z: tz + dir.z * (TR + .22) };
+                from = { x: L.position.x, y: L.position.y, z: L.position.z, ry: L.rotation.y, rx: L.rotation.x }; lt = 0; d.phase = 'set'; updateChip(true); return true
+            }
+            if (d.phase === 'ready') {
+                var cp = av.position;
+                busy = {
+                    t: 0, dur: 2.0, climb: d, done: function () {
+                        d.phase = 'top'; av.position.set(tx + dir.x * .95, 0, tz + dir.z * .95); jy = TOP; vy = 0; gnd = TOP;
+                        completeDev('📜 높은 곳에서 문제 상자를 찾았어요!');
+                    }
+                };
+                toast('🧗 사다리를 타고 올라가요!', 2); return true
+            }
+            return false;
+        };
+        d.climbStep = function (b, p) {
+            var k = Math.min(1, b.t / b.dur), k1 = Math.min(1, k / .82), e = k1 * k1 * (3 - 2 * k1);
+            var sx = base.x + dir.x * .75, sz = base.z + dir.z * .75, ex = tx + dir.x * (TR + .3), ez = tz + dir.z * (TR + .3);
+            if (k < .82) { p.x = sx + (ex - sx) * e; p.z = sz + (ez - sz) * e; jy = (TOP + .1) * e }
+            else { var q = (k - .82) / .18; p.x = ex + (tx + dir.x * .95 - ex) * q; p.z = ez + (tz + dir.z * .95 - ez) * q; jy = TOP + .1 - .1 * q }
+            av.rotation.y = Math.atan2(-dir.x, -dir.z); vy = 0;
+        };
+        d.update = function (t, dt, p) {
+            var pu = .5 + .5 * Math.sin(t * 3);
+            if (d.phase === 'rise') {
+                rt += dt; var k = Math.min(1, rt / 1.3), ee = 1 - Math.pow(1 - k, 3); L.position.y = -1.5 + 1.62 * ee;
+                if (k >= 1) { d.phase = 'pick'; clue.pos.set(spot.x, 0, spot.z); toast('🪜 사다리가 나왔어요! 가까이 가서 주워 보세요', 4); updateChip(true) }
+            } else if (d.phase === 'pick') {
+                L.position.y = .12 + Math.sin(t * 3) * .04; hl.material.opacity = near ? .95 : .4 + .3 * pu; hl.scale.setScalar(near ? 1.15 + .1 * pu : 1); hb.material.opacity = .14 + .1 * pu;
+            } else if (d.phase === 'carry') {
+                L.position.set(p.x, jy + 1.75, p.z); L.rotation.set(-Math.PI / 2, av.rotation.y, 0);
+                mk.material.opacity = .35 + .3 * pu; mb.material.opacity = .12 + .12 * pu;
+            } else if (d.phase === 'set') {
+                lt += dt; var k2 = Math.min(1, lt / .7), e2 = k2 * k2 * (3 - 2 * k2), tilt = Math.atan(.3 / (TOP + .3)), yaw = Math.atan2(dir.x, dir.z), dyaw = wrap(yaw - from.ry);
+                L.position.set(from.x + (base.x - from.x) * e2, from.y + (0 - from.y) * e2, from.z + (base.z - from.z) * e2);
+                L.rotation.set(from.rx + (-tilt - from.rx) * e2, from.ry + dyaw * e2, 0);
+                mk.material.opacity *= .9; mb.material.opacity *= .9;
+                if (k2 >= 1) { d.phase = 'ready'; mk.material.opacity = 0; mb.material.opacity = 0; clue.pos.set(base.x, 0, base.z); toast('✅ 사다리를 세웠어요! 올라가기 버튼을 눌러 보세요', 3.5); updateChip(true) }
+            } else if (d.phase === 'ready') {
+                L.userData.halo.material.opacity = .08 + .08 * pu;
+            }
+        };
+        return d;
     }
     function buildShards(col) {
         var grp = new THREE.Group(), items = [], got = 0, k, base = Math.random() * 360;
@@ -820,20 +902,88 @@ window.Rooms3D = (function () {
         else toast(opts.again ? pickV(ST().again[idx], sv) : pickV(ST().enter[idx], sv), opts.again ? 3.5 : 7);
     }
     function curT() { return stage === 'clue' ? clue : orc }
+
+    /* ---------- 마지막 방: 네 곳의 자물쇠 장치에 숫자를 넣으면 문이 열린다 ---------- */
+    function stTex(num, title, done, col) {
+        var c = document.createElement('canvas'); c.width = 320; c.height = 200; var x = c.getContext('2d'), hex = '#' + ('000000' + col.toString(16)).slice(-6);
+        x.fillStyle = SCN === 'lab' ? '#0a1230' : '#2a1d0e'; x.fillRect(0, 0, 320, 200);
+        x.strokeStyle = done ? '#6aff9a' : hex; x.lineWidth = 8; x.strokeRect(8, 8, 304, 184);
+        x.textAlign = 'center'; x.textBaseline = 'middle';
+        x.fillStyle = done ? '#6aff9a' : hex; x.font = "900 78px 'Noto Serif KR',serif"; x.fillText(done ? '✓' : String(num), 160, 76);
+        x.fillStyle = '#fff7d6'; x.font = "800 34px 'Malgun Gothic','Noto Sans KR',sans-serif"; x.fillText(done ? '열림' : title, 160, 150);
+        var t = new THREE.CanvasTexture(c); return t;
+    }
+    function addFinal(R) {
+        var F = opts.final, n = Math.max(1, Math.min(4, F.n || 4)), labels = F.labels || [], col = SCN === 'lab' ? 0x6af0ff : 0xffd23a, lab = SCN === 'lab';
+        var degs = [-118, -42, 42, 118].slice(0, n);
+        fin = { st: [], near: -1, col: col, n: n };
+        degs.forEach(function (dg, i) {
+            var g = new THREE.Group(), title = String(labels[i] || ('자물쇠 ' + (i + 1)));
+            var base = new THREE.Mesh(new THREE.CylinderGeometry(.55, .72, .95, 20), lab ? mat(0x252b4a, { metalness: .6, roughness: .4, emissive: 0x0a1a3a, emissiveIntensity: .5 }) : mat(0x6b5a40, { roughness: .9 })); base.position.y = .47; g.add(base);
+            var post = new THREE.Mesh(new THREE.BoxGeometry(1.7, 1.15, .16), lab ? mat(0x1a2244, { metalness: .7, roughness: .35 }) : mat(0x3a2a10, { roughness: .6, metalness: .3 })); post.position.set(0, 1.75, -.04); post.rotation.x = -.12; g.add(post);
+            var bm = new THREE.MeshBasicMaterial({ map: stTex(i + 1, title, false, col) });
+            var face = new THREE.Mesh(new THREE.PlaneGeometry(1.55, .97), bm); face.position.set(0, 1.75, .06); face.rotation.x = -.12; g.add(face);
+            var lamp = new THREE.Mesh(new THREE.SphereGeometry(.17, 16, 12), new THREE.MeshBasicMaterial({ color: 0xff3a3a })); lamp.position.y = 2.55; g.add(lamp);
+            var ring = glowRing(col); ring.scale.setScalar(.95); g.add(ring);
+            var bmm = beam(col); bmm.scale.set(.5, .55, .5); bmm.position.y = 1.6; g.add(bmm);
+            g.scale.setScalar(1.3); place(g, dg, 5.6 * K, 0); world.add(g);
+            var pos = new THREE.Vector3(); g.getWorldPosition(pos);
+            var hits = []; g.traverse(function (o) { if (o.isMesh) { o.userData.fi = i; hits.push(o) } });
+            fin.st.push({ g: g, pos: pos, face: face, bm: bm, lamp: lamp, ring: ring, beam: bmm, hits: hits, done: false, title: title, num: i + 1 });
+        });
+        av = makeAvatar(colOf(opts.me && opts.me.id) || 0x2b6fd6, null); av.position.set(0, 0, 3.2 * K); av.rotation.y = Math.PI; world.add(av);
+        camTh = 0; camP = .28; avOn = true; near = false; cine = null; busy = null; vy = 0; jy = 0; gnd = 0; remotes = {};
+        camera.position.set(0, 2.6, 3.2 * K + 4.4);
+        toast(F.intro || '마지막 방! 네 곳의 자물쇠 장치에 숫자를 넣으면 문이 열려요', 7);
+    }
+    function openStation(i) {
+        if (!fin || panel || !fin.st[i] || fin.st[i].done) return;
+        panel = true; joy.x = joy.y = 0; if (joyEl) joyEl.style.display = 'none'; if (toastEl) { toastEl.style.opacity = '0'; toastT = 0 } updateChip(true);
+        if (opts.final && opts.final.onOpen) opts.final.onOpen(i);
+    }
+    function stepFin(t, dt, p) {
+        var best = -1, bd = 2.9;
+        fin.st.forEach(function (S, i) {
+            var ox = p.x - S.pos.x, oz = p.z - S.pos.z, od = Math.hypot(ox, oz);
+            if (od < .95 && od > 0 && jy < 1) { p.x = S.pos.x + ox / od * .95; p.z = S.pos.z + oz / od * .95 }
+            if (od < bd) { bd = od; best = i }
+        });
+        if (best !== fin.near) { fin.near = best; updateChip(true) }
+        var pu = .5 + .5 * Math.sin(t * 3);
+        fin.st.forEach(function (S, i) {
+            S.ring.material.opacity = S.done ? .25 : (fin.near === i ? .95 : .4 + .3 * pu); S.ring.scale.setScalar(fin.near === i ? 1.05 + .08 * pu : .95);
+            S.beam.material.opacity = S.done ? .05 : .12 + .1 * pu;
+            S.lamp.scale.setScalar(S.done ? 1 : .85 + .25 * pu);
+        });
+    }
+    function finalDone(i) {
+        var S = fin && fin.st[i]; if (!S) return;
+        S.done = true; S.bm.map = stTex(S.num, S.title, true, fin.col); S.bm.needsUpdate = true; S.lamp.material.color.setHex(0x6aff9a);
+        S.ring.material.color.setHex(0x6aff9a); S.beam.material.color.setHex(0x6aff9a);
+        toast('🔓 철컥! 자물쇠 ' + S.num + '번이 열렸어요', 2.4); updateChip(true);
+    }
+    function finalOpen() {
+        if (cur && cur.openDoor) cur.openDoor();
+        if (avOn) { cine = { t: 0, x: 0, y: 3.2 * K, z: 1.2 * K, ly: 2.9 * K, lz: -8.2 * K }; if (joyEl) joyEl.style.display = 'none' }
+        updateChip(true);
+    }
     function pick(e) {
         if (!avOn || panel || cine || busy) return;
         var r = view.getBoundingClientRect();
         ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
+        if (fin) { var fo = []; fin.st.forEach(function (S) { fo = fo.concat(S.hits) }); var fh = ray.intersectObjects(fo, false); if (fh.length) { var fi = fh[0].object.userData.fi; if (fin.near === fi) openStation(fi); else { hintOver = '더 가까이 다가가 보세요 🚶'; hintT = performance.now(); updateChip(true) } } return }
         var objs = []; if (stage === 'oracle') objs = target.objs; else { clue.group.traverse(function (o) { if (o.isMesh) objs.push(o) }) }
         if (objs.length && ray.intersectObjects(objs, false).length) { if (near) doAction(); else { hintOver = '더 가까이 다가가 보세요 🚶'; hintT = performance.now() } }
     }
     function doAction() {
         if (!avOn || panel || cine || busy) return;
+        if (fin) { if (fin.near < 0) { hintOver = '빛나는 자물쇠 장치 가까이 가 보세요 🚶'; hintT = performance.now(); updateChip(true) } else openStation(fin.near); return }
         if (!near) { hintOver = '빛나는 곳으로 더 가까이 가 보세요 🚶'; hintT = performance.now(); return }
-        if (stage === 'clue') { busy = { t: 0, dur: 1.7 }; toast(ST().work[Math.min(curIdx, 3)], 2.2); av.rotation.y = Math.atan2(clue.pos.x - av.position.x, clue.pos.z - av.position.z) }
+        if (stage === 'clue') { if (dev && dev.act && dev.act()) return; busy = { t: 0, dur: 1.7 }; toast(ST().work[Math.min(curIdx, 3)], 2.2); av.rotation.y = Math.atan2(clue.pos.x - av.position.x, clue.pos.z - av.position.z) }
         else if (stage === 'oracle') openQ();
     }
     function finishClue() {
+        if (dev && dev.type === 'ladder' && dev.phase === 'dig') { dev.dug(); return }
         stage = 'oracle'; clue.done = true; orc.group.visible = true; orcRise = 0; if (star) { star.done = true; star.obj.visible = false } if (dev && dev.hide) dev.hide();
         toast(pickV(ST().found[Math.min(curIdx, 3)], opts.variant || 0), 6);
         var n = 60, pos = new Float32Array(n * 3), vel = [], i; for (i = 0; i < n; i++) { pos[i * 3] = orc.pos.x; pos[i * 3 + 1] = .3; pos[i * 3 + 2] = orc.pos.z; var a = Math.random() * 6.28, sp = 1 + Math.random() * 2.5; vel.push(Math.cos(a) * sp, 2 + Math.random() * 3, Math.sin(a) * sp) }
@@ -848,7 +998,19 @@ window.Rooms3D = (function () {
     }
     function updateChip(force) {
         if (!avOn || opts.noTarget) { if (chip) { chip.hidden = true } return }
-        var lab = stage === 'clue' ? ST().label[Math.min(curIdx, 3)] : '✋ 문제 열기';
+        if (fin) {
+            var dn = fin.st.filter(function (S) { return S.done }).length, cs = fin.near >= 0 ? fin.st[fin.near] : null, onb = !!cs && !cs.done && !panel;
+            if (btnAct) { btnAct.textContent = onb ? '🔒 열기' : '✋'; btnAct.style.background = onb ? 'linear-gradient(#ffe27a,#e0a92a)' : 'rgba(255,236,170,.35)'; btnAct.style.width = onb ? '124px' : '92px'; btnAct.style.borderRadius = onb ? '46px' : '50%' }
+            if (!chip) return;
+            if (panel || cine) { chip.hidden = true; return }
+            chip.hidden = false; var tx2;
+            if (hintOver && performance.now() - hintT < 2200) tx2 = hintOver;
+            else if (cs) tx2 = cs.done ? '이 자물쇠는 이미 열렸어요 ✅' : '👉 오른쪽 아래 버튼으로 자물쇠 열기';
+            else tx2 = '🔒 자물쇠 ' + dn + '/' + fin.n + ' 열림 · 빛나는 장치를 모두 열면 문이 열려요';
+            chip.style.pointerEvents = 'none'; if (tx2 !== chipTxt || force) { chip.textContent = tx2; chipTxt = tx2 }
+            return;
+        }
+        var lab = stage === 'clue' ? ((dev && dev.label && dev.label()) || ST().label[Math.min(curIdx, 3)]) : '✋ 문제 열기';
         if (btnAct) { var on = near && !panel && !busy && !(target && target.solved); btnAct.textContent = on ? lab : '✋'; btnAct.style.background = on ? 'linear-gradient(#ffe27a,#e0a92a)' : 'rgba(255,236,170,.35)'; btnAct.style.width = on ? '124px' : '92px'; btnAct.style.borderRadius = on ? '46px' : '50%'; btnAct.style.fontSize = on ? '19px' : '30px' }
         if (!chip) return;
         if (panel || cine) { chip.hidden = true; return }
@@ -858,7 +1020,7 @@ window.Rooms3D = (function () {
         else if (hintOver && performance.now() - hintT < 2200) txt = hintOver;
         else if (near) txt = stage === 'clue' ? '👉 오른쪽 아래 버튼을 눌러 보세요' : '👉 오른쪽 아래 버튼으로 문제 열기';
         else if (performance.now() - roomT0 < 5000) txt = '🚶 조이스틱으로 걸어 다니며 단서를 찾아보세요';
-        else if (stage === 'clue' && dev && dev.hint) txt = dev.hint();
+        else if (stage === 'clue' && dev && dev.hint && dev.hint()) txt = dev.hint();
         else {
             var T = curT(), s = Math.sin(camTh), c = Math.cos(camTh), vx = T.pos.x - av.position.x, vz = T.pos.z - av.position.z;
             var cr = -s * vz - (-c) * vx, dt = -s * vx + (-c) * vz, L = Math.hypot(vx, vz) || 1;
@@ -931,7 +1093,8 @@ window.Rooms3D = (function () {
         if (camDir || keys.q || keys.z) { camTh += ((camDir || 0) + (keys.q ? -1 : 0) + (keys.z ? 1 : 0)) * 1.9 * dt }
         if (busy) {
             busy.t += dt; avSpd = 0; u.arms[0].rotation.x = -1.1 + Math.sin(busy.t * 12) * .5; u.arms[1].rotation.x = -1.1 - Math.sin(busy.t * 12) * .5; av.rotation.x = .25;
-            if (busy.t >= busy.dur) { busy = null; av.rotation.x = 0; finishClue(); updateChip(true) }
+            if (busy.climb) busy.climb.climbStep(busy, p);
+            if (busy.t >= busy.dur) { var bd = busy.done; busy = null; av.rotation.x = 0; if (bd) bd(); else finishClue(); updateChip(true) }
         } else if (!panel && !cine && l > .08) {
             var sn = Math.sin(camTh), cs = Math.cos(camTh);
             var dx = (-sn) * my + cs * mx, dz = (-cs) * my + (-sn) * mx, sp = runOn ? 8.5 : 5.0;
@@ -942,34 +1105,36 @@ window.Rooms3D = (function () {
         } else avSpd = Math.max(0, avSpd - dt * 8);
         /* 발판: 위에서는 설 수 있고, 옆에서는 막힌다 */
         var g0 = 0, pi;
-        for (pi = 0; pi < plats.length; pi++) {
+        for (pi = 0; pi < plats.length && !(busy && busy.climb); pi++) {
             var P = plats[pi], pdx = p.x - P.x, pdz = p.z - P.z, pdd = Math.hypot(pdx, pdz);
             if (pdd < P.r + .25) { if (jy >= P.top - .3) g0 = Math.max(g0, P.top); else if (pdd > 0) { var pk = (P.r + .25) / pdd; p.x = P.x + pdx * pk; p.z = P.z + pdz * pk } }
         }
         gnd = g0;
-        if (vy !== 0 || jy > gnd + .001) { vy -= 15 * dt; jy += vy * dt; if (jy <= gnd) { jy = gnd; vy = 0 } }
+        if (!(busy && busy.climb) && (vy !== 0 || jy > gnd + .001)) { vy -= 15 * dt; jy += vy * dt; if (jy <= gnd) { jy = gnd; vy = 0 } }
         if (jy < gnd) jy = gnd;
         if (dev && dev.update && stage === 'clue') dev.update(t, dt, p);
         if (star && !star.done && stage === 'clue' && !busy) { var sdx = p.x - star.x, sdz = p.z - star.z; if (Math.hypot(sdx, sdz) < .95 && jy >= star.top + .3) collectStar() }
         var rr = Math.hypot(p.x, p.z), RB = 7.7 * K; if (rr > RB) { p.x *= RB / rr; p.z *= RB / rr }
-        var px = p.x, pz = p.z + 3.4 * K, pd = Math.hypot(px, pz), PR = 1.35 * K; if (pd < PR && pd > 0 && jy < .5 && gnd === 0) { p.x = px / pd * PR; p.z = pz / pd * PR - 3.4 * K }
+        var px = p.x, pz = p.z + 3.4 * K, pd = Math.hypot(px, pz), PR = 1.35 * K; if (!fin && pd < PR && pd > 0 && jy < .5 && gnd === 0) { p.x = px / pd * PR; p.z = pz / pd * PR - 3.4 * K }
         [clue, orc].forEach(function (T, q) { if (!T || (q === 1 && stage === 'clue')) return; var ox = p.x - T.pos.x, oz = p.z - T.pos.z, od = Math.hypot(ox, oz), rad = q ? .95 : .7; if (od < rad && od > 0 && jy < .4) { p.x = T.pos.x + ox / od * rad; p.z = T.pos.z + oz / od * rad } });
         if (!busy) animAvatar(av, t, dt, avSpd, runOn && avSpd > .2, jy > gnd + .02); else { if (u.bubble) animAvatar(av, t, dt, 0, false, false) }
         if (!busy && av.rotation.x) av.rotation.x = 0;
         av.position.y = jy + (jy > gnd + .001 ? 0 : Math.abs(Math.sin(t * (runOn ? 15 : 10))) * .05 * avSpd);
         u.shadow.scale.setScalar(Math.max(.5, 1 - (jy - gnd) * .5));
         if (star && !star.done) { star.t += dt; star.spin.rotation.y = star.t * 2.2; star.obj.position.y = star.y + Math.sin(star.t * 2.6) * .1 }
-        var T = curT(), d = Math.hypot(p.x - T.pos.x, p.z - T.pos.z), nn = d < 2.5 && !target.solved && !busy;
-        if (nn !== near) { near = nn; updateChip(true) }
-        var pu = .5 + .5 * Math.sin(t * 3);
-        clue.ups.forEach(function (f) { if (!clue.done) f(t, dt) });
-        if (clue.done) { clue.ring.material.opacity = 0; clue.beam.material.opacity = 0; clue.group.children.forEach(function (c) { if (c.isMesh && c.geometry.type !== 'RingGeometry' && c !== clue.beam && c.scale.y > .05) c.scale.y *= Math.pow(.02, dt) }) }
-        else { clue.ring.material.opacity = near ? .95 : .4 + .3 * pu; clue.ring.scale.setScalar(near ? 1.15 + .1 * pu : 1); clue.beam.material.opacity = .14 + .1 * pu }
-        if (orc.group.visible) {
-            if (orcRise >= 0) { orcRise += dt; var rk = Math.min(1, orcRise / 1.3), ee = 1 - Math.pow(1 - rk, 3); orc.group.scale.setScalar(.01 + .99 * ee); orc.prop.position.y = -1.6 * (1 - ee); if (rk >= 1) { orcRise = -1; orc.prop.position.y = 0 } }
-            orc.ups.forEach(function (f) { f(t, dt) });
-            orc.ring.material.opacity = target.solved ? .2 : (near ? .95 : .45 + .3 * pu); orc.ring.scale.setScalar(near ? 1.15 + .1 * pu : 1);
-            orc.beam.material.opacity = target.solved ? .05 : .12 + .1 * pu;
+        if (fin) { stepFin(t, dt, p) } else {
+            var T = curT(), d = Math.hypot(p.x - T.pos.x, p.z - T.pos.z), nn = d < 2.5 && !target.solved && !busy;
+            if (nn !== near) { near = nn; updateChip(true) }
+            var pu = .5 + .5 * Math.sin(t * 3);
+            clue.ups.forEach(function (f) { if (!clue.done) f(t, dt) });
+            if (clue.done) { clue.ring.material.opacity = 0; clue.beam.material.opacity = 0; clue.group.children.forEach(function (c) { if (c.isMesh && c.geometry.type !== 'RingGeometry' && c !== clue.beam && c.scale.y > .05) c.scale.y *= Math.pow(.02, dt) }) }
+            else { clue.ring.material.opacity = near ? .95 : .4 + .3 * pu; clue.ring.scale.setScalar(near ? 1.15 + .1 * pu : 1); clue.beam.material.opacity = .14 + .1 * pu }
+            if (orc.group.visible) {
+                if (orcRise >= 0) { orcRise += dt; var rk = Math.min(1, orcRise / 1.3), ee = 1 - Math.pow(1 - rk, 3); orc.group.scale.setScalar(.01 + .99 * ee); orc.prop.position.y = -1.6 * (1 - ee); if (rk >= 1) { orcRise = -1; orc.prop.position.y = 0 } }
+                orc.ups.forEach(function (f) { f(t, dt) });
+                orc.ring.material.opacity = target.solved ? .2 : (near ? .95 : .45 + .3 * pu); orc.ring.scale.setScalar(near ? 1.15 + .1 * pu : 1);
+                orc.beam.material.opacity = target.solved ? .05 : .12 + .1 * pu;
+            }
         }
         if (burst) { burst.t += dt; var a = burst.pts.geometry.attributes.position, i2; for (i2 = 0; i2 < burst.vel.length / 3; i2++)a.setXYZ(i2, a.getX(i2) + burst.vel[i2 * 3] * dt, a.getY(i2) + (burst.vel[i2 * 3 + 1] - burst.t * 5) * dt, a.getZ(i2) + burst.vel[i2 * 3 + 2] * dt); a.needsUpdate = true; burst.pts.material.opacity = Math.max(0, 1 - burst.t / 1.6); if (burst.t > 1.7) { cur.group.remove(burst.pts); burst = null } }
         stepRemotes(t, dt);
@@ -982,7 +1147,7 @@ window.Rooms3D = (function () {
         if (cine) {
             cine.t += dt;
             camera.position.x += ((cine.x) - camera.position.x) * Math.min(1, dt * 3); camera.position.y += ((cine.y) - camera.position.y) * Math.min(1, dt * 3); camera.position.z += ((cine.z) - camera.position.z) * Math.min(1, dt * 3);
-            camera.lookAt(0, 1.9 * K, -3.4 * K);
+            camera.lookAt(0, cine.ly || 1.9 * K, cine.lz != null ? cine.lz : -3.4 * K);
         } else {
             var kk = Math.min(1, dt * 6); camera.position.x += (tx - camera.position.x) * kk; camera.position.y += (hgt + .6 + jy * .8 - camera.position.y) * kk; camera.position.z += (tz - camera.position.z) * kk;
             camera.lookAt(p.x, 1.25 + jy * .7, p.z);
@@ -1065,8 +1230,8 @@ window.Rooms3D = (function () {
         [].slice.call(scene.children).forEach(function (c) { if (c.isLight) scene.remove(c) });
         scene.add(new THREE.AmbientLight(R.amb, .55));
         lastPed = null; fx = null; cur = R.build(); cur.ped = lastPed; cur.group.scale.setScalar(K); scene.add(cur.group); world = new THREE.Group(); scene.add(world);
-        avOn = false; av = null; orc = null; clue = null; plats = []; star = null; dev = null; gnd = 0; cine = null; near = false; busy = null; remotes = {}; meSay = null; meSayT = 0; lastSent = ''; stage = 'clue';
-        if (!opts.noTarget) addTarget(R);
+        fin = null; avOn = false; av = null; orc = null; clue = null; plats = []; star = null; dev = null; gnd = 0; cine = null; near = false; busy = null; remotes = {}; meSay = null; meSayT = 0; lastSent = ''; stage = 'clue';
+        if (opts.final) addFinal(R); else if (!opts.noTarget) addTarget(R);
         if (joyEl) joyEl.style.display = (avOn ? 'block' : 'none'); if (palEl) palEl.style.display = 'none';
         roomT0 = performance.now(); focusing = false; chipTxt = '';
         yaw = 0; pitch = .02; touched = false;
@@ -1130,6 +1295,7 @@ window.Rooms3D = (function () {
         panelOpen: function (b) { panel = !!b; if (!b && joyEl && avOn) joyEl.style.display = 'block'; if (b && joyEl) { joy.x = joy.y = 0; joyEl.style.display = 'none' } updateChip(true) },
         solve: function (digit) { if (target) { target.solved = true; near = false } if (avOn) { cine = { t: 0, x: 0, y: 2.7 * K, z: 1.6 * K }; if (joyEl) joyEl.style.display = 'none' } if (cur && cur.ped && !fx) startFx(digit); updateChip(true) },
         openDoor: function () { if (cur && cur.openDoor) cur.openDoor() },
+        finalDone: finalDone, finalOpen: finalOpen, __fin: function () { return fin },
         pause: function (b) { paused = !!b },
         setRemote: setRemote,
         setScenario: function (id) { SCN = (id === 'lab') ? 'lab' : 'pyramid' },

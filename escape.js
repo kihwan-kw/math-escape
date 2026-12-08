@@ -78,10 +78,11 @@ var Escape = (function () {
                 return [
                     "마지막 열쇠 조각 '" + digit + "'을(를) 얻었습니다!",
                     "눈앞에 거대한 황금 '왕의 문'. 문 위에 글귀가 빛납니다. '조각을 크게, 작게, 다시 짜 맞춰라.'",
-                    "자물쇠는 4단계입니다. 차근차근 열어 보세요!"
+                    "방 안에는 자물쇠 장치가 네 곳 있습니다. 장치마다 숫자를 넣어 모두 열면 문이 열려요!"
                 ];
             },
-            lockTitle: "👑 왕의 문 · 황금 자물쇠", lockWho: "열쇠 조각을 모두 모았어요! ",
+            lockTitle: "👑 왕의 문", lockWho: "열쇠 조각을 모두 모았어요! ",
+            finalIntro: "마지막 방! 문 앞 네 곳의 황금 장치에 다가가 숫자를 넣어 보세요. 모두 열리면 왕의 문이 열려요.",
             escTitle: "🎉 탈출 성공! 🎉",
             escStory: "문이 열리자 보물 대신 수천 개의 점토판이 쏟아집니다. 이 피라미드는 무덤이 아니라 4500년 전 가장 오래된 '수학 학교'였어요! 파라오의 마지막 숙제를 푼 당신은 오늘부터 '명예 서기관'입니다."
         },
@@ -112,10 +113,11 @@ var Escape = (function () {
                 return [
                     "크로노스 코어의 마지막 조각 '" + digit + "'을(를) 얻었습니다!",
                     "눈앞에 '시간의 문'이 소용돌이칩니다. 옆 모니터: '조각을 크게, 작게, 다시 짜 맞춰라.'",
-                    "문은 4단계로 열립니다. 차근차근 풀어 보세요!"
+                    "방 안의 단말기 네 곳에 코어 숫자를 입력하면 문이 열립니다. 차근차근 풀어 보세요!"
                 ];
             },
-            lockTitle: "⏳ 시간의 문 · 코어 잠금", lockWho: "코어 조각을 모두 모았어요! ",
+            lockTitle: "⏳ 시간의 문", lockWho: "코어 조각을 모두 모았어요! ",
+            finalIntro: "마지막 방! 네 곳의 코어 단말기에 다가가 숫자를 입력해 보세요. 모두 활성화되면 시간의 문이 열려요.",
             escTitle: "🎉 시간 복구 성공! 🎉",
             escStory: "시간의 문이 열리고 눈부신 빛이 쏟아집니다. 빛 속에서 박사의 목소리가 들려요. '잘했다, 어린 탐험가. 나는… 먼 미래의 너란다.' 당신이 푼 문제들이 멈춰 버린 시간을 다시 흐르게 했습니다!"
         }
@@ -143,8 +145,158 @@ var Escape = (function () {
     }
     function list() { return Object.keys(scenarios).map(function (k) { return scenarios[k]; }); }
 
+
+    /* ================= 수식(KaTeX) 도우미 : 교사 화면과 학생 화면이 똑같이 씁니다 ================= */
+    var TEXCH = /[0-9A-Za-z+\-−×÷=<>≤≥≠()\[\].,\/·²³ᵃᵇ□π°′∠△≡|℃ ]/;
+    function texMath(c) {
+        c = c.trim();
+        c = c.replace(/\|([^|]+)\|/g, "\\lvert $1\\rvert ");
+        c = c.replace(/(\d+(?:\.\d+)?|[A-Za-z]+|\([^()]*\))\/(\d+(?:\.\d+)?|[A-Za-z]+|\([^()]*\))/g, function (m, a, b) {
+            if (a.charAt(0) === "(") a = a.slice(1, -1); if (b.charAt(0) === "(") b = b.slice(1, -1);
+            return "\\frac{" + a + "}{" + b + "}";
+        });
+        c = c.replace(/×/g, "\\times ").replace(/÷/g, "\\div ").replace(/−/g, "-")
+            .replace(/□/g, "\\square ").replace(/π/g, "\\pi ").replace(/∠/g, "\\angle ").replace(/△/g, "\\triangle ").replace(/≡/g, "\\equiv ")
+            .replace(/≤/g, "\\le ").replace(/≥/g, "\\ge ").replace(/≠/g, "\\ne ")
+            .replace(/℃/g, "{}^{\\circ}\\text{C}").replace(/°/g, "^{\\circ}")
+            .replace(/\s*(cm|km)(?![A-Za-z])/g, "\\,\\text{$1}")
+            .replace(/²/g, "^2").replace(/³/g, "^3").replace(/ᵃ/g, "^a").replace(/ᵇ/g, "^b");
+        return c.replace(/\s+/g, " ");
+    }
+    function autoTex(text) {
+        text = String(text == null ? "" : text);
+        if (text.indexOf("$") >= 0) return text;           // 이미 수식 표시가 있으면 그대로
+        var spans = [], cur = null, i;
+        for (i = 0; i < text.length; i++) {
+            if (TEXCH.test(text.charAt(i))) { if (!cur) cur = [i, i + 1]; else cur[1] = i + 1; }
+            else if (cur) { spans.push(cur); cur = null; }
+        }
+        if (cur) spans.push(cur);
+        var out = "", pos = 0;
+        spans.forEach(function (sp) {
+            var seg = text.slice(sp[0], sp[1]);
+            var lead = seg.match(/^[ .,]*/)[0], rest = seg.slice(lead.length);
+            var trail = rest.match(/[ .,]*$/)[0], core = trail ? rest.slice(0, rest.length - trail.length) : rest;
+            if (!/[0-9A-Za-z□π]/.test(core)) return;
+            if (/^(SSS|SAS|ASA|AAA|RHS)$/.test(core)) return;
+            if (/^(cm|km)$/.test(core)) return;
+            out += text.slice(pos, sp[0]) + lead + "$" + texMath(core) + "$" + trail;
+            pos = sp[1];
+        });
+        return out + text.slice(pos);
+    }
+
+    // 시트의 TeX 글을 KaTeX 가 읽을 수 있게 고친다. (예: 60\,^\circ\mathrm{C} 는 KaTeX 가 읽지 못해 깨졌음)
+    function repairTex(text) {
+        var t = String(text == null ? "" : text);
+        t = t.replace(/\\[,;:!]\s*\^/g, "^");                 // 간격 명령 바로 뒤의 ^ (KaTeX 오류 원인)
+        if (t.indexOf("$") < 0) {
+            // $ 없이 TeX 명령어만 있는 글: 명령어가 붙은 덩어리를 찾아 $ 로 감싼다
+            if (/\\[A-Za-z]+|\^\{|_\{/.test(t)) {
+                t = t.replace(/[0-9A-Za-z.\-+=<>()\/^]*(?:\\[A-Za-z]+|\\[,;:!]|[\^_]\{[^{}]*\}|[\^_][0-9A-Za-z]|\{[^{}]*\})+[0-9A-Za-z.\-+=<>()\/]*/g, function (m) {
+                    return /\\[A-Za-z]+|[\^_]/.test(m) ? "$" + m + "$" : m;
+                });
+            }
+        }
+        var parts = t.split("$");
+        for (var i = 1; i < parts.length; i += 2) {
+            parts[i] = parts[i]
+                .replace(/\\[,;:!]\s*\^/g, "^")        // 간격 명령 바로 뒤의 ^ → KaTeX 오류 원인
+                .replace(/\^\s*\^/g, "^")
+                .replace(/\\\s+(?=[^A-Za-z])/g, " ")
+                .replace(/\\left\s*\(/g, "(").replace(/\\right\s*\)/g, ")");
+        }
+        return parts.join("$");
+    }
+    // 수식을 못 불러올 때(인터넷이 끊겼을 때)에도 TeX 기호가 그대로 보이지 않게 읽기 쉬운 글로 바꾼다
+    function plainTex(t) {
+        return String(t == null ? "" : t).replace(/\$/g, "")
+            .replace(/\\mathrm\{([^{}]*)\}/g, "$1").replace(/\\text\{([^{}]*)\}/g, "$1")
+            .replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, "$1/$2").replace(/\\sqrt\{([^{}]*)\}/g, "√($1)")
+            .replace(/\^\{\\circ\}|\^\\circ/g, "°").replace(/\\times/g, "×").replace(/\\div/g, "÷")
+            .replace(/\\le(?![a-z])/g, "≤").replace(/\\ge(?![a-z])/g, "≥").replace(/\\ne(?![a-z])/g, "≠").replace(/\\pi/g, "π")
+            .replace(/\\Omega/g, "Ω").replace(/\\[,;:! ]/g, " ").replace(/\^\{([^{}]*)\}/g, "^$1").replace(/_\{([^{}]*)\}/g, "$1")
+            .replace(/\\([A-Za-z]+)/g, "$1").replace(/[{}]/g, "");
+    }
+    // 글 한 조각이 화면에 제대로 그려지는지 검사한다. katex 가 있으면 실제로 그려 보고, 없으면 모양만 본다.
+    function texOk(text, katex) {
+        var t = autoTex(repairTex(text)), parts = t.split("$"), i;
+        if (parts.length % 2 === 0) return { ok: false, why: "$ 짝이 맞지 않음" };
+        for (i = 0; i < parts.length; i++) {
+            if (i % 2 === 1) {
+                if (!parts[i].trim()) return { ok: false, why: "빈 수식" };
+                if (katex) { try { katex.renderToString(parts[i], { throwOnError: true }); } catch (e) { return { ok: false, why: "수식 오류: " + String(e.message || e).slice(0, 60) }; } }
+                else if (/\\(?![A-Za-z,;:! ]|\\)/.test(parts[i])) return { ok: false, why: "수식 오류" };
+            } else if (/\\|\^\{|_\{/.test(parts[i])) return { ok: false, why: "수식 기호가 그대로 보임" };
+        }
+        return { ok: true };
+    }
+    // 문제 하나를 검사한다. 고칠 수 있으면 고쳐서(text, choices 갱신) 돌려주고, 고칠 수 없으면 ok:false 와 이유를 준다.
+    function checkProblem(p, katex) {
+        function bad(why) { return { ok: false, why: why }; }
+        if (!p) return bad("빈 문제");
+        var text = repairTex(String(p.text == null ? "" : p.text)).trim();
+        if (!text) return bad("문제글이 비어 있음");
+        if (text.length > 700) return bad("문제글이 너무 김");
+        if (/undefined|\bNaN\b|\bnull\b|#REF|#N\/A|#VALUE|#NAME|TODO|\?\?\?/.test(text)) return bad("문제글에 오류 표시가 있음");
+        var r = texOk(text, katex); if (!r.ok) return bad("문제글 " + r.why);
+        var type = String(p.type || "").trim(), ans = String(p.answer == null ? "" : p.answer).trim();
+        if (!ans) return bad("정답이 비어 있음");
+        if (/#REF|#N\/A|undefined|NaN/.test(ans)) return bad("정답에 오류 표시가 있음");
+        var choices = p.choices;
+        if (type === "객관식") {
+            var list = String(choices == null ? "" : choices).split("|").map(function (c) { return repairTex(c).trim(); });
+            if (list.length < 2 || list.some(function (c) { return !c; })) return bad("보기가 부족하거나 비어 있음");
+            for (var i = 0; i < list.length; i++) { var rc = texOk(list[i], katex); if (!rc.ok) return bad("보기 " + (i + 1) + "번 " + rc.why); }
+            var n = parseInt(ans, 10);
+            if (String(n) !== ans || n < 1 || n > list.length) return bad("정답 번호가 보기 범위를 벗어남");
+            choices = list.join("|");
+        } else if (type === "주관식") {
+            if (/\|/.test(ans) === false && ans.length > 40) return bad("정답이 너무 김");
+        } else return bad("답형식이 '객관식'/'주관식'이 아님");
+        var img = String(p.image == null ? "" : p.image).trim();
+        if (img.indexOf("3d:") === 0 && !/^3d:\s*(prism|pyramid|frustum|revolve|cut|net)\s*\(.*\)\s*$/i.test(img)) return bad("그림 지정이 올바르지 않음");
+        var out = {}; for (var k in p) out[k] = p[k];
+        out.text = text; out.choices = choices; out.answer = ans; out.type = type; out.image = img;
+        return { ok: true, problem: out };
+    }
+    // 문제 묶음을 걸러서 돌려준다: {ok:[...], dropped:[{id,why}]}  (같은 번호가 두 번 나오면 뒤의 것은 뺀다)
+    function cleanPool(rows, katex) {
+        var ok = [], dropped = [], seen = {};
+        (rows || []).forEach(function (p) {
+            var r = checkProblem(p, katex);
+            if (!r.ok) { dropped.push({ id: p && p.id, why: r.why }); return; }
+            var id = String(r.problem.id);
+            if (seen[id]) { dropped.push({ id: id, why: "같은 문제 번호가 두 번 있음" }); return; }
+            seen[id] = 1; ok.push(r.problem);
+        });
+        return { ok: ok, dropped: dropped };
+    }
+
+    /* ================= 학생마다 다른 문제 뽑기 =================
+       pool: 검사를 통과한 문제들, count: 한 학생이 풀 문제 수.
+       단원이 여러 개면 단원마다 고르게 뽑고, 쉬운(하) 문제 → 어려운(상) 문제 순으로 놓는다(같은 난이도 안에서는 섞음). */
+    function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var k = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[k]; a[k] = t; } return a; }
+    function levelNum(p) { var s = String(p.level || ""); return s.indexOf("하") >= 0 ? 1 : (s.indexOf("중") >= 0 ? 2 : (s.indexOf("상") >= 0 ? 3 : 2)); }
+    function pickSet(pool, count) {
+        var n = Math.min(count, pool.length), units = [], by = {};
+        pool.forEach(function (p) { if (!by[p.unit]) { by[p.unit] = []; units.push(p.unit); } by[p.unit].push(p); });
+        units.forEach(function (u) { by[u] = shuffle(by[u]); });
+        var chosen = [], round = 0, order = shuffle(units);
+        while (chosen.length < n) {                                // 단원을 돌아가며 한 문제씩 뽑는다
+            var took = false;
+            for (var i = 0; i < order.length && chosen.length < n; i++) {
+                var q = by[order[i]][round]; if (q) { chosen.push(q); took = true; }
+            }
+            if (!took) break;
+            round++;
+        }
+        return shuffle(chosen).sort(function (a, b) { return levelNum(a) - levelNum(b); });   // 정렬은 안정적이라 같은 난이도는 섞인 순서 유지
+    }
+
     var api = {
         lockStages: lockStages, makeKey: makeKey,
+        autoTex: autoTex, repairTex: repairTex, plainTex: plainTex, checkProblem: checkProblem, cleanPool: cleanPool, pickSet: pickSet,
         story: function (u) { return curSc.story(u); },
         roomStory: roomStory,
         rooms: curSc.rooms, setScenario: setScenario, scenario: function () { return curSc; }, list: list

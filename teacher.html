@@ -5,6 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>탈출 아카데미 - 교사 화면</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
     <style>
         :root {
             --bg: #efdcb0;
@@ -240,6 +241,77 @@
             color: var(--ink);
         }
 
+        #unitBox {
+            border: 2px solid var(--line);
+            background: #fff8e4;
+            border-radius: 12px;
+            padding: 8px 10px;
+            max-height: 260px;
+            overflow: auto;
+        }
+
+        #unitBox label.u {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 0;
+            padding: 9px 6px;
+            font-size: 17px;
+            font-weight: 700;
+            color: var(--ink);
+            border-bottom: 1px dashed var(--line);
+            cursor: pointer;
+        }
+
+        #unitBox label.u:last-child {
+            border-bottom: none;
+        }
+
+        #unitBox input[type=checkbox] {
+            width: 22px;
+            height: 22px;
+            accent-color: #b8861b;
+            flex: none;
+            margin: 0;
+        }
+
+        #unitBox label.u small {
+            margin-left: auto;
+            color: var(--muted);
+            font-weight: 700;
+            font-size: 14px;
+            white-space: nowrap;
+        }
+
+        #unitBox label.all {
+            background: #fff3cf;
+            border-radius: 8px;
+            border-bottom: none;
+            margin-bottom: 4px;
+        }
+
+        #unitInfo {
+            margin-top: 6px;
+            font-weight: 700;
+            color: var(--muted);
+            font-size: 15px;
+        }
+
+        #dropInfo {
+            margin-top: 8px;
+            font-size: 14px;
+            color: #8a4b12;
+            background: #fff0d0;
+            border: 1px dashed #d9a24a;
+            border-radius: 10px;
+            padding: 8px 10px;
+        }
+
+        #dropInfo summary {
+            cursor: pointer;
+            font-weight: 800;
+        }
+
         #openBtn {
             width: 100%;
             margin: 18px 0 0;
@@ -289,16 +361,18 @@
                     </select>
                 </div>
             </div>
-            <label for="unit">단원</label>
-            <select id="unit">
-                <option>불러오는 중...</option>
-            </select>
-            <label for="count">문제 수</label>
+            <label>단원 <span style="font-weight:600">(여러 개를 고를 수 있어요 · 학생마다 고른 단원에서 문제가 섞여 나옵니다)</span></label>
+            <div id="unitBox">
+                <div style="padding:8px;color:var(--muted)">불러오는 중...</div>
+            </div>
+            <div id="unitInfo"></div>
+            <div id="dropInfo" class="hidden"></div>
+            <label for="count">학생 한 명이 풀 문제 수</label>
             <select id="count">
-                <option value="all">단원의 문제 모두</option>
                 <option value="8">8문제 (약 15분)</option>
-                <option value="12">12문제 (약 25분)</option>
+                <option value="12" selected>12문제 (약 25분)</option>
                 <option value="16">16문제 (약 35분)</option>
+                <option value="20">20문제 (약 40분)</option>
             </select>
             <button id="openBtn" disabled>방 열기</button>
             <div id="msg"></div>
@@ -322,6 +396,7 @@
                         <th>학번</th>
                         <th>이름</th>
                         <th>진행</th>
+                        <th>자물쇠</th>
                     </tr>
                 </thead>
                 <tbody id="plist"></tbody>
@@ -331,6 +406,7 @@
 
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
     <script src="escape.js"></script>
     <script src="data.js"></script>
     <script>
@@ -342,26 +418,58 @@
             return (m < 10 ? "0" : "") + m + ":" + (r < 10 ? "0" : "") + r;
         }
 
-        // 처음 열릴 때: 시트에서 단원 목록을 읽어 온다
+        // 시트에서 문제를 읽어 와 '깨진 문제'를 걸러내고, 단원 목록을 만든다
+        var poolAll = [];
+        function selectedUnits() { return [].slice.call(document.querySelectorAll("#unitBox input.uc:checked")).map(function (c) { return c.value; }); }
+        function updateUnitInfo() {
+            var us = selectedUnits(), n = poolAll.filter(function (p) { return us.indexOf(p.unit) >= 0; }).length;
+            $("unitInfo").textContent = us.length ? ("선택한 단원 " + us.length + "개 · 출제 가능한 문제 " + n + "개") : "단원을 하나 이상 골라 주세요.";
+            $("openBtn").disabled = !(us.length && n >= 4);
+            if (us.length && n < 4) $("unitInfo").textContent += " (문제가 너무 적어요. 4문제 이상 되도록 단원을 더 골라 주세요)";
+        }
         function loadUnits() {
-            $("unit").innerHTML = "<option>불러오는 중...</option>";
+            $("unitBox").innerHTML = '<div style="padding:8px;color:var(--muted)">불러오는 중...</div>';
+            $("dropInfo").classList.add("hidden");
+            $("openBtn").disabled = true;
             getProblems($("grade").value, $("subject").value).then(function (rows) {
+                var res = Escape.cleanPool(rows, window.katex || null);
+                poolAll = res.ok;
                 var units = [], count = {};
-                rows.forEach(function (p) {
+                poolAll.forEach(function (p) {
                     if (!count[p.unit]) { count[p.unit] = 0; units.push(p.unit); }
                     count[p.unit]++;
                 });
-                var sel = $("unit");
-                sel.innerHTML = "";
+                var box = $("unitBox");
+                box.innerHTML = "";
+                if (!units.length) { box.innerHTML = '<div style="padding:8px">시트에서 문제를 찾지 못했습니다.</div>'; $("unitInfo").textContent = ""; return; }
+                var all = document.createElement("label"); all.className = "u all";
+                all.innerHTML = '<input type="checkbox" id="allUnits"> <span>전체 단원 선택</span><small>' + poolAll.length + '문제</small>';
+                box.appendChild(all);
                 units.forEach(function (u) {
-                    var o = document.createElement("option");
-                    o.value = u;
-                    o.textContent = u + " (" + count[u] + "문제)";
-                    sel.appendChild(o);
+                    var l = document.createElement("label"); l.className = "u";
+                    var c = document.createElement("input"); c.type = "checkbox"; c.className = "uc"; c.value = u;
+                    var sp = document.createElement("span"); sp.textContent = u;
+                    var sm = document.createElement("small"); sm.textContent = count[u] + "문제";
+                    l.appendChild(c); l.appendChild(sp); l.appendChild(sm); box.appendChild(l);
+                    c.addEventListener("change", function () { $("allUnits").checked = selectedUnits().length === units.length; updateUnitInfo(); });
                 });
-                $("openBtn").disabled = units.length === 0;
-                if (!units.length) $("msg").textContent = "시트에서 문제를 찾지 못했습니다.";
+                $("allUnits").addEventListener("change", function () {
+                    var on = this.checked;[].forEach.call(document.querySelectorAll("#unitBox input.uc"), function (c) { c.checked = on; }); updateUnitInfo();
+                });
+                if (units.length === 1) { box.querySelector("input.uc").checked = true; }
+                updateUnitInfo();
+                var di = $("dropInfo");
+                if (res.dropped.length) {
+                    di.classList.remove("hidden");
+                    di.innerHTML = "<details><summary>⚠ 화면에서 깨질 수 있어 자동으로 뺀 문제 " + res.dropped.length + "개 (눌러서 보기)</summary></details>";
+                    var ul = document.createElement("div"); ul.style.marginTop = "6px";
+                    ul.textContent = res.dropped.map(function (d) { return d.id + " : " + d.why; }).join("\n"); ul.style.whiteSpace = "pre-line";
+                    di.querySelector("details").appendChild(ul);
+                } else if (!window.katex) {
+                    di.classList.remove("hidden"); di.textContent = "※ 수식 검사 도구를 불러오지 못해 간단 검사만 했습니다. 학생 화면에서 한 번 더 검사해 깨진 문제는 자동으로 뺍니다.";
+                }
             }).catch(function (e) {
+                $("unitBox").innerHTML = '<div style="padding:8px">문제를 불러오지 못했습니다.</div>';
                 $("msg").textContent = "문제를 불러오지 못했습니다. data.js의 주소를 확인해 주세요.";
                 console.error(e);
             });
@@ -375,20 +483,19 @@
 
         // 방 열기
         $("openBtn").addEventListener("click", function () {
-            var grade = $("grade").value, subject = $("subject").value, unit = $("unit").value, cnt = $("count").value;
-            var msg = $("msg");
+            var grade = $("grade").value, subject = $("subject").value, cnt = parseInt($("count").value, 10);
+            var units = selectedUnits(), msg = $("msg");
+            var pool = poolAll.filter(function (p) { return units.indexOf(p.unit) >= 0; });
+            if (!units.length || pool.length < 4) { msg.textContent = "단원을 고르고, 문제가 4개 이상 되게 해 주세요."; return; }
+            if (cnt > pool.length) cnt = pool.length;
+            var label = units.length === 1 ? units[0] : (units[0] + " 외 " + (units.length - 1) + "개 단원");
             msg.textContent = "방을 만드는 중...";
             $("openBtn").disabled = true;
-            getProblems(grade, subject).then(function (all) {
-                var list = all.filter(function (p) { return p.unit === unit; });
-                if (cnt !== "all") list = list.slice(0, parseInt(cnt, 10));
-                if (!list.length) { msg.textContent = "이 단원에는 문제가 없습니다."; $("openBtn").disabled = false; return; }
-                var code = makeRoomCode();
-                return roomRef(code).once("value").then(function (s) {
-                    if (s.exists()) code = makeRoomCode();
-                    return roomRef(code).set({ scenario: $("scenario").value, grade: grade, subject: subject, unit: unit, status: "waiting", problems: list }).then(function () {
-                        enterRoom(code, unit, list);
-                    });
+            var code = makeRoomCode();
+            roomRef(code).once("value").then(function (s) {
+                if (s.exists()) code = makeRoomCode();
+                return roomRef(code).set({ scenario: $("scenario").value, grade: grade, subject: subject, unit: label, units: units, count: cnt, status: "waiting", pool: pool }).then(function () {
+                    enterRoom(code, label, pool.length, cnt);
                 });
             }).catch(function (e) {
                 msg.textContent = "방을 만들지 못했습니다. F12 콘솔의 빨간 글씨를 확인해 주세요.";
@@ -397,14 +504,14 @@
             });
         });
 
-        function enterRoom(code, unit, list) {
+        function enterRoom(code, unit, poolSize, cnt) {
             room = roomRef(code);
-            total = list.length;
+            total = cnt;
             $("setupBox").classList.add("hidden");
             $("roomBox").classList.remove("hidden");
             $("roomCode").textContent = code;
-            $("roomInfo").textContent = unit + " · " + total + "문제";
-            $("teachKey").textContent = "🔑 정답(교사용): " + Escape.lockStages(Escape.makeKey(list).digits).map(function (x) { return x.title + " " + x.answer; }).join(" / ");
+            $("roomInfo").textContent = unit + " · 학생마다 " + total + "문제 (문제 " + poolSize + "개 중 무작위)";
+            $("teachKey").textContent = "🔑 문제가 학생마다 달라서 정답 숫자도 학생마다 달라요. 학생이 막히면 아래 표의 '자물쇠' 칸을 보세요.";
 
             room.child("status").on("value", function (s) {
                 var v = s.val();
@@ -428,7 +535,7 @@
                 var prog;
                 if (p.done) { d++; prog = "탈출 " + fmt(p.time) + " (오답 " + (p.wrong || 0) + ")"; tr.className = "done"; }
                 else { prog = (p.progress || 0) + " / " + (p.total || total); }
-                [p.done ? (d + "등") : "", p.id, p.name, prog].forEach(function (t) {
+                [p.done ? (d + "등") : "", p.id, p.name, prog, p.code || ""].forEach(function (t) {
                     var td = document.createElement("td");
                     td.textContent = t;
                     tr.appendChild(td);
