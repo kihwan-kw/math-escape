@@ -269,7 +269,7 @@
             $("roomBox").classList.remove("hidden");
             $("roomCode").textContent = code;
             $("roomInfo").textContent = unit + " · " + total + "문제";
-            $("teachKey").textContent = "🔑 정답 열쇠 번호(교사용): " + Escape.makeKey(list).code;
+            $("teachKey").textContent = "🔑 정답(교사용): " + Escape.lockStages(Escape.makeKey(list).digits).map(function (x) { return x.title + " " + x.answer; }).join(" / ");
 
             room.child("status").on("value", function (s) {
                 var v = s.val();

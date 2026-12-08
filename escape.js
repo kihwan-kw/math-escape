@@ -19,6 +19,34 @@ var Escape = (function () {
         return { positions: pos, digits: digits, code: digits.join("") };
     }
 
+
+    // 자물쇠 단계들: 1) 지나온 방의 순서(기존)  2) 가장 큰 수  3) 가장 작은 수  4) 두 번째로 큰 수
+    // 조각 숫자를 한 번씩만 써서 만든 수 중에서 고른다. 맨 앞자리가 0인 수는 '네 자리 수'가 아니므로 뺀다.
+    function lockStages(digits) {
+        var m = digits.length, i, set = {}, list = [];
+        function perm(rest, cur) {
+            if (!rest.length) { set[cur] = true; return; }
+            for (var a = 0; a < rest.length; a++) {
+                perm(rest.slice(0, a).concat(rest.slice(a + 1)), cur + rest[a]);
+            }
+        }
+        perm(digits.slice(), "");
+        for (var k in set) list.push(k);
+        var ok = list.filter(function (s) { return s.charAt(0) !== "0"; });
+        if (ok.length) list = ok;
+        list.sort(function (a, b) { return a < b ? 1 : (a > b ? -1 : 0); });   // 큰 수부터
+        var nm = m + "자리";
+        var st = [{ title: "지나온 방의 순서", q: "각 방에서 얻은 숫자 조각을 <b>방을 지나온 순서대로</b> 눌러 보세요.", answer: digits.join("") }];
+        if (list.length >= 2) {
+            st.push({ title: "가장 큰 수", q: "숫자 조각 " + m + "개를 <b>한 번씩만</b> 써서 만들 수 있는 <b>가장 큰 " + nm + " 수</b>는?", answer: list[0] });
+            st.push({ title: "가장 작은 수", q: "같은 조각으로 만들 수 있는 <b>가장 작은 " + nm + " 수</b>는? (맨 앞자리는 0이 될 수 없어요)", answer: list[list.length - 1] });
+        }
+        if (list.length >= 3) {
+            st.push({ title: "두 번째로 큰 수", q: "같은 조각으로 만들 수 있는 <b>두 번째로 큰 " + nm + " 수</b>는?", answer: list[1] });
+        }
+        return st;
+    }
+
     // 방 5개: 처음 4개는 열쇠 조각을 얻을 때마다 하나씩 지나가고, 마지막은 자물쇠가 있는 왕의 문
     var rooms = [
         { name: "모래시계의 방", emoji: "⏳", bg: "#3a2a12", glow: "#f6d57a" },
@@ -61,5 +89,5 @@ var Escape = (function () {
         ];
     }
 
-    return { makeKey: makeKey, story: story, roomStory: roomStory, rooms: rooms };
+    return { lockStages: lockStages, makeKey: makeKey, story: story, roomStory: roomStory, rooms: rooms };
 })();
