@@ -260,6 +260,229 @@ window.Rooms3D = (function () {
     }
 
 
+
+    /* ============ 두 번째 시나리오: 타임머신 연구소 (톱니바퀴 / 얼음 동굴 / 네온 서버 / 별 / 시간의 문) ============ */
+    function cvTex(w, h, fn, rep) { var c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); var t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; if (rep) t.repeat.set(rep[0], rep[1]); return t }
+    function clockTex(bg, fg) {
+        return cvTex(256, 256, function (x, w, h) {
+            x.fillStyle = bg; x.beginPath(); x.arc(128, 128, 124, 0, 6.3); x.fill(); x.strokeStyle = fg; x.lineWidth = 8; x.beginPath(); x.arc(128, 128, 116, 0, 6.3); x.stroke();
+            x.fillStyle = fg; x.font = 'bold 26px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+            for (var k = 1; k <= 12; k++) { var a = k * Math.PI / 6 - Math.PI / 2; x.fillText(String(k), 128 + Math.cos(a) * 92, 128 + Math.sin(a) * 92) }
+            for (k = 0; k < 60; k++) { var b = k * Math.PI / 30; x.lineWidth = k % 5 ? 2 : 4; x.beginPath(); x.moveTo(128 + Math.cos(b) * (k % 5 ? 108 : 102), 128 + Math.sin(b) * (k % 5 ? 108 : 102)); x.lineTo(128 + Math.cos(b) * 114, 128 + Math.sin(b) * 114); x.stroke() }
+        })
+    }
+    function gear(r, n, th, color) {
+        var g = new THREE.Group(), m = mat(color, { metalness: .75, roughness: .35 });
+        var body = new THREE.Mesh(new THREE.CylinderGeometry(r, r, th, 36), m); body.rotation.x = Math.PI / 2; g.add(body);
+        for (var k = 0; k < n; k++) { var a = k * 2 * Math.PI / n, t = new THREE.Mesh(new THREE.BoxGeometry(r * .3, r * .2, th), m); t.position.set(Math.cos(a) * r * 1.06, Math.sin(a) * r * 1.06, 0); t.rotation.z = a; g.add(t) }
+        var dk = mat(0x1a1208, { metalness: .5, roughness: .6 });
+        for (k = 0; k < 3; k++) { var sp = new THREE.Mesh(new THREE.BoxGeometry(r * 1.5, r * .34, th * 1.06), dk); sp.rotation.z = k * Math.PI / 3; g.add(sp) }
+        var hub = new THREE.Mesh(new THREE.CylinderGeometry(r * .24, r * .24, th * 1.5, 16), m); hub.rotation.x = Math.PI / 2; g.add(hub);
+        return g;
+    }
+    function buildGear() {
+        var g = new THREE.Group(), gears = [], hands = [];
+        var wallT = cvTex(256, 256, function (x, w, h) { x.fillStyle = '#3a2a14'; x.fillRect(0, 0, w, h); for (var r = 0; r < 8; r++) { x.fillStyle = r % 2 ? '#4a3518' : '#44301a'; x.fillRect(0, r * 32 + 2, w, 28); x.fillStyle = '#c9a24a'; for (var q = 0; q < 8; q++) { x.beginPath(); x.arc(q * 32 + 16, r * 32 + 16, 2.4, 0, 6.3); x.fill() } } }, [6, 1]);
+        var wall = new THREE.Mesh(new THREE.CylinderGeometry(9, 9, 6.4, 40, 1, true), new THREE.MeshStandardMaterial({ map: wallT, side: THREE.BackSide, roughness: .7, metalness: .3 })); wall.position.y = 3.2; g.add(wall);
+        var floorT = cvTex(256, 256, function (x, w, h) { x.fillStyle = '#2a1c0c'; x.fillRect(0, 0, w, h); for (var i = 0; i < 8; i++) { x.fillStyle = i % 2 ? '#3a2810' : '#33230e'; x.fillRect(i * 32, 0, 30, h) } }, [6, 6]);
+        var fl = new THREE.Mesh(new THREE.CircleGeometry(9, 40), new THREE.MeshStandardMaterial({ map: floorT, roughness: .5, metalness: .35 })); fl.rotation.x = -Math.PI / 2; g.add(fl);
+        var ce = new THREE.Mesh(new THREE.CircleGeometry(9, 40), new THREE.MeshStandardMaterial({ color: 0x1a1208, roughness: 1 })); ce.rotation.x = Math.PI / 2; ce.position.y = 6.4; g.add(ce);
+        var cols = [0xc9a24a, 0xa8792a, 0xd8b24a, 0x8a5a1a];
+        [[-150, 3.6, 2.4, 18], [-95, 2.2, 1.6, 12], [-40, 4.2, 2.0, 16], [30, 3.0, 2.8, 20], [85, 4.4, 1.7, 12], [140, 2.6, 2.2, 16], [190, 4.0, 1.5, 10], [-20, 1.6, 1.1, 9], [115, 1.4, 1.2, 10]].forEach(function (p, i) {
+            var w = new THREE.Group(), gr = gear(p[2], p[3], .35, cols[i % 4]); w.add(gr); place(w, p[0], 8.6, p[1]); g.add(w); gears.push({ g: gr, s: (i % 2 ? 1 : -1) * (.5 / p[2]), a: i })
+        });
+        [-62, 160, -130].forEach(function (a, i) {
+            var w = new THREE.Group(), f = new THREE.Mesh(new THREE.CircleGeometry(1.2, 40), new THREE.MeshStandardMaterial({ map: clockTex('#f3e2b0', '#4a3414'), roughness: .5 })); w.add(f);
+            var hm = mat(0x1a1208), h1 = new THREE.Mesh(new THREE.BoxGeometry(.07, .7, .03), hm), h2 = new THREE.Mesh(new THREE.BoxGeometry(.05, .95, .03), hm);
+            h1.geometry.translate(0, .3, 0); h2.geometry.translate(0, .42, 0); var hp = new THREE.Group(); hp.position.z = .04; hp.add(h1); hp.add(h2); w.add(hp); hands.push({ a: h1, b: h2, k: i });
+            var rm = new THREE.Mesh(new THREE.TorusGeometry(1.2, .09, 8, 36), mat(0xd8b24a, { metalness: .8, roughness: .3 })); w.add(rm);
+            place(w, a, 8.7, 4.6 - i * .4); g.add(w)
+        });
+        var pend = new THREE.Group(), rod = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, 4.4, 8), mat(0xd8b24a, { metalness: .8 })); rod.position.y = -2.2; pend.add(rod);
+        var bob = new THREE.Mesh(new THREE.CylinderGeometry(.7, .7, .2, 28), mat(0xd8b24a, { metalness: .85, roughness: .25 })); bob.rotation.x = Math.PI / 2; bob.position.y = -4.5; pend.add(bob);
+        var pw = new THREE.Group(); pw.add(pend); place(pw, -72, 7.2, 6.2); g.add(pw);
+        var l = new THREE.PointLight(0xffc870, 2.2, 22); l.position.set(0, 4.4, 0); g.add(l); var l2 = new THREE.PointLight(0xffa850, 1.2, 16); l2.position.set(0, 2, 6); g.add(l2);
+        var dust = embers(70, 0xffe2a0, 14, 5.5); g.add(dust);
+        var ped = pedestal('pyramid', 4, 0xc9a24a, 0xffe090); g.add(ped.obj);
+        return {
+            group: g, update: function (t, dt) {
+                gears.forEach(function (q) { q.g.rotation.z += dt * q.s });
+                hands.forEach(function (q) { q.a.rotation.z = -t * (.6 + q.k * .2); q.b.rotation.z = -t * (.05 + q.k * .02) });
+                pend.rotation.z = Math.sin(t * 1.6) * .35; stepEmbers(dust, dt, .12);
+                ped.spin.rotation.y += dt * .8; ped.ring.rotation.z += dt;
+            }
+        };
+    }
+    function buildIce() {
+        var g = new THREE.Group(), crys = [], snow;
+        var wallT = brickTex([110, 160, 190], '#2b5a78', 8, 5, [7, 1]);
+        var wall = new THREE.Mesh(new THREE.CylinderGeometry(9, 9, 6.4, 40, 1, true), new THREE.MeshStandardMaterial({ map: wallT, side: THREE.BackSide, roughness: .35, metalness: .15 })); wall.position.y = 3.2; g.add(wall);
+        var fl = new THREE.Mesh(new THREE.CircleGeometry(9, 40), new THREE.MeshStandardMaterial({ color: 0x9fd8ee, roughness: .08, metalness: .55 })); fl.rotation.x = -Math.PI / 2; g.add(fl);
+        var ce = new THREE.Mesh(new THREE.CircleGeometry(9, 40), new THREE.MeshStandardMaterial({ color: 0x2a5a78, roughness: .6 })); ce.rotation.x = Math.PI / 2; ce.position.y = 6.4; g.add(ce);
+        var ice = new THREE.MeshStandardMaterial({ color: 0xbfeeff, roughness: .08, metalness: .1, transparent: true, opacity: .72, flatShading: true });
+        for (var k = 0; k < 16; k++) { var h = 1.2 + (k * 37 % 10) * .28, cn = new THREE.Mesh(new THREE.ConeGeometry(.45 + (k % 3) * .18, h, 6), ice); cn.position.y = h / 2; place(cn, k * 22.5 + 7, 7 + ((k * 13) % 7) * .15, 0); cn.rotation.set(0, k, 0); cn.position.y = h / 2; g.add(cn) }
+        for (k = 0; k < 14; k++) { var h2 = 1 + (k * 29 % 7) * .3, ic = new THREE.Mesh(new THREE.ConeGeometry(.28, h2, 6), ice); ic.rotation.x = Math.PI; place(ic, k * 25.7 + 4, 6.4 - ((k * 11) % 5) * .25, 0); ic.rotation.set(Math.PI, 0, 0); ic.position.y = 6.4 - h2 / 2; g.add(ic) }
+        [[-60, 6.6], [75, 6.2], [165, 6.9]].forEach(function (p, i) {
+            var blk = new THREE.Group(), bx = new THREE.Mesh(new THREE.BoxGeometry(2, 2.4, 1.2), ice); bx.position.y = 1.2; blk.add(bx);
+            var cf = new THREE.Mesh(new THREE.CircleGeometry(.7, 32), new THREE.MeshBasicMaterial({ map: clockTex('#d8f6ff', '#1f5a78') })); cf.position.set(0, 1.2, .35); blk.add(cf);
+            place(blk, p[0], p[1], 0); g.add(blk); crys.push(blk)
+        });
+        [[-3, -5], [3.4, -4.6], [5, 1], [-5.2, 1.5], [0, 5.5]].forEach(function (p) { g.add(shaft(p[0], p[1], 0x9fe8ff, 6.4)) });
+        var N = 260, pos = new Float32Array(N * 3); for (var i = 0; i < N; i++) { pos[i * 3] = (Math.random() - .5) * 16; pos[i * 3 + 1] = Math.random() * 6.2; pos[i * 3 + 2] = (Math.random() - .5) * 16 }
+        var sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        snow = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: .07, transparent: true, opacity: .9, depthWrite: false })); g.add(snow);
+        var l = new THREE.PointLight(0x9fe8ff, 1.3, 16); l.position.set(0, 4.4, 0); g.add(l);
+        var ped = pedestal('frustum', 4, 0x4ab8e0, 0xbff4ff); g.add(ped.obj);
+        return {
+            group: g, update: function (t, dt) {
+                var a = snow.geometry.attributes.position; for (var i = 0; i < N; i++) { var y = a.getY(i) - dt * (.5 + ((i * 31) % 10) / 14); if (y < 0) y = 6.2; a.setY(i, y); a.setX(i, a.getX(i) + Math.sin(t + i) * .002) } a.needsUpdate = true;
+                crys.forEach(function (c, i) { c.position.y = Math.sin(t * .8 + i) * .08 });
+                ped.spin.rotation.y += dt * .8; ped.ring.rotation.z += dt;
+            }
+        };
+    }
+    function buildNeon() {
+        var g = new THREE.Group(), leds = [], holo;
+        var gridT = cvTex(256, 256, function (x, w, h) { x.fillStyle = '#08051a'; x.fillRect(0, 0, w, h); x.strokeStyle = '#ff4ad0'; x.lineWidth = 3; x.shadowColor = '#ff4ad0'; x.shadowBlur = 10; for (var i = 0; i <= 4; i++) { x.beginPath(); x.moveTo(i * 64, 0); x.lineTo(i * 64, h); x.stroke(); x.beginPath(); x.moveTo(0, i * 64); x.lineTo(w, i * 64); x.stroke() } }, [8, 8]);
+        var fl = new THREE.Mesh(new THREE.CircleGeometry(9, 40), new THREE.MeshStandardMaterial({ map: gridT, emissive: 0xff4ad0, emissiveMap: gridT, emissiveIntensity: .55, roughness: .3, metalness: .5 })); fl.rotation.x = -Math.PI / 2; g.add(fl);
+        var wallT = cvTex(256, 256, function (x, w, h) { x.fillStyle = '#120a2c'; x.fillRect(0, 0, w, h); x.strokeStyle = '#19e6ff'; x.lineWidth = 2; x.shadowColor = '#19e6ff'; x.shadowBlur = 8; for (var r = 0; r < 4; r++) { x.strokeRect(6, r * 64 + 6, w - 12, 52) } x.fillStyle = '#19e6ff'; for (var q = 0; q < 10; q++)x.fillRect(14 + q * 24, r * 0 + 20 + ((q * 37) % 3) * 64, 10, 4) }, [6, 1]);
+        var wall = new THREE.Mesh(new THREE.CylinderGeometry(9, 9, 6.4, 40, 1, true), new THREE.MeshStandardMaterial({ map: wallT, side: THREE.BackSide, roughness: .5, metalness: .4, emissive: 0x19e6ff, emissiveMap: wallT, emissiveIntensity: .35 })); wall.position.y = 3.2; g.add(wall);
+        var ce = new THREE.Mesh(new THREE.CircleGeometry(9, 40), new THREE.MeshStandardMaterial({ color: 0x0a0620, roughness: .8 })); ce.rotation.x = Math.PI / 2; ce.position.y = 6.4; g.add(ce);
+        for (var k = 0; k < 9; k++) {
+            var rk = new THREE.Group(), body = new THREE.Mesh(new THREE.BoxGeometry(1.3, 3.4, .9), mat(0x1a1236, { metalness: .7, roughness: .35 })); body.position.y = 1.7; rk.add(body);
+            for (var q = 0; q < 14; q++) { var c = [0x19e6ff, 0xff4ad0, 0x7aff9a][(k + q) % 3], lm = new THREE.Mesh(new THREE.PlaneGeometry(.12, .08), new THREE.MeshBasicMaterial({ color: c })); lm.position.set(-.45 + (q % 4) * .3, .6 + Math.floor(q / 4) * .7, .46); rk.add(lm); leds.push({ m: lm, s: k * 3.1 + q * 1.7 }) }
+            place(rk, k * 40 + 10, 7.6, 0); g.add(rk)
+        }
+        holo = new THREE.Group();[1.1, .8, .5].forEach(function (r, i) { var rg = new THREE.Mesh(new THREE.TorusGeometry(r, .025, 8, 48), new THREE.MeshBasicMaterial({ color: i % 2 ? 0xff4ad0 : 0x19e6ff })); rg.rotation.x = i * .9; holo.add(rg) });
+        holo.position.set(0, 4.6, 0); g.add(holo);
+        var cubes = []; for (k = 0; k < 8; k++) { var cb = new THREE.Mesh(new THREE.BoxGeometry(.2, .2, .2), new THREE.MeshBasicMaterial({ color: k % 2 ? 0xff4ad0 : 0x19e6ff, wireframe: true })); cb.userData.p = k; g.add(cb); cubes.push(cb) }
+        var l1 = new THREE.PointLight(0xff4ad0, 1.2, 14); l1.position.set(-3, 3.6, 2); g.add(l1); var l2 = new THREE.PointLight(0x19e6ff, 1.2, 14); l2.position.set(3, 3.6, -2); g.add(l2);
+        var ped = pedestal('prism', 5, 0xff4ad0, 0x9ff3ff); g.add(ped.obj);
+        return {
+            group: g, update: function (t, dt) {
+                leds.forEach(function (q) { q.m.visible = Math.sin(t * 3 + q.s) > -.2 });
+                holo.rotation.y += dt * .7; holo.children.forEach(function (r, i) { r.rotation.z += dt * (i + 1) * .4 });
+                cubes.forEach(function (c) { var p = c.userData.p; c.position.set(Math.cos(t * .5 + p) * 5, 2 + Math.sin(t * .9 + p * 2) * 1.1, Math.sin(t * .5 + p) * 5); c.rotation.x += dt; c.rotation.y += dt * 1.3 });
+                ped.spin.rotation.y += dt * .8; ped.ring.rotation.z += dt;
+            }
+        };
+    }
+    function buildStarRoom() {
+        var g = new THREE.Group(), rings = [], planets = [];
+        var skyT = cvTex(1024, 512, function (x, w, h) {
+            x.fillStyle = '#04061a'; x.fillRect(0, 0, w, h); var gr = x.createLinearGradient(0, h * .3, w, h * .7); gr.addColorStop(0, 'rgba(80,60,160,0)'); gr.addColorStop(.5, 'rgba(120,100,220,.35)'); gr.addColorStop(1, 'rgba(80,60,160,0)'); x.fillStyle = gr; x.fillRect(0, 0, w, h);
+            for (var i = 0; i < 900; i++) { var s = Math.random(); x.fillStyle = 'rgba(255,' + (235 + Math.random() * 20 | 0) + ',' + (200 + Math.random() * 55 | 0) + ',' + (.4 + s * .6) + ')'; x.beginPath(); x.arc(Math.random() * w, Math.random() * h, .5 + s * s * 1.8, 0, 6.3); x.fill() }
+        });
+        var sky = new THREE.Mesh(new THREE.SphereGeometry(30, 40, 20), new THREE.MeshBasicMaterial({ map: skyT, side: THREE.BackSide, fog: false })); g.add(sky);
+        var fl = new THREE.Mesh(new THREE.CircleGeometry(9.4, 48), new THREE.MeshStandardMaterial({ color: 0x1a2260, roughness: .3, metalness: .6 })); fl.rotation.x = -Math.PI / 2; g.add(fl);
+        var rim = new THREE.Mesh(new THREE.TorusGeometry(9.2, .14, 8, 64), new THREE.MeshBasicMaterial({ color: 0x9fb4ff })); rim.rotation.x = Math.PI / 2; rim.position.y = .1; g.add(rim);
+        for (var k = 0; k < 12; k++) {
+            var pl = new THREE.Mesh(new THREE.CylinderGeometry(.22, .3, 5, 10), mat(0x2a2f6a, { metalness: .5, roughness: .4 })); pl.position.y = 2.5; place(pl, k * 30, 9, 0); pl.position.y = 2.5; pl.rotation.set(0, 0, 0); g.add(pl);
+            var tip = new THREE.Mesh(new THREE.SphereGeometry(.2, 12, 10), new THREE.MeshBasicMaterial({ color: 0x9fb4ff })); place(tip, k * 30, 9, 5.1); g.add(tip)
+        }
+        var ar = new THREE.Group();[[2.2, 0], [1.8, .9], [1.4, 1.7], [1.0, 2.5]].forEach(function (r, i) { var t = new THREE.Mesh(new THREE.TorusGeometry(r[0], .05, 8, 60), mat(0xd8b24a, { metalness: .9, roughness: .25 })); t.rotation.set(r[1], i * .7, 0); ar.add(t); rings.push(t) });
+        var core = new THREE.Mesh(new THREE.SphereGeometry(.45, 20, 16), new THREE.MeshBasicMaterial({ color: 0xffe9a0 })); ar.add(core);
+        [[0xff7a5a, .2, 3], [0x6ab0ff, .28, 4], [0xb86aff, .18, 5]].forEach(function (p, i) { var pm = new THREE.Mesh(new THREE.SphereGeometry(p[1], 14, 10), new THREE.MeshStandardMaterial({ color: p[0], emissive: p[0], emissiveIntensity: .4 })); ar.add(pm); planets.push({ m: pm, r: p[2] * .5 + .7, s: .5 - i * .12, a: i * 2 }) });
+        place(ar, -70, 6.3, 3.2); g.add(ar);
+        var N = 7; var shoot = []; for (k = 0; k < N; k++) { var sh = new THREE.Mesh(new THREE.CylinderGeometry(.01, .05, 1.4, 6), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .9 })); sh.userData = { x: Math.random() * 20 - 10, y: 3 + Math.random() * 3, z: Math.random() * -12, v: 3 + Math.random() * 3, w: Math.random() * 3 }; g.add(sh); shoot.push(sh) }
+        var l = new THREE.PointLight(0x9fb4ff, 2.0, 22); l.position.set(0, 4.2, 0); g.add(l); var l2 = new THREE.PointLight(0x6a7aff, 1.0, 16); l2.position.set(0, 2, 6); g.add(l2);
+        var ped = pedestal('prism', 3, 0x6a7aff, 0xc8d4ff); g.add(ped.obj);
+        return {
+            group: g, update: function (t, dt) {
+                rings.forEach(function (r, i) { r.rotation.y += dt * (.3 + i * .15); r.rotation.x += dt * .1 });
+                planets.forEach(function (p) { p.a += dt * p.s; p.m.position.set(Math.cos(p.a) * p.r * 1.6, Math.sin(p.a * 1.3) * .6, Math.sin(p.a) * p.r * 1.6) });
+                shoot.forEach(function (s) { var u = s.userData; u.w -= dt; if (u.w > 0) { s.visible = false; return } s.visible = true; u.x += u.v * dt; u.y -= u.v * dt * .5; s.position.set(u.x, u.y, u.z - 14); s.rotation.z = Math.PI / 2 + .5; if (u.x > 14) { u.x = -14; u.y = 4 + Math.random() * 3; u.w = 2 + Math.random() * 4 } });
+                ped.spin.rotation.y += dt * .8; ped.ring.rotation.z += dt;
+            }
+        };
+    }
+    function buildTimeKing() {
+        var g = new THREE.Group();
+        var wallT = cvTex(256, 256, function (x, w, h) { x.fillStyle = '#10142a'; x.fillRect(0, 0, w, h); x.strokeStyle = '#6af0ff'; x.lineWidth = 2; x.shadowColor = '#6af0ff'; x.shadowBlur = 8; for (var r = 0; r < 4; r++)x.strokeRect(6, r * 64 + 6, w - 12, 52) }, [6, 1]);
+        var wall = new THREE.Mesh(new THREE.CylinderGeometry(9, 9, 6.4, 40, 1, true), new THREE.MeshStandardMaterial({ map: wallT, side: THREE.BackSide, roughness: .5, metalness: .4, emissive: 0x6af0ff, emissiveMap: wallT, emissiveIntensity: .3 })); wall.position.y = 3.2; g.add(wall);
+        var fl = new THREE.Mesh(new THREE.CircleGeometry(9, 40), new THREE.MeshStandardMaterial({ color: 0x151a3a, roughness: .25, metalness: .7 })); fl.rotation.x = -Math.PI / 2; g.add(fl);
+        var ce = new THREE.Mesh(new THREE.CircleGeometry(9, 40), new THREE.MeshStandardMaterial({ color: 0x0a0e24, roughness: 1 })); ce.rotation.x = Math.PI / 2; ce.position.y = 6.4; g.add(ce);
+        var door = new THREE.Group();
+        var swirl = new THREE.Mesh(new THREE.CircleGeometry(2.6, 48), new THREE.MeshBasicMaterial({ map: cvTex(256, 256, function (x, w, h) { var gr = x.createRadialGradient(128, 128, 4, 128, 128, 126); gr.addColorStop(0, '#ffffff'); gr.addColorStop(.35, '#9ff6ff'); gr.addColorStop(.7, '#3a6aff'); gr.addColorStop(1, '#10142a'); x.fillStyle = gr; x.fillRect(0, 0, w, h); x.strokeStyle = 'rgba(255,255,255,.6)'; x.lineWidth = 4; for (var k = 0; k < 5; k++) { x.beginPath(); for (var a = 0; a < 6.3 * 1.6; a += .1) { var r = 6 + a * 18; x.lineTo(128 + Math.cos(a + k * 1.256) * r, 128 + Math.sin(a + k * 1.256) * r) } x.stroke() } }), transparent: true, opacity: 0 })); swirl.position.set(0, 2.9, -.1); door.add(swirl);
+        var rings = [];[3.0, 2.7, 2.35].forEach(function (r, i) { var t = new THREE.Mesh(new THREE.TorusGeometry(r, .1, 10, 64), mat(i % 2 ? 0x6af0ff : 0xd8b24a, { metalness: .85, roughness: .3, emissive: i % 2 ? 0x1a8aa0 : 0x4a3000, emissiveIntensity: .5 })); t.position.set(0, 2.9, .1); door.add(t); rings.push(t) });
+        var tick = new THREE.Mesh(new THREE.CircleGeometry(2.3, 48), new THREE.MeshBasicMaterial({ map: clockTex('rgba(10,14,40,.0)', '#6af0ff'), transparent: true, opacity: .0 })); tick.position.set(0, 2.9, .15); door.add(tick);
+        var sh = mat(0x1a2244, { metalness: .8, roughness: .35, emissive: 0x0a1a3a, emissiveIntensity: .5 });
+        var dl = new THREE.Mesh(new THREE.CircleGeometry(2.4, 40, Math.PI / 2, Math.PI), sh), dr = new THREE.Mesh(new THREE.CircleGeometry(2.4, 40, -Math.PI / 2, Math.PI), sh);
+        dl.position.set(0, 2.9, .2); dr.position.set(0, 2.9, .2); door.add(dl); door.add(dr);
+        var seam = new THREE.Mesh(new THREE.BoxGeometry(.06, 4.8, .05), new THREE.MeshBasicMaterial({ color: 0x6af0ff })); seam.position.set(0, 2.9, .25); door.add(seam);
+        door.position.set(0, 0, -8.2); g.add(door);
+        [-15, 15, -55, 55].forEach(function (a) { var pl = new THREE.Mesh(new THREE.CylinderGeometry(.08, .08, 3.4, 8), new THREE.MeshBasicMaterial({ color: 0x6af0ff })); place(pl, a, 8.5, 1.7); pl.rotation.set(0, 0, 0); g.add(pl) });
+        var l = new THREE.PointLight(0x6af0ff, 1.4, 16); l.position.set(0, 4, -2); g.add(l);
+        var open = 0, target = 0;
+        return {
+            group: g, openDoor: function () { target = 1 }, reset: function () { target = 0 }, update: function (t, dt) {
+                open += (target - open) * Math.min(1, dt * 1.8); dl.position.x = -open * 2.6; dr.position.x = open * 2.6; swirl.material.opacity = open * .95; swirl.rotation.z += dt * (1 + open * 3); seam.visible = open < .05;
+                rings.forEach(function (r, i) { r.rotation.z += dt * (i % 2 ? -.8 : .8) * (1 - open * .8) });
+            }
+        };
+    }
+    var ROOMS_LAB = [
+        { gdeg: 72, name: '톱니바퀴의 방', fog: 0x1a1206, amb: 0xffe2a8, build: buildGear },
+        { gdeg: -78, name: '얼음 동굴의 방', fog: 0x0a2434, amb: 0xcfeeff, build: buildIce },
+        { gdeg: 84, name: '네온 서버의 방', fog: 0x0a0620, amb: 0xc8a8ff, build: buildNeon },
+        { gdeg: -72, name: '별의 방', fog: 0x04061a, amb: 0xb8c8ff, build: buildStarRoom },
+        { gdeg: 0, king: true, name: '시간의 문', fog: 0x080a1c, amb: 0xa8e8ff, build: buildTimeKing }
+    ];
+
+    /* 연구소 방의 '문제 상자'와 '단서' */
+    function buildOracleLab(i) {
+        var g = new THREE.Group(), prop = new THREE.Group(), ups = [], col = 0xffe27a;
+        var metal = mat(0x3a3f55, { metalness: .7, roughness: .35 }), brass = mat(0xd8b24a, { metalness: .85, roughness: .3 });
+        if (i === 0) { /* 큰 시계 문자판 */
+            var b = new THREE.Mesh(new THREE.CylinderGeometry(.5, .7, .9, 16), brass); b.position.y = .45; prop.add(b);
+            var cf = new THREE.Mesh(new THREE.CircleGeometry(.85, 40), new THREE.MeshBasicMaterial({ map: clockTex('#f3e2b0', '#4a3414') })); cf.position.set(0, 1.8, .05); prop.add(cf);
+            var rm = new THREE.Mesh(new THREE.TorusGeometry(.88, .07, 8, 40), brass); rm.position.set(0, 1.8, .05); prop.add(rm);
+            var h1 = new THREE.Mesh(new THREE.BoxGeometry(.06, .6, .03), mat(0x1a1208)); h1.geometry.translate(0, .25, 0); var h2 = h1.clone(); h2.geometry = new THREE.BoxGeometry(.04, .45, .03); h2.geometry.translate(0, .18, 0);
+            var hp = new THREE.Group(); hp.position.set(0, 1.8, .12); hp.add(h1); hp.add(h2); prop.add(hp); ups.push(function (t) { h1.rotation.z = -t * 1.4; h2.rotation.z = -t * .12 }); col = 0xffcf6a;
+        } else if (i === 1) { /* 얼음 속 시계 */
+            var ib = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.8, .9), new THREE.MeshStandardMaterial({ color: 0xbfeeff, roughness: .08, transparent: true, opacity: .62, flatShading: true })); ib.position.y = 1.0; prop.add(ib);
+            var ck = new THREE.Mesh(new THREE.CircleGeometry(.5, 32), new THREE.MeshBasicMaterial({ map: clockTex('#e8fbff', '#1f5a78') })); ck.position.set(0, 1.1, .2); prop.add(ck);
+            var gl = new THREE.PointLight(0x9fe8ff, 1.2, 5); gl.position.set(0, 1.1, .8); prop.add(gl); ups.push(function (t) { gl.intensity = 1 + .4 * Math.sin(t * 3) }); col = 0x9fe8ff;
+        } else if (i === 2) { /* 홀로그램 단말기 */
+            var cs = new THREE.Mesh(new THREE.BoxGeometry(1.3, .9, .8), metal); cs.position.y = .45; prop.add(cs);
+            var sc = new THREE.Mesh(new THREE.PlaneGeometry(1.0, .55), new THREE.MeshBasicMaterial({ color: 0x19e6ff })); sc.position.set(0, .95, .28); sc.rotation.x = -.5; prop.add(sc);
+            var hc = new THREE.Mesh(new THREE.OctahedronGeometry(.4), new THREE.MeshBasicMaterial({ color: 0xff4ad0, wireframe: true })); hc.position.y = 1.9; prop.add(hc); ups.push(function (t) { hc.rotation.y = t * 1.2; hc.rotation.x = t * .7; hc.position.y = 1.9 + Math.sin(t * 2) * .08 }); col = 0xff6ad5;
+        } else { /* 별 망원경 */
+            var tp = new THREE.Mesh(new THREE.CylinderGeometry(.05, .12, 1.5, 6), metal); tp.position.y = .75; prop.add(tp);
+            var tube = new THREE.Mesh(new THREE.CylinderGeometry(.24, .32, 1.6, 16), mat(0xd8b24a, { metalness: .85, roughness: .3 })); tube.position.y = 1.7; tube.rotation.z = .8; prop.add(tube);
+            var lens = new THREE.Mesh(new THREE.SphereGeometry(.28, 16, 12), new THREE.MeshBasicMaterial({ color: 0xc8d4ff })); lens.position.set(.62, 2.28, 0); prop.add(lens);
+            var orb = embers(26, 0xc8d4ff, 1.2, 1.8); orb.position.set(0, 1.4, 0); prop.add(orb); ups.push(function (t, dt) { stepEmbers(orb, dt, .5); lens.scale.setScalar(1 + .15 * Math.sin(t * 4)) }); col = 0x9fb4ff;
+        }
+        g.add(prop); g.add(glowRing(col)); g.add(beam(col));
+        var hit = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 2.6, 12), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = 1.3; g.add(hit);
+        var halo = new THREE.Mesh(new THREE.CircleGeometry(.9, 28), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .0, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })); halo.rotation.x = -Math.PI / 2; halo.position.y = .05; g.add(halo);
+        return { group: g, hit: hit, ups: ups, ring: g.children[1], beam: g.children[2], col: col, prop: prop, solved: false };
+    }
+    function buildClueLab(i) {
+        var g = new THREE.Group(), ups = [], col = 0xffe27a, brass = mat(0xd8b24a, { metalness: .85, roughness: .3 });
+        if (i === 0) { /* 태엽 열쇠 */
+            var ring = new THREE.Mesh(new THREE.TorusGeometry(.28, .07, 8, 24), brass); ring.position.y = .9; g.add(ring);
+            var shaft2 = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, .8, 8), brass); shaft2.position.y = .45; g.add(shaft2);
+            var tooth = new THREE.Mesh(new THREE.BoxGeometry(.28, .08, .08), brass); tooth.position.set(.14, .1, 0); g.add(tooth);
+            ups.push(function (t) { g.children[0].rotation.y = t * 2; shaft2.rotation.y = t * 2; tooth.rotation.y = t * 2 }); col = 0xffcf6a;
+        } else if (i === 1) { /* 얼음 덩어리 */
+            var ic = new THREE.Mesh(new THREE.OctahedronGeometry(.55), new THREE.MeshStandardMaterial({ color: 0xbfeeff, roughness: .08, transparent: true, opacity: .7, flatShading: true })); ic.position.y = .7; g.add(ic);
+            var gm = new THREE.Mesh(new THREE.SphereGeometry(.18, 12, 10), new THREE.MeshBasicMaterial({ color: 0x7fe3ff })); gm.position.y = .7; g.add(gm);
+            ups.push(function (t) { gm.scale.setScalar(1 + .25 * Math.sin(t * 4)); ic.rotation.y = t * .5 }); col = 0x9fe8ff;
+        } else if (i === 2) { /* 작은 단말기 */
+            var cs = new THREE.Mesh(new THREE.BoxGeometry(.8, .5, .6), mat(0x3a3f55, { metalness: .7, roughness: .35 })); cs.position.y = .25; g.add(cs);
+            var sc = new THREE.Mesh(new THREE.PlaneGeometry(.6, .3), new THREE.MeshBasicMaterial({ color: 0x7aff9a })); sc.position.set(0, .6, .18); sc.rotation.x = -.9; g.add(sc);
+            ups.push(function (t) { sc.material.color.setHex(Math.sin(t * 6) > 0 ? 0x7aff9a : 0x19e6ff) }); col = 0xff6ad5;
+        } else { /* 별 렌즈 */
+            var st = new THREE.Mesh(new THREE.CylinderGeometry(.18, .28, .5, 10), mat(0x3a3f6a, { metalness: .6 })); st.position.y = .25; g.add(st);
+            var ls = new THREE.Mesh(new THREE.SphereGeometry(.34, 18, 14), new THREE.MeshStandardMaterial({ color: 0xc8d4ff, emissive: 0x6a7aff, emissiveIntensity: .8, roughness: .1 })); ls.position.y = .9; g.add(ls);
+            var mini = [0, 1, 2].map(function (k) { var m = new THREE.Mesh(new THREE.OctahedronGeometry(.07), new THREE.MeshBasicMaterial({ color: 0xffffff })); g.add(m); return m });
+            ups.push(function (t) { mini.forEach(function (m, k) { m.position.set(Math.cos(t * 1.5 + k * 2.1) * .6, .9 + Math.sin(t * 1.1 + k) * .2, Math.sin(t * 1.5 + k * 2.1) * .6) }) }); col = 0x9fb4ff;
+        }
+        g.add(glowRing(col)); var b = beam(col); b.scale.set(.6, .55, .6); b.position.y = 1.7; g.add(b);
+        return { group: g, ups: ups, ring: g.children[g.children.length - 2], beam: b, col: col, done: false, i: i };
+    }
+
     /* ---------- 만지면 문제가 나오는 문양 ---------- */
     function haloTex() { var c = document.createElement('canvas'); c.width = c.height = 128; var x = c.getContext('2d'); var g = x.createRadialGradient(64, 64, 6, 64, 64, 62); g.addColorStop(0, 'rgba(255,235,150,.95)'); g.addColorStop(.5, 'rgba(255,200,70,.45)'); g.addColorStop(1, 'rgba(255,200,70,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c) }
     function wrap(a) { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a }
@@ -267,7 +490,7 @@ window.Rooms3D = (function () {
 
     /* ---------- 캐릭터(아바타) ---------- */
     var av = null, joy = { x: 0, y: 0 }, keys = {}, camTh = 0, camP = .25, orc = null, clue = null, stage = 'clue', cine = null, near = false, hintOver = '', hintT = 0, joyEl = null, avOn = false, avSpd = 0;
-    var K = 1.45, world = null, plats = [], star = null, gnd = 0, busy = null, runOn = false, vy = 0, jy = 0, camDir = 0, toastEl = null, toastT = 0, btnAct = null, btnRun = null, palEl = null, meSay = null, meSayT = 0, danceT = 0, remotes = {}, stT = 0, lastSent = '', orcRise = -1, burst = null;
+    var SCN = 'pyramid', dev = null, K = 1.45, world = null, plats = [], star = null, gnd = 0, busy = null, runOn = false, vy = 0, jy = 0, camDir = 0, toastEl = null, toastT = 0, btnAct = null, btnRun = null, palEl = null, meSay = null, meSayT = 0, danceT = 0, remotes = {}, stT = 0, lastSent = '', orcRise = -1, burst = null;
     var AVCOL = [0x2b6fd6, 0xd6452b, 0x2ba85a, 0x8a4ad6, 0xd6a82b, 0x2bb5c9, 0xd62b8a, 0x6a7a2b];
     function colOf(id) { var h = 0, i; id = String(id || ''); for (i = 0; i < id.length; i++)h = (h * 31 + id.charCodeAt(i)) >>> 0; return AVCOL[h % AVCOL.length] }
     function textSprite(txt, fg, bg, fs) {
@@ -376,18 +599,58 @@ window.Rooms3D = (function () {
         return { group: g, hit: hit, ups: ups, ring: g.children[1], beam: g.children[2], col: col, prop: prop, solved: false };
     }
     /* ---------- 단서(무엇을 해야 문제가 나타날까) ---------- */
-    var STORY = {
-        enter: ['모래 먼지가 자욱한 방… 어디선가 모래가 흘러내리는 소리가 들립니다. 바닥에 반짝이는 것이 없는지 찾아보세요.',
-            '사방이 거울로 가득한 방. 깨진 거울 조각 하나가 바닥에서 희미하게 빛납니다.',
-            '숨 막히는 열기가 느껴집니다. 꺼져 가는 불씨가 어딘가에 남아 있을 거예요.',
-            '금은보화가 가득한 방. 낡은 손잡이가 어딘가 숨어 있다는 소문이 있습니다.'],
-        again: ['또 다른 모래 더미가 반짝입니다. 찾아보세요!', '새 거울 조각이 빛나고 있어요.', '불씨가 다시 깜박입니다.', '또 다른 손잡이가 보입니다.'],
+    var STORY_PYR = {
+        enter: [
+            ['모래 먼지가 자욱한 방… 어디선가 모래가 흘러내리는 소리가 들립니다. 바닥에 반짝이는 것이 없는지 찾아보세요.',
+                '천장의 거대한 모래시계가 멈춰 있습니다. 쌓인 모래 아래에서 희미한 빛이 새어 나와요.',
+                '벽의 상형문자가 말합니다. "시간은 모래처럼 흐른다." 모래 더미 속을 살펴보세요.'],
+            ['사방이 거울로 가득한 방. 깨진 거울 조각 하나가 바닥에서 희미하게 빛납니다.',
+                '거울마다 다른 방이 비칩니다. 그중 하나만 진짜 빛을 내고 있어요. 바닥의 조각을 찾아보세요.',
+                '거울 속의 내가 먼저 손짓합니다. 바닥에서 반짝이는 거울 조각을 닦아 보세요.'],
+            ['숨 막히는 열기가 느껴집니다. 꺼져 가는 불씨가 어딘가에 남아 있을 거예요.',
+                '용암 위로 불꽃 기둥이 솟습니다. 꺼져 가는 화로 하나가 신호를 보내고 있어요.',
+                '뜨거운 바람 속에서 작은 불씨가 깜박입니다. 불씨를 살려야 길이 열려요.'],
+            ['금은보화가 가득한 방. 낡은 손잡이가 어딘가 숨어 있다는 소문이 있습니다.',
+                '금화 더미 사이에 가짜 보물이 섞여 있다는 소문이 있어요. 진짜는 낡은 손잡이 뒤에!',
+                '보물 상자는 전부 비어 보이는데… 하나만 덜컹거립니다. 손잡이를 찾아보세요.']
+        ],
+        again: [['또 다른 모래 더미가 반짝입니다. 찾아보세요!', '모래 속에서 또 빛이 새어 나옵니다.'], ['새 거울 조각이 빛나고 있어요.', '다른 거울이 희미하게 떨립니다.'], ['불씨가 다시 깜박입니다.', '또 하나의 화로가 신호를 보냅니다.'], ['또 다른 손잡이가 보입니다.', '다른 상자가 덜컹거립니다.']],
         label: ['⛏ 모래 파기', '🧽 닦아 보기', '💨 불씨 살리기', '🔧 손잡이 당기기'],
         work: ['영차영차… 모래를 파헤칩니다!', '소매로 조각을 쓱쓱 닦아 봅니다…', '후우—! 불씨에 숨을 불어 넣습니다…', '으랏차! 녹슨 손잡이를 힘껏 당깁니다!'],
-        found: ['모래 속에서 오래된 석판이 솟아올랐습니다! 그 위에 문제가 새겨져 있어요.',
-            '조각이 눈부시게 빛나며 거울 속에 문제가 떠올랐습니다!',
-            '화르륵! 화로에 불이 붙고 불길 속에 문제가 나타났습니다!',
-            '철컹! 보물 상자가 활짝 열리고 문제 두루마리가 빛납니다!']
+        found: [['모래 속에서 오래된 석판이 솟아올랐습니다! 그 위에 문제가 새겨져 있어요.', '모래가 갈라지며 숨은 석판이 드러납니다! 문제가 새겨져 있어요.'],
+        ['조각이 눈부시게 빛나며 거울 속에 문제가 떠올랐습니다!', '거울이 파도처럼 일렁이더니 문제가 나타납니다!'],
+        ['화르륵! 화로에 불이 붙고 불길 속에 문제가 나타났습니다!', '불꽃이 글자 모양으로 타오릅니다. 문제가 나타났어요!'],
+        ['철컹! 보물 상자가 활짝 열리고 문제 두루마리가 빛납니다!', '딸깍! 숨은 서랍이 열리고 두루마리가 굴러 나옵니다!']]
+    };
+    var STORY_LAB = {
+        enter: [
+            ['시계탑 안. 거대한 톱니바퀴들이 멈춰 선 채 삐걱입니다. 틈에 끼어 반짝이는 태엽 열쇠를 찾아보세요.',
+                '째깍… 째깍… 시계 소리가 불규칙합니다. 어딘가에서 태엽이 풀려 있어요.',
+                '멈춰 버린 진자가 한쪽으로 기울어 있습니다. 그 아래 반짝이는 것을 살펴보세요.'],
+            ['빙하기의 얼음 동굴. 얼음 속에 갇힌 시계가 푸르스름하게 빛납니다.',
+                '숨이 하얗게 얼어붙습니다. 얼음 기둥 하나만 안쪽에서 빛이 새어 나와요.',
+                '발밑의 얼음 아래로 무언가 보입니다. 단단한 얼음 속 시계를 깨뜨려 보세요.'],
+            ['2150년 네온 서버실. 서버 랙마다 경고등이 깜박입니다. 켜져 있는 단말기를 찾아보세요.',
+                '홀로그램 바닥이 갑자기 꺼졌다 켜집니다. 접속 가능한 단말기가 어딘가 있어요.',
+                '"접근 거부" 메시지가 반복됩니다. 단 하나, 암호가 풀린 단말기를 찾아보세요.'],
+            ['시간의 끝, 별의 방. 천체 모형이 천천히 돌고 있습니다. 반짝이는 별 렌즈를 찾아보세요.',
+                '별들이 거꾸로 흐릅니다. 별자리 하나만 제 위치를 잃었어요. 렌즈를 맞춰 보세요.',
+                '우주의 정적 속에서 작은 별빛이 깜박입니다. 망원경 렌즈를 돌려 보세요.']
+        ],
+        again: [['또 다른 태엽이 풀려 있어요.', '다른 톱니바퀴가 삐걱거립니다.'], ['새 얼음 기둥이 빛나고 있어요.', '다른 얼음 속 시계가 깜박입니다.'], ['다른 단말기가 켜졌습니다.', '경고등이 또 깜박입니다.'], ['별빛이 또 흔들립니다.', '다른 별자리가 어긋나 있어요.']],
+        label: ['🔧 태엽 감기', '🧊 얼음 깨기', '⌨ 접속하기', '🔭 별빛 맞추기'],
+        work: ['끼릭끼릭… 태엽을 힘껏 감습니다!', '쩡! 얼음을 두드려 깨뜨립니다…', '삐빅… 단말기에 접속을 시도합니다!', '렌즈를 돌려 별빛을 맞춰 봅니다…'],
+        found: [['째깍! 시계탑 문자판이 열리며 문제가 나타났습니다!', '톱니바퀴가 맞물리며 문제가 새겨진 판이 올라옵니다!'],
+        ['얼음이 갈라지며 푸른 빛 속에 문제가 떠올랐습니다!', '얼음 조각이 흩어지며 안쪽의 문제가 드러납니다!'],
+        ['화면이 켜지며 홀로그램 문제가 떠올랐습니다!', '"접속 성공" — 허공에 문제가 나타납니다!'],
+        ['별빛이 모여 문제가 별자리처럼 나타났습니다!', '별들이 이어지며 문제가 그려집니다!']]
+    };
+    function ST() { return SCN === 'lab' ? STORY_LAB : STORY_PYR }
+    function pickV(arr, k) { return arr[(k || 0) % arr.length] }
+    var DEV_TXT = {
+        jump: function (n) { return n + ': 높은 곳에서 ⭐이 빛나요. 발판을 타고 올라가 점프로 잡아 보세요!' },
+        shards: function (n) { return n + ': 흩어진 빛 조각 3개를 모으세요! 하나는 높은 곳에 있어요 (점프!)' },
+        plates: function (n) { return n + ': 바닥 룬 발판이 켜지는 순서를 잘 보고, 똑같이 밟아 보세요!' }
     };
     function buildClue(i) {
         var g = new THREE.Group(), ups = [], col = 0xffe27a;
@@ -441,21 +704,120 @@ window.Rooms3D = (function () {
         star.done = true; toast('⭐ 점프 성공! 높은 곳에 숨은 별을 잡았어요!', 3);
         clue.done = true; busy = null; finishClue(); updateChip(true);
     }
+
+    /* ---------- 장치(문제 상자를 나타나게 하는 방법) 여러 가지 ----------
+       dig    : 빛나는 곳에 다가가 버튼을 눌러 단서를 파낸다 (방마다 모양이 다름)
+       jump   : 발판을 타고 올라가 꼭대기 ⭐을 잡는다
+       shards : 흩어진 빛 조각 3개를 모은다 (하나는 높은 곳)
+       plates : 룬 발판이 켜지는 순서를 보고 같은 순서로 밟는다 */
+    function hideClue() { clue.group.visible = false; clue.pos.set(999, 0, 999) }
+    function completeDev(msg) {
+        if (!clue || stage !== 'clue') return;
+        if (msg) toast(msg, 2.6);
+        clue.done = true; busy = null; finishClue(); updateChip(true);
+    }
+    function startDevice(dv, deg, col) {
+        dev = null; plats = []; star = null;
+        var sg = deg > 0 ? 1 : -1;
+        if (dv === 'jump') { buildCourse(sg, col); dev = { type: 'jump', hint: function () { return '⭐ 높은 곳에 단서가! 점프 버튼으로 발판을 올라가 보세요' } }; hideClue() }
+        else if (dv === 'shards') { dev = buildShards(col); hideClue() }
+        else if (dv === 'plates') { dev = buildPlates(sg, col); hideClue() }
+    }
+    function buildShards(col) {
+        var grp = new THREE.Group(), items = [], got = 0, k, base = Math.random() * 360;
+        for (k = 0; k < 3; k++) {
+            var a = (base + k * 120 + (Math.random() - .5) * 36) * Math.PI / 180, r = (3.8 + Math.random() * 2.8) * K, x = r * Math.sin(a), z = -r * Math.cos(a);
+            if (Math.hypot(x, z + 3.4 * K) < 3.6 * K) { a += Math.PI; x = r * Math.sin(a); z = -r * Math.cos(a) }
+            var high = (k === 2), y = high ? .9 + 1.05 : .95;
+            if (high) {
+                var st = new THREE.Mesh(new THREE.CylinderGeometry(.8, .88, .9, 24), mat(0x8a7350, { roughness: .85 })); st.position.set(x, .45, z); grp.add(st);
+                var tp = new THREE.Mesh(new THREE.CylinderGeometry(.74, .74, .05, 24), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: .55 })); tp.position.set(x, .92, z); grp.add(tp);
+                plats.push({ x: x, z: z, r: .8, top: .9 });
+            }
+            var g = new THREE.Group();
+            var cr = new THREE.Mesh(new THREE.OctahedronGeometry(.34), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: .9, roughness: .2, flatShading: true })); cr.scale.y = 1.5; g.add(cr);
+            var ha = new THREE.Mesh(new THREE.SphereGeometry(.62, 16, 12), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .2, blending: THREE.AdditiveBlending, depthWrite: false })); g.add(ha);
+            var bm = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, y * 2, 8, 1, true), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .22, blending: THREE.AdditiveBlending, depthWrite: false })); bm.position.y = -y; g.add(bm);
+            g.position.set(x, y, z); grp.add(g);
+            items.push({ g: g, cr: cr, x: x, z: z, y: y, got: false, t: 0, ph: k * 2 });
+        }
+        world.add(grp);
+        return {
+            type: 'shards', items: items, grp: grp, hide: function () { grp.visible = false },
+            hint: function () { return '🔷 빛 조각 ' + got + '/3 — 흩어진 조각을 모으세요' + (items[2].got ? '' : ' (높은 곳은 점프!)') },
+            update: function (t, dt, p) {
+                items.forEach(function (it) {
+                    if (it.got) { if (it.t < 1) { it.t += dt * 3; it.g.scale.setScalar(Math.max(.001, 1 - it.t)); it.g.position.y = it.y + it.t * .8 } else it.g.visible = false; return }
+                    it.cr.rotation.y += dt * 2; it.g.position.y = it.y + Math.sin(t * 2.2 + it.ph) * .1;
+                    if (Math.hypot(p.x - it.x, p.z - it.z) < .95 && Math.abs(jy + .9 - it.y) < 1.15) {
+                        it.got = true; got++;
+                        if (got >= 3) completeDev('✨ 빛 조각 3개를 모두 모았어요!'); else { toast('🔷 빛 조각 ' + got + '/3', 1.8); updateChip(true) }
+                    }
+                });
+            }
+        };
+    }
+    function symTex(ch) { var c = document.createElement('canvas'); c.width = c.height = 128; var x = c.getContext('2d'); x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(0, 0, 128, 128); x.strokeStyle = 'rgba(255,255,255,.85)'; x.lineWidth = 6; x.strokeRect(6, 6, 116, 116); x.fillStyle = '#fff'; x.font = 'bold 84px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(ch, 64, 70); return new THREE.CanvasTexture(c) }
+    function buildPlates(sg, col) {
+        var grp = new THREE.Group(), a = sg * 128 * Math.PI / 180, cx = 5.6 * K * Math.sin(a), cz = -5.6 * K * Math.cos(a);
+        var offs = [[-1, -1], [1, -1], [-1, 1], [1, 1]], cols = [0xff5a6a, 0x4aa8ff, 0x6aff9a, 0xffd23a], sym = ['▲', '●', '■', '★'];
+        var pl = offs.map(function (o, i) {
+            var m = new THREE.MeshStandardMaterial({ color: cols[i], emissive: cols[i], emissiveIntensity: .12, roughness: .4, map: symTex(sym[i]) });
+            var mesh = new THREE.Mesh(new THREE.BoxGeometry(1.6, .12, 1.6), m); mesh.position.set(cx + o[0], .06, cz + o[1]); grp.add(mesh);
+            return { m: m, x: cx + o[0], z: cz + o[1], lit: 0, col: cols[i], flash: 0 };
+        });
+        var ring = new THREE.Mesh(new THREE.RingGeometry(2.5, 2.62, 48), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .5, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.set(cx, .03, cz); grp.add(ring);
+        world.add(grp);
+        var phase = 'wait', seq = [], pos = 0, tm = 0, lastOn = -1, okT = 0;
+        function newSeq() { seq = []; var pr = -1; while (seq.length < 3) { var q = Math.floor(Math.random() * 4); if (q !== pr) { seq.push(q); pr = q } } }
+        newSeq();
+        function startShow() { phase = 'show'; tm = 0; pos = 0 }
+        return {
+            type: 'plates', pl: pl, seqf: function () { return seq }, grp: grp, hide: function () { grp.visible = false },
+            hint: function () { return phase === 'show' ? '👀 룬이 켜지는 순서를 잘 보세요!' : (phase === 'input' ? '🦶 같은 순서로 밟으세요 (' + pos + '/3)' : (phase === 'done' ? '✨ 성공!' : (phase === 'retry' ? '❌ 다시 잘 보세요' : '🔣 바닥의 룬 발판 가까이 가 보세요'))) },
+            update: function (t, dt, p) {
+                var near = Math.hypot(p.x - cx, p.z - cz) < 4.6;
+                if (phase === 'wait' && near) { startShow(); updateChip(true) }
+                if (phase === 'show') {
+                    tm += dt; seq.forEach(function (q, i) { if (tm > i * .9 + .2 && tm < i * .9 + .2 + .6) pl[q].lit = 1 });
+                    if (tm > seq.length * .9 + .5) { phase = 'input'; pos = 0; lastOn = -1; pl.forEach(function (q, i) { if (Math.abs(p.x - q.x) < .8 && Math.abs(p.z - q.z) < .8) lastOn = i }); updateChip(true) }
+                } else if (phase === 'input') {
+                    var on = -1; pl.forEach(function (q, i) { if (Math.abs(p.x - q.x) < .8 && Math.abs(p.z - q.z) < .8 && jy <= gnd + .3) on = i });
+                    if (on !== lastOn && on >= 0) {
+                        if (on === seq[pos]) {
+                            pl[on].lit = 1; pos++; updateChip(true);
+                            if (pos >= seq.length) { phase = 'done'; okT = 0; pl.forEach(function (q) { q.lit = 1 }) }
+                        }
+                        else { pl.forEach(function (q) { q.flash = .7 }); toast('❌ 순서가 달라요! 다시 잘 보세요', 1.8); phase = 'retry'; tm = 0; updateChip(true) }
+                    }
+                    lastOn = on;
+                } else if (phase === 'retry') { tm += dt; if (tm > 1.4) { startShow(); updateChip(true) } }
+                else if (phase === 'done') { okT += dt; if (okT > .9) { phase = 'fin'; completeDev('✨ 룬이 응답했어요!') } }
+                pl.forEach(function (q) {
+                    if (q.flash > 0) { q.flash -= dt; q.m.emissive.setHex(0xff2020); q.m.emissiveIntensity = 1.1 * Math.min(1, q.flash * 3) }
+                    else { q.m.emissive.setHex(q.col); q.lit = Math.max(0, q.lit - (phase === 'done' ? 0 : dt * 2.2)); q.m.emissiveIntensity = .12 + q.lit * 1.4 }
+                });
+            }
+        };
+    }
+    function roomList() { return SCN === 'lab' && typeof ROOMS_LAB !== 'undefined' ? ROOMS_LAB : ROOMS }
     function addTarget(R) {
         var deg = (typeof opts.glyphDeg === 'number') ? opts.glyphDeg : R.gdeg;
         var idx = Math.min(curIdx, 3);
-        orc = buildOracle(idx); place(orc.group, deg, 6.3 * K, 0); world.add(orc.group);
+        orc = (SCN === 'lab' && typeof buildOracleLab === 'function') ? buildOracleLab(idx) : buildOracle(idx); place(orc.group, deg, 6.3 * K, 0); world.add(orc.group);
         orc.pos = new THREE.Vector3(); orc.group.getWorldPosition(orc.pos); orc.group.visible = false; orc.group.scale.setScalar(.01);
         var cdeg = deg + ((deg > 0) ? -125 : 125); if (cdeg > 180) cdeg -= 360; if (cdeg < -180) cdeg += 360;
-        clue = buildClue(idx); place(clue.group, cdeg, 5.9 * K, 0); world.add(clue.group);
+        clue = (SCN === 'lab' && typeof buildClueLab === 'function') ? buildClueLab(idx) : buildClue(idx); place(clue.group, cdeg, 5.9 * K, 0); world.add(clue.group);
         clue.pos = new THREE.Vector3(); clue.group.getWorldPosition(clue.pos);
-        buildCourse(deg > 0 ? 1 : -1, clue.col);
+        startDevice(opts.dev || 'dig', deg, clue.col);
         stage = 'clue'; orcRise = -1; burst = null;
         target = { deg: deg * Math.PI / 180, solved: false, objs: [orc.hit] };
         av = makeAvatar(colOf(opts.me && opts.me.id) || 0x2b6fd6, null); av.position.set(0, 0, 4.4 * K); av.rotation.y = Math.PI; world.add(av);
         camTh = 0; camP = .28; avOn = true; near = false; cine = null; busy = null; vy = 0; jy = 0; gnd = 0; remotes = {};
         camera.position.set(0, 2.6, 4.4 * K + 4.4);
-        toast(opts.again ? STORY.again[idx] : STORY.enter[idx], opts.again ? 3.5 : 7);
+        var sv = opts.variant || 0, dv = opts.dev || 'dig';
+        if (dv !== 'dig' && DEV_TXT[dv]) toast(DEV_TXT[dv](R.name), 7);
+        else toast(opts.again ? pickV(ST().again[idx], sv) : pickV(ST().enter[idx], sv), opts.again ? 3.5 : 7);
     }
     function curT() { return stage === 'clue' ? clue : orc }
     function pick(e) {
@@ -468,12 +830,12 @@ window.Rooms3D = (function () {
     function doAction() {
         if (!avOn || panel || cine || busy) return;
         if (!near) { hintOver = '빛나는 곳으로 더 가까이 가 보세요 🚶'; hintT = performance.now(); return }
-        if (stage === 'clue') { busy = { t: 0, dur: 1.7 }; toast(STORY.work[Math.min(curIdx, 3)], 2.2); av.rotation.y = Math.atan2(clue.pos.x - av.position.x, clue.pos.z - av.position.z) }
+        if (stage === 'clue') { busy = { t: 0, dur: 1.7 }; toast(ST().work[Math.min(curIdx, 3)], 2.2); av.rotation.y = Math.atan2(clue.pos.x - av.position.x, clue.pos.z - av.position.z) }
         else if (stage === 'oracle') openQ();
     }
     function finishClue() {
-        stage = 'oracle'; clue.done = true; orc.group.visible = true; orcRise = 0; if (star) { star.done = true; star.obj.visible = false }
-        toast(STORY.found[Math.min(curIdx, 3)], 6);
+        stage = 'oracle'; clue.done = true; orc.group.visible = true; orcRise = 0; if (star) { star.done = true; star.obj.visible = false } if (dev && dev.hide) dev.hide();
+        toast(pickV(ST().found[Math.min(curIdx, 3)], opts.variant || 0), 6);
         var n = 60, pos = new Float32Array(n * 3), vel = [], i; for (i = 0; i < n; i++) { pos[i * 3] = orc.pos.x; pos[i * 3 + 1] = .3; pos[i * 3 + 2] = orc.pos.z; var a = Math.random() * 6.28, sp = 1 + Math.random() * 2.5; vel.push(Math.cos(a) * sp, 2 + Math.random() * 3, Math.sin(a) * sp) }
         var geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
         var pts = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffe27a, size: .14, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false })); world.add(pts); burst = { pts: pts, vel: vel, t: 0 };
@@ -486,7 +848,7 @@ window.Rooms3D = (function () {
     }
     function updateChip(force) {
         if (!avOn || opts.noTarget) { if (chip) { chip.hidden = true } return }
-        var lab = stage === 'clue' ? STORY.label[Math.min(curIdx, 3)] : '✋ 문제 열기';
+        var lab = stage === 'clue' ? ST().label[Math.min(curIdx, 3)] : '✋ 문제 열기';
         if (btnAct) { var on = near && !panel && !busy && !(target && target.solved); btnAct.textContent = on ? lab : '✋'; btnAct.style.background = on ? 'linear-gradient(#ffe27a,#e0a92a)' : 'rgba(255,236,170,.35)'; btnAct.style.width = on ? '124px' : '92px'; btnAct.style.borderRadius = on ? '46px' : '50%'; btnAct.style.fontSize = on ? '19px' : '30px' }
         if (!chip) return;
         if (panel || cine) { chip.hidden = true; return }
@@ -496,7 +858,7 @@ window.Rooms3D = (function () {
         else if (hintOver && performance.now() - hintT < 2200) txt = hintOver;
         else if (near) txt = stage === 'clue' ? '👉 오른쪽 아래 버튼을 눌러 보세요' : '👉 오른쪽 아래 버튼으로 문제 열기';
         else if (performance.now() - roomT0 < 5000) txt = '🚶 조이스틱으로 걸어 다니며 단서를 찾아보세요';
-        else if (stage === 'clue' && star && !star.done && Math.floor(performance.now() / 5000) % 3 === 1) txt = '⭐ 높은 곳에도 단서가! 점프 버튼으로 올라가 보세요';
+        else if (stage === 'clue' && dev && dev.hint) txt = dev.hint();
         else {
             var T = curT(), s = Math.sin(camTh), c = Math.cos(camTh), vx = T.pos.x - av.position.x, vz = T.pos.z - av.position.z;
             var cr = -s * vz - (-c) * vx, dt = -s * vx + (-c) * vz, L = Math.hypot(vx, vz) || 1;
@@ -587,6 +949,7 @@ window.Rooms3D = (function () {
         gnd = g0;
         if (vy !== 0 || jy > gnd + .001) { vy -= 15 * dt; jy += vy * dt; if (jy <= gnd) { jy = gnd; vy = 0 } }
         if (jy < gnd) jy = gnd;
+        if (dev && dev.update && stage === 'clue') dev.update(t, dt, p);
         if (star && !star.done && stage === 'clue' && !busy) { var sdx = p.x - star.x, sdz = p.z - star.z; if (Math.hypot(sdx, sdz) < .95 && jy >= star.top + .3) collectStar() }
         var rr = Math.hypot(p.x, p.z), RB = 7.7 * K; if (rr > RB) { p.x *= RB / rr; p.z *= RB / rr }
         var px = p.x, pz = p.z + 3.4 * K, pd = Math.hypot(px, pz), PR = 1.35 * K; if (pd < PR && pd > 0 && jy < .5 && gnd === 0) { p.x = px / pd * PR; p.z = pz / pd * PR - 3.4 * K }
@@ -697,12 +1060,12 @@ window.Rooms3D = (function () {
     }
     function enter(i, o) {
         opts = o || {}; panel = false; paused = false;
-        var R = ROOMS[i]; curIdx = i; clearScene(); figSpec = parseFig(opts.figure);
+        var R = roomList()[i]; curIdx = i; clearScene(); figSpec = parseFig(opts.figure);
         scene.background = new THREE.Color(R.fog); scene.fog = new THREE.Fog(R.fog, 9 * K, 22 * K);
         [].slice.call(scene.children).forEach(function (c) { if (c.isLight) scene.remove(c) });
         scene.add(new THREE.AmbientLight(R.amb, .55));
         lastPed = null; fx = null; cur = R.build(); cur.ped = lastPed; cur.group.scale.setScalar(K); scene.add(cur.group); world = new THREE.Group(); scene.add(world);
-        avOn = false; av = null; orc = null; clue = null; plats = []; star = null; gnd = 0; cine = null; near = false; busy = null; remotes = {}; meSay = null; meSayT = 0; lastSent = ''; stage = 'clue';
+        avOn = false; av = null; orc = null; clue = null; plats = []; star = null; dev = null; gnd = 0; cine = null; near = false; busy = null; remotes = {}; meSay = null; meSayT = 0; lastSent = ''; stage = 'clue';
         if (!opts.noTarget) addTarget(R);
         if (joyEl) joyEl.style.display = (avOn ? 'block' : 'none'); if (palEl) palEl.style.display = 'none';
         roomT0 = performance.now(); focusing = false; chipTxt = '';
@@ -769,6 +1132,8 @@ window.Rooms3D = (function () {
         openDoor: function () { if (cur && cur.openDoor) cur.openDoor() },
         pause: function (b) { paused = !!b },
         setRemote: setRemote,
+        setScenario: function (id) { SCN = (id === 'lab') ? 'lab' : 'pyramid' },
+        __dbg: function () { return { dev: dev, stage: stage, jy: jy, gnd: gnd } },
         __tp: function (x, z) { if (av) { av.position.set(x, 0, z) } },
         __st: function () { return { x: av.position.x, y: jy, gnd: gnd, stage: stage, star: !!star && star.done } },
         __jump: function () { vy = 6.2 },

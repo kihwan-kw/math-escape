@@ -1224,6 +1224,15 @@
             setTimeout(function () { location.reload(); }, 150);
         });
 
+        // ---------- 시나리오(이야기) ----------
+        var scId = "pyramid";
+        function applyScenario(id) {
+            scId = id || "pyramid";
+            var sc = Escape.setScenario(scId);
+            try { if (window.Rooms3D && Rooms3D.setScenario) Rooms3D.setScenario(scId); } catch (e) { }
+            document.querySelector("#joinBox h1").textContent = sc.emoji + " 수학 방탈출";
+        }
+
         // ---------- 입장 ----------
         $("joinBtn").addEventListener("click", function () {
             var code = $("code").value.trim();
@@ -1236,6 +1245,7 @@
             roomRef(code).once("value").then(function (snap) {
                 if (!snap.exists()) { msg.textContent = "방 코드를 다시 확인해 주세요."; return; }
                 var v = snap.val();
+                applyScenario(v.scenario);
                 room = roomRef(code);
                 problems = v.problems || [];
                 unitName = v.unit || "";
@@ -1275,7 +1285,7 @@
                     $("timer2").textContent = fmt(elapsed());
                 }, 500);
                 showProblem();
-            });
+            }, { scenario: scId });
         }
 
         // ---------- 열쇠 조각을 얻은 뒤: 이야기 + 방 이동 ----------
@@ -1290,7 +1300,8 @@
                 theme: Escape.rooms[isLast ? 4 : j + 1],
                 roomNo: j + 2,
                 last: isLast,
-                lines: Escape.roomStory(j, key.digits[j], isLast)
+                lines: Escape.roomStory(j, key.digits[j], isLast),
+                scenario: scId
             }, function () {
                 paused += Date.now() - from;   // 이야기 보는 시간은 기록에서 뺀다
                 if (isLast) { showLock(); } else { showProblem(); }
@@ -1417,7 +1428,7 @@
             var gdeg = ((idx * 137.5 + rmIdx * 53) % 300) - 150;
             var again = (lastRoom === rmIdx);
             lastRoom = rmIdx;
-            var ok = start3D($("roomView"), rmIdx, { figure: p.image, glyphDeg: gdeg, onTap: openPanel, again: again, me: { id: myKey(), name: myName }, onState: sendState });
+            var ok = start3D($("roomView"), rmIdx, { figure: p.image, glyphDeg: gdeg, onTap: openPanel, again: again, dev: ["dig", "shards", "plates", "jump"][(idx + rmIdx) % 4], variant: idx, me: { id: myKey(), name: myName }, onState: sendState });
             if (ok) joinAvatars(rmIdx);
             if (!ok) { $("stage").classList.add("no3d"); $("roomView").classList.add("hidden"); openPanel(); }
             else { $("stage").classList.remove("no3d"); $("roomView").classList.remove("hidden"); }
@@ -1604,8 +1615,8 @@
 
         function renderLockQ() {
             var c = stages[lockStage];
-            $("lockQ").innerHTML = (lockStage === 0 ? "열쇠 조각을 모두 모았어요! " : "") + "<b>🔒 자물쇠 " + (lockStage + 1) + " / " + stages.length + " · " + c.title + "</b><br>" + c.q;
-            $("lockTitle").textContent = "👑 왕의 문 · 황금 자물쇠 " + (lockStage + 1) + "/" + stages.length;
+            $("lockQ").innerHTML = (lockStage === 0 ? Escape.scenario().lockWho : "") + "<b>🔒 자물쇠 " + (lockStage + 1) + " / " + stages.length + " · " + c.title + "</b><br>" + c.q;
+            $("lockTitle").textContent = Escape.scenario().lockTitle + " " + (lockStage + 1) + "/" + stages.length;
         }
 
         // 숫자 조각을 섞어서 보여 준다 (누르면 비밀번호 칸에 들어감)
@@ -1664,6 +1675,9 @@
             var cf = $("victory"); cf.querySelectorAll(".conf").forEach(function (n) { n.remove(); });
             var cols = ["#ffd23a", "#ff5a6a", "#4aa8ff", "#6aff9a", "#c46aff", "#fff"];
             for (var q = 0; q < 70; q++) { var c = document.createElement("i"); c.className = "conf"; c.style.left = (Math.random() * 100) + "%"; c.style.background = cols[q % cols.length]; c.style.animationDuration = (3 + Math.random() * 4) + "s"; c.style.animationDelay = (-Math.random() * 6) + "s"; c.style.transform = "rotate(" + (Math.random() * 360) + "deg)"; cf.appendChild(c); }
+            var esc = Escape.scenario();
+            $("escStory").textContent = esc.escStory;
+            document.querySelector("#victory h1").textContent = esc.escTitle;
             var door3d = window.Rooms3D && Rooms3D.ok !== false;
             if (door3d) { try { Rooms3D.openDoor(); } catch (e) { door3d = false; } }
             setTimeout(function () { show("escBox"); }, door3d ? 2300 : 0);

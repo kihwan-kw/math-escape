@@ -152,6 +152,8 @@
                 <option value="중1">중학교 1학년</option>
                 <option value="중2">중학교 2학년</option>
             </select>
+            <label for="scenario">이야기(시나리오)</label>
+            <select id="scenario"></select>
             <label for="subject">과목</label>
             <select id="subject">
                 <option value="수학">수학</option>
@@ -235,6 +237,7 @@
             });
         }
         $("grade").addEventListener("change", function () { $("msg").textContent = ""; loadUnits(); });
+        Escape.list().forEach(function (s) { var o = document.createElement("option"); o.value = s.id; o.textContent = s.emoji + " " + s.name + " — " + s.tagline; $("scenario").appendChild(o); });
         $("subject").addEventListener("change", function () { $("msg").textContent = ""; loadUnits(); });
         loadUnits();
 
@@ -251,7 +254,7 @@
                 var code = makeRoomCode();
                 return roomRef(code).once("value").then(function (s) {
                     if (s.exists()) code = makeRoomCode();
-                    return roomRef(code).set({ grade: grade, subject: subject, unit: unit, status: "waiting", problems: list }).then(function () {
+                    return roomRef(code).set({ scenario: $("scenario").value, grade: grade, subject: subject, unit: unit, status: "waiting", problems: list }).then(function () {
                         enterRoom(code, unit, list);
                     });
                 });
