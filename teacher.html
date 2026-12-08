@@ -150,6 +150,7 @@
             <label for="grade">학년</label>
             <select id="grade">
                 <option value="중1">중학교 1학년</option>
+                <option value="중2">중학교 2학년</option>
             </select>
             <label for="subject">과목</label>
             <select id="subject">
@@ -209,26 +210,31 @@
         }
 
         // 처음 열릴 때: 시트에서 단원 목록을 읽어 온다
-        getProblems("중1", "수학").then(function (rows) {
-            var units = [], count = {};
-            rows.forEach(function (p) {
-                if (!count[p.unit]) { count[p.unit] = 0; units.push(p.unit); }
-                count[p.unit]++;
+        function loadUnits() {
+            $("unit").innerHTML = "<option>불러오는 중...</option>";
+            getProblems($("grade").value, "수학").then(function (rows) {
+                var units = [], count = {};
+                rows.forEach(function (p) {
+                    if (!count[p.unit]) { count[p.unit] = 0; units.push(p.unit); }
+                    count[p.unit]++;
+                });
+                var sel = $("unit");
+                sel.innerHTML = "";
+                units.forEach(function (u) {
+                    var o = document.createElement("option");
+                    o.value = u;
+                    o.textContent = u + " (" + count[u] + "문제)";
+                    sel.appendChild(o);
+                });
+                $("openBtn").disabled = units.length === 0;
+                if (!units.length) $("msg").textContent = "시트에서 문제를 찾지 못했습니다.";
+            }).catch(function (e) {
+                $("msg").textContent = "문제를 불러오지 못했습니다. data.js의 주소를 확인해 주세요.";
+                console.error(e);
             });
-            var sel = $("unit");
-            sel.innerHTML = "";
-            units.forEach(function (u) {
-                var o = document.createElement("option");
-                o.value = u;
-                o.textContent = u + " (" + count[u] + "문제)";
-                sel.appendChild(o);
-            });
-            $("openBtn").disabled = units.length === 0;
-            if (!units.length) $("msg").textContent = "시트에서 문제를 찾지 못했습니다.";
-        }).catch(function (e) {
-            $("msg").textContent = "문제를 불러오지 못했습니다. data.js의 주소를 확인해 주세요.";
-            console.error(e);
-        });
+        }
+        $("grade").addEventListener("change", function () { $("msg").textContent = ""; loadUnits(); });
+        loadUnits();
 
         // 방 열기
         $("openBtn").addEventListener("click", function () {
