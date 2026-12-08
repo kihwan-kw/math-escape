@@ -1,4 +1,4 @@
-/* rooms3d.js v2 (2026-12-08) 소문자 파일명 */
+/* rooms3d.js v3 (2026-12-08) 문양 위치 변경 + 정답 효과 */
 /* rooms3d.js — 수학 방탈출: 벽의 문양을 만지면 문제가 열리는 3D 방 5개
    사용법
      Rooms3D.mount(상자요소)                 처음 한 번(또는 상자를 바꿀 때) 호출
@@ -17,7 +17,7 @@ window.Rooms3D = (function () {
     camera.position.set(0, 1.6, 0); camera.rotation.order = 'YXZ';
     var yaw = 0, pitch = 0.02, drag = false, lx = 0, ly = 0, touched = false, dn = { x: 0, y: 0 };
     var target = null, focusing = false, roomT0 = 0, ray = new THREE.Raycaster(), figSpec = null;
-    var cur = null, curIdx = -1, startT = performance.now(), panel = false, paused = false, opts = {}, chipTxt = '';
+    var lastPed = null, fx = null, cur = null, curIdx = -1, startT = performance.now(), panel = false, paused = false, opts = {}, chipTxt = '';
 
     /* ---------- 재료 ---------- */
     function brickTex(base, mortar, rows, cols, rep) {
@@ -95,7 +95,8 @@ window.Rooms3D = (function () {
         var s = polyGroup(kind, n, color); s.position.y = 1.95; s.scale.setScalar(.7); g.add(s);
         var pl = new THREE.PointLight(glow, .9, 6); pl.position.y = 2.3; g.add(pl);
         g.position.set(0, 0, -3.4);
-        return { obj: g, spin: s, ring: ring };
+        lastPed = { obj: g, spin: s, ring: ring, light: pl };
+        return lastPed;
     }
 
     /* ---------- 방 5개 ---------- */
@@ -261,17 +262,17 @@ window.Rooms3D = (function () {
     /* ---------- 만지면 문제가 나오는 문양 ---------- */
     function haloTex() { var c = document.createElement('canvas'); c.width = c.height = 128; var x = c.getContext('2d'); var g = x.createRadialGradient(64, 64, 6, 64, 64, 62); g.addColorStop(0, 'rgba(255,235,150,.95)'); g.addColorStop(.5, 'rgba(255,200,70,.45)'); g.addColorStop(1, 'rgba(255,200,70,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c) }
     function addTarget(R) {
-        var objs = [], panelM, halo;
+        var objs = [], panelM, halo, deg = (typeof opts.glyphDeg === 'number') ? opts.glyphDeg : R.gdeg;
         if (R.king) {
             halo = new THREE.Mesh(new THREE.CircleGeometry(1.3, 32), new THREE.MeshBasicMaterial({ map: haloTex(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
             halo.position.set(0, 2.9, -7.7); panelM = halo; objs = [halo]; cur.group.add(halo);
         } else {
             panelM = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 2.25), new THREE.MeshBasicMaterial({ map: glyphTex('#4a3414', '#fff0b0') }));
             halo = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 3.9), new THREE.MeshBasicMaterial({ map: haloTex(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
-            place(panelM, R.gdeg, 8.7, 3.1); place(halo, R.gdeg, 8.66, 3.1);
+            place(panelM, deg, 8.7, 3.1); place(halo, deg, 8.66, 3.1);
             cur.group.add(halo); cur.group.add(panelM); objs = [panelM, halo];
         }
-        target = { objs: objs, panel: panelM, halo: halo, deg: R.gdeg * Math.PI / 180, solved: false };
+        target = { objs: objs, panel: panelM, halo: halo, deg: deg * Math.PI / 180, solved: false };
     }
     function wrap(a) { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a }
     function sway(t) { return Math.sin(t * .35) * .55 }
@@ -300,6 +301,41 @@ window.Rooms3D = (function () {
         if (txt !== chipTxt || force) { chip.textContent = txt; chipTxt = txt }
     }
 
+    /* ---------- 정답 효과: 도형의 면이 하나씩 금빛으로 ---------- */
+    function startFx() {
+        var ped = cur.ped; if (!ped) return;
+        var faces = ped.spin.children.filter(function (o) { return o.isMesh });
+        var n = 70, pos = new Float32Array(n * 3), vel = [], i;
+        for (i = 0; i < n; i++) {
+            pos[i * 3] = 0; pos[i * 3 + 1] = 2.6; pos[i * 3 + 2] = -3.4;
+            var a = Math.random() * 6.283, b = (Math.random() - .3) * 2.2, sp = 1.2 + Math.random() * 2.4; vel.push(Math.cos(a) * sp, b * sp * .8, Math.sin(a) * sp)
+        }
+        var geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        var pts = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffe27a, size: .12, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false }));
+        cur.group.add(pts);
+        var shock = new THREE.Mesh(new THREE.RingGeometry(.9, 1.1, 48), new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: .9, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
+        shock.rotation.x = -Math.PI / 2; shock.position.set(0, .06, -3.4); cur.group.add(shock);
+        fx = { t: 0, ped: ped, faces: faces, pts: pts, vel: vel, shock: shock };
+    }
+    function stepFx(dt) {
+        if (!fx) return; fx.t += dt; var t = fx.t, ped = fx.ped;
+        fx.faces.forEach(function (m, k) {
+            var st = .15 + k * .17; if (t < st) return;
+            var p = Math.min(1, (t - st) / .4);
+            m.material.color.setHex(0xf2b705); m.material.emissive.setHex(0xe8a000);
+            m.material.emissiveIntensity = .3 + 1.0 * (1 - p); m.material.opacity = 1;
+        });
+        ped.spin.rotation.y += dt * (t < 1.8 ? 5 : 0);
+        ped.spin.scale.setScalar(.7 * (1 + .28 * Math.sin(Math.min(t, 1) * Math.PI)));
+        ped.ring.material.color.setHex(0xffe27a); ped.ring.scale.setScalar(1 + .25 * Math.sin(Math.min(t, 1) * Math.PI));
+        ped.light.color.setHex(0xffe27a); ped.light.intensity = .9 + 3.5 * Math.max(0, 1 - t / 1.4);
+        var a = fx.pts.geometry.attributes.position, i;
+        for (i = 0; i < fx.vel.length / 3; i++) { a.setXYZ(i, a.getX(i) + fx.vel[i * 3] * dt, a.getY(i) + fx.vel[i * 3 + 1] * dt - dt * .6 * t, a.getZ(i) + fx.vel[i * 3 + 2] * dt) }
+        a.needsUpdate = true; fx.pts.material.opacity = Math.max(0, 1 - t / 2);
+        fx.shock.scale.setScalar(1 + t * 5.5); fx.shock.material.opacity = Math.max(0, .9 - t / 1.1);
+        if (t > 2.4) { cur.group.remove(fx.pts); cur.group.remove(fx.shock); ped.light.intensity = 1.6; fx = null }
+    }
+
     /* ---------- 방 바꾸기 ---------- */
     function clearScene() {
         if (!cur) return; scene.remove(cur.group);
@@ -317,7 +353,7 @@ window.Rooms3D = (function () {
         scene.background = new THREE.Color(R.fog); scene.fog = new THREE.Fog(R.fog, 9, 22);
         [].slice.call(scene.children).forEach(function (c) { if (c.isLight) scene.remove(c) });
         scene.add(new THREE.AmbientLight(R.amb, .55));
-        cur = R.build(); scene.add(cur.group);
+        lastPed = null; fx = null; cur = R.build(); cur.ped = lastPed; scene.add(cur.group);
         if (!opts.noTarget) addTarget(R);
         roomT0 = performance.now(); focusing = false; chipTxt = '';
         yaw = 0; pitch = .02; touched = false;
@@ -361,7 +397,7 @@ window.Rooms3D = (function () {
         var dt = Math.min(.05, (now - last) / 1000); last = now;
         if (!renderer || !view || paused || !cur || document.hidden || !view.offsetParent) return;
         var t = (now - startT) / 1000;
-        cur.update(t, dt);
+        cur.update(t, dt); stepFx(dt);
         if (target) { var pu = .5 + .5 * Math.sin(t * 3.2); if (!target.solved) { target.halo.material.opacity = .55 + .45 * pu; target.halo.scale.setScalar(1 + .07 * pu) } else { target.halo.material.opacity = .25; target.halo.scale.setScalar(1) } }
         if (focusing) { var k = Math.min(1, dt * 4); yaw += (0 - yaw) * k; pitch += (.1 - pitch) * k; if (Math.abs(yaw) < .01) focusing = false }
         if (Math.floor(t * 4) !== qn) { qn = Math.floor(t * 4); updateChip() }
@@ -374,7 +410,7 @@ window.Rooms3D = (function () {
     return {
         ok: true, mount: mount, enter: enter,
         panelOpen: function (b) { panel = !!b; if (!b) focusing = false; updateChip(true) },
-        solve: function () { if (target) { target.solved = true; target.panel.material.color.setHex(0x8dffb0) } updateChip(true) },
+        solve: function () { if (target) { target.solved = true; target.panel.material.color.setHex(0x8dffb0) } if (cur && cur.ped && !fx) startFx(); updateChip(true) },
         openDoor: function () { if (cur && cur.openDoor) cur.openDoor() },
         pause: function (b) { paused = !!b }
     };

@@ -570,7 +570,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="solid3d.js"></script>
-    <script src="Rooms3d.js"></script>
+    <script src="rooms3d.js"></script>
     <script src="escape.js"></script>
     <script src="intro.js"></script>
     <script src="data.js"></script>
@@ -694,7 +694,9 @@
             renderKeys($("keybar"));
             closePanel(true);
             // 3D 방을 만든다. 실패하면(구형 기기 등) 글 문제로 바로 보여 준다.
-            var ok = start3D($("roomView"), rmIdx, { figure: p.image, onTap: openPanel });
+            // 문양 위치는 문제마다 다르게 (번호로 정해서, 같은 문제는 같은 자리)
+            var gdeg = ((idx * 137.5 + rmIdx * 53) % 300) - 150;
+            var ok = start3D($("roomView"), rmIdx, { figure: p.image, glyphDeg: gdeg, onTap: openPanel });
             if (!ok) { $("stage").classList.add("no3d"); $("roomView").classList.add("hidden"); openPanel(); }
             else { $("stage").classList.remove("no3d"); $("roomView").classList.remove("hidden"); }
         }
@@ -772,13 +774,15 @@
                 idx++;
                 meRef.update({ progress: idx });
                 if (window.Rooms3D) { Rooms3D.pause(false); Rooms3D.solve(); }
+                // 좁은 화면에서는 카드를 접어서 도형이 변하는 모습을 보여 준다
+                if (window.innerWidth < 860) setTimeout(function () { $("qpanel").classList.add("hidden"); }, 900);
                 if (j >= 0) {
                     result.textContent = "맞았습니다! 🔑 열쇠 조각 획득: " + key.digits[j];
                     renderKeys($("keybar"), j);
-                    setTimeout(function () { closePanel(true); showScene(j); }, 1800);
+                    setTimeout(function () { closePanel(true); showScene(j); }, 3000);
                 } else {
                     result.textContent = "맞았습니다! 🎉";
-                    setTimeout(showProblem, 1000);
+                    setTimeout(showProblem, 2600);
                 }
             } else {
                 wrong++;
