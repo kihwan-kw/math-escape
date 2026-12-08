@@ -352,6 +352,9 @@
                     <select id="grade">
                         <option value="중1">중학교 1학년</option>
                         <option value="중2">중학교 2학년</option>
+                        <option value="중3">중학교 3학년</option>
+                        <option value="고2">고등학교 2학년</option>
+                        <option value="고3">고등학교 3학년</option>
                     </select>
                 </div>
                 <div><label for="subject">과목</label>
@@ -474,7 +477,15 @@
                 console.error(e);
             });
         }
-        $("grade").addEventListener("change", function () { $("msg").textContent = ""; loadUnits(); });
+        var SUBJ = { "중1": ["수학"], "중2": ["수학", "과학"], "중3": ["수학"], "고2": ["경제수학", "미적분1"], "고3": ["확률과 통계"] };
+        function fillSubjects() {
+            var g = $("grade").value, sel = $("subject"), prev = sel.value;
+            sel.innerHTML = "";
+            (SUBJ[g] || ["수학"]).forEach(function (n) { var o = document.createElement("option"); o.value = n; o.textContent = n; sel.appendChild(o); });
+            if ((SUBJ[g] || []).indexOf(prev) >= 0) sel.value = prev;
+        }
+        fillSubjects();
+        $("grade").addEventListener("change", function () { $("msg").textContent = ""; fillSubjects(); loadUnits(); });
         Escape.list().forEach(function (s) { var o = document.createElement("option"); o.value = s.id; o.textContent = s.emoji + " " + s.name; $("scenario").appendChild(o); });
         function showScDesc() { var l = Escape.list(), id = $("scenario").value, i; for (i = 0; i < l.length; i++) if (l[i].id === id) $("scDesc").innerHTML = "<b>" + l[i].emoji + " " + l[i].name + "</b><br>" + l[i].tagline; }
         $("scenario").addEventListener("change", showScDesc); showScDesc();
