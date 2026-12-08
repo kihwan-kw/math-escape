@@ -297,13 +297,16 @@
         </div>
 
         <div id="storyBox" class="hidden">
-            <h1>🚪 갇혔다!</h1>
-            <div id="storyText"></div>
-            <button id="startBtn" style="margin-top:14px">탐험 시작</button>
+            <div id="introHost"></div>
+        </div>
+
+        <div id="sceneBox" class="hidden">
+            <div id="sceneHost"></div>
         </div>
 
         <div id="gameBox" class="hidden">
-            <div class="hud"><span id="stageTitle"></span><span id="timer">00:00</span></div>
+            <div class="hud"><span id="roomName"></span><span id="timer">00:00</span></div>
+            <div class="hud" style="font-weight:600;color:var(--muted)"><span id="stageTitle"></span></div>
             <div class="keybar" id="keybar" aria-label="열쇠 조각"></div>
             <div class="question" id="question"></div>
             <div id="solid" class="hidden"></div>
@@ -317,7 +320,7 @@
         </div>
 
         <div id="lockBox" class="hidden">
-            <div class="hud"><span>🔒 황금 자물쇠</span><span id="timer2">00:00</span></div>
+            <div class="hud"><span>👑 왕의 문 · 황금 자물쇠</span><span id="timer2">00:00</span></div>
             <div>열쇠 조각을 모두 모았어요! 숫자 4개를 순서대로 눌러 문을 여세요.</div>
             <div class="keybar" id="keybar2" style="margin-top:12px"></div>
             <div class="dial" id="dial"></div>
@@ -343,18 +346,19 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="solid3d.js"></script>
     <script src="escape.js"></script>
+    <script src="intro.js"></script>
     <script src="data.js"></script>
     <script>
         var room = null, meRef = null;
         var problems = [], unitName = "";
         var key = null;
         var idx = 0, started = false, locked = false, finished = false;
-        var wrong = 0, tries = 0, startTime = 0, timerId = null, entered = "";
+        var wrong = 0, tries = 0, startTime = 0, paused = 0, timerId = null, entered = "";
 
         function $(id) { return document.getElementById(id); }
 
         function show(boxId) {
-            ["joinBox", "waitBox", "storyBox", "gameBox", "lockBox", "escBox", "endBox"].forEach(function (id) {
+            ["joinBox", "waitBox", "storyBox", "sceneBox", "gameBox", "lockBox", "escBox", "endBox"].forEach(function (id) {
                 $(id).classList.add("hidden");
             });
             $(boxId).classList.remove("hidden");
@@ -364,7 +368,7 @@
             var m = Math.floor(s / 60), r = s % 60;
             return (m < 10 ? "0" : "") + m + ":" + (r < 10 ? "0" : "") + r;
         }
-        function elapsed() { return Math.floor((Date.now() - startTime) / 1000); }
+        function elapsed() { return Math.floor((Date.now() - startTime - paused) / 1000); }
 
         // ---------- 입장 ----------
         $("joinBtn").addEventListener("click", function () {
@@ -404,27 +408,37 @@
             }
         }
 
-        // ---------- 이야기 ----------
+        // ---------- 시작 애니메이션 ----------
         function showStory() {
-            var box = $("storyText");
-            box.innerHTML = "";
-            Escape.story(unitName).forEach(function (line, i) {
-                var d = document.createElement("div");
-                d.className = "storyline";
-                d.style.animationDelay = (i * 1.1) + "s";
-                d.textContent = line;
-                box.appendChild(d);
-            });
             show("storyBox");
+            Intro.play($("introHost"), Escape.story(unitName), function () {
+                startTime = Date.now();
+                paused = 0;
+                timerId = setInterval(function () {
+                    $("timer").textContent = fmt(elapsed());
+                    $("timer2").textContent = fmt(elapsed());
+                }, 500);
+                showProblem();
+            });
         }
-        $("startBtn").addEventListener("click", function () {
-            startTime = Date.now();
-            timerId = setInterval(function () {
-                $("timer").textContent = fmt(elapsed());
-                $("timer2").textContent = fmt(elapsed());
-            }, 500);
-            showProblem();
-        });
+
+        // ---------- 열쇠 조각을 얻은 뒤: 이야기 + 방 이동 ----------
+        function showScene(j) {
+            var isLast = (j === key.positions.length - 1);
+            var from = Date.now();
+            Solid3D.clear();
+            show("sceneBox");
+            Intro.door($("sceneHost"), {
+                digit: key.digits[j],
+                theme: Escape.rooms[isLast ? 4 : j + 1],
+                roomNo: j + 2,
+                last: isLast,
+                lines: Escape.roomStory(j, key.digits[j], isLast)
+            }, function () {
+                paused += Date.now() - from;   // 이야기 보는 시간은 기록에서 뺀다
+                if (isLast) { showLock(); } else { showProblem(); }
+            });
+        }
 
         // ---------- 열쇠 조각 칸 ----------
         function renderKeys(el, popIndex) {
@@ -444,6 +458,9 @@
             if (idx >= problems.length) { showLock(); return; }
             var p = problems[idx];
             show("gameBox");
+            var got = key.positions.filter(function (q) { return q < idx; }).length;
+            var rm = Escape.rooms[Math.min(got, 3)];
+            $("roomName").textContent = "방 " + (got + 1) + " · " + rm.emoji + " " + rm.name;
             $("stageTitle").textContent = "문제 " + (idx + 1) + " / " + problems.length;
             renderKeys($("keybar"));
             $("question").textContent = p.text;
@@ -490,7 +507,7 @@
                 if (j >= 0) {
                     result.textContent = "맞았습니다! 🔑 열쇠 조각 획득: " + key.digits[j];
                     renderKeys($("keybar"), j);
-                    setTimeout(showProblem, 2200);
+                    setTimeout(function () { showScene(j); }, 1800);
                 } else {
                     result.textContent = "맞았습니다! 🎉";
                     setTimeout(showProblem, 1000);
