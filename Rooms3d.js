@@ -1,4 +1,4 @@
-/* Rooms3d.js v4 (2026-12-08) 전체화면 방 + 도형 중심 효과 */
+/* Rooms3d.js v5 (2026-12-08) 클리어 숫자 공개 */
 /* rooms3d.js — 수학 방탈출: 벽의 문양을 만지면 문제가 열리는 3D 방 5개
    사용법
      Rooms3D.mount(상자요소)                 처음 한 번(또는 상자를 바꿀 때) 호출
@@ -302,7 +302,16 @@ window.Rooms3D = (function () {
     }
 
     /* ---------- 정답 효과: 도형의 면이 하나씩 금빛으로 ---------- */
-    function startFx() {
+    function digitTex(ch) {
+        var c = document.createElement('canvas'); c.width = c.height = 256; var x = c.getContext('2d');
+        var g = x.createRadialGradient(128, 128, 10, 128, 128, 126); g.addColorStop(0, 'rgba(255,235,150,.9)'); g.addColorStop(.55, 'rgba(255,190,60,.28)'); g.addColorStop(1, 'rgba(255,170,40,0)');
+        x.fillStyle = g; x.fillRect(0, 0, 256, 256);
+        x.font = "900 168px 'Noto Serif KR',serif"; x.textAlign = 'center'; x.textBaseline = 'middle';
+        x.shadowColor = '#ffb300'; x.shadowBlur = 30; x.fillStyle = '#fff7d6'; x.fillText(ch, 128, 140);
+        x.shadowBlur = 0; x.lineWidth = 5; x.strokeStyle = '#a8661a'; x.strokeText(ch, 128, 140);
+        return new THREE.CanvasTexture(c);
+    }
+    function startFx(digit) {
         var ped = cur.ped; if (!ped) return;
         var faces = ped.spin.children.filter(function (o) { return o.isMesh });
         var n = 70, pos = new Float32Array(n * 3), vel = [], i;
@@ -319,8 +328,13 @@ window.Rooms3D = (function () {
         core.scale.setScalar(.01); ped.spin.add(core);
         var corona = new THREE.Mesh(new THREE.SphereGeometry(.7, 24, 18), new THREE.MeshBasicMaterial({ color: 0xffc21a, transparent: true, opacity: .35, blending: THREE.AdditiveBlending, depthWrite: false }));
         corona.scale.setScalar(.01); ped.spin.add(corona);
+        var dsp = null;
+        if (digit != null && digit !== '') {
+            dsp = new THREE.Sprite(new THREE.SpriteMaterial({ map: digitTex(String(digit)), transparent: true, depthTest: false, depthWrite: false, opacity: 0 }));
+            dsp.renderOrder = 10; dsp.scale.setScalar(.01); ped.spin.add(dsp);
+        }
         focusing = true; touched = true;
-        fx = { t: 0, ped: ped, faces: faces, pts: pts, vel: vel, shock: shock, core: core, corona: corona };
+        fx = { t: 0, dsp: dsp, ped: ped, faces: faces, pts: pts, vel: vel, shock: shock, core: core, corona: corona };
     }
     function stepFx(dt) {
         if (!fx) return; fx.t += dt; var t = fx.t, ped = fx.ped;
@@ -332,7 +346,8 @@ window.Rooms3D = (function () {
         });
         var cp = Math.min(1, Math.max(0, (t - .35) / .9)), ease = 1 - Math.pow(1 - cp, 3);
         fx.core.scale.setScalar(ease * (1.15 + .12 * Math.sin(t * 9))); fx.corona.scale.setScalar(ease * (1.0 + .18 * Math.sin(t * 6 + 1)));
-        fx.core.material.opacity = .95; fx.corona.material.opacity = .3 + .2 * Math.sin(t * 6);
+        if (fx.dsp) { var dp = Math.min(1, Math.max(0, (t - .9) / .8)), de = 1 - Math.pow(1 - dp, 3); fx.dsp.scale.setScalar(de * (2.9 + .18 * Math.sin(t * 5))); fx.dsp.material.opacity = de; fx.core.material.opacity = .95 * (1 - .6 * de) } else fx.core.material.opacity = .95;
+        fx.corona.material.opacity = .3 + .2 * Math.sin(t * 6);
         ped.spin.rotation.y += dt * (t < 1.8 ? 5 : 0);
         ped.spin.scale.setScalar(.7 * (1 + .28 * Math.sin(Math.min(t, 1) * Math.PI)));
         ped.ring.material.color.setHex(0xffe27a); ped.ring.scale.setScalar(1 + .25 * Math.sin(Math.min(t, 1) * Math.PI));
@@ -418,7 +433,7 @@ window.Rooms3D = (function () {
     return {
         ok: true, mount: mount, enter: enter,
         panelOpen: function (b) { panel = !!b; if (!b) focusing = false; updateChip(true) },
-        solve: function () { if (target) { target.solved = true; target.panel.material.color.setHex(0x8dffb0) } if (cur && cur.ped && !fx) startFx(); updateChip(true) },
+        solve: function (digit) { if (target) { target.solved = true; target.panel.material.color.setHex(0x8dffb0) } if (cur && cur.ped && !fx) startFx(digit); updateChip(true) },
         openDoor: function () { if (cur && cur.openDoor) cur.openDoor() },
         pause: function (b) { paused = !!b }
     };

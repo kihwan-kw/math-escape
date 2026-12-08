@@ -463,6 +463,45 @@
             display: none !important;
         }
 
+        .tiles {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            margin: 12px 0 4px;
+        }
+
+        .tile {
+            width: 84px;
+            padding: 8px 4px 6px;
+            border-radius: 14px;
+            border: 2px solid var(--gold);
+            background: linear-gradient(#fff3c9, #f0cf72);
+            color: var(--ink);
+            font-weight: 800;
+            box-shadow: 0 3px 0 #b8861b;
+            text-align: center;
+            line-height: 1.1;
+        }
+
+        .tile small {
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            color: #6b4a1f;
+            margin-bottom: 2px;
+        }
+
+        .tile b {
+            display: block;
+            font-size: 30px;
+        }
+
+        .tile:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #b8861b;
+        }
+
         .card.wide {
             max-width: 1180px;
         }
@@ -568,8 +607,8 @@
             <div class="lockwrap">
                 <div class="roomview short" id="lockView"></div>
                 <div class="lockside">
-                    <div>열쇠 조각을 모두 모았어요! 숫자 4개를 순서대로 눌러 문을 여세요.</div>
-                    <div class="keybar" id="keybar2" style="margin-top:12px"></div>
+                    <div>열쇠 조각을 모두 모았어요! 각 방에서 얻은 숫자 조각으로 <b>네 자리 비밀번호</b>를 직접 만들어 보세요. 방을 지나온 순서가 힌트예요.</div>
+                    <div class="tiles" id="tiles"></div>
                     <div class="dial" id="dial"></div>
                     <div class="pad" id="pad"></div>
                     <div id="lockMsg"></div>
@@ -821,10 +860,10 @@
                 }
                 setTimeout(function () {
                     flyOutPanel(function () {
-                        if (window.Rooms3D) { Rooms3D.panelOpen(false); Rooms3D.solve(); }
+                        if (window.Rooms3D) { Rooms3D.panelOpen(false); Rooms3D.solve(j >= 0 ? key.digits[j] : null); }
                         setTimeout(function () {
                             if (j >= 0) { closePanel(true); showScene(j); } else { showProblem(); }
-                        }, 3000);
+                        }, j >= 0 ? 4800 : 3000);
                     });
                 }, 700);
             } else {
@@ -882,7 +921,7 @@
             }
             tries++;
             if (entered === key.code) { escape(); return; }
-            msg.textContent = "철컥! 번호가 맞지 않아요. 열쇠 조각의 순서를 확인해 보세요.";
+            msg.textContent = "철컥! 번호가 맞지 않아요. 방을 지나온 순서를 떠올려 보세요.";
             msg.style.color = "#a8321f";
             var d = $("dial");
             d.classList.remove("shake"); void d.offsetWidth; d.classList.add("shake");
@@ -890,12 +929,38 @@
             renderDial();
         }
 
+        // 숫자 조각을 섞어서 보여 준다 (누르면 비밀번호 칸에 들어감)
+        var tileOrder = null;
+        function renderTiles() {
+            var el = $("tiles");
+            el.innerHTML = "";
+            if (!tileOrder || tileOrder.length !== key.digits.length) {
+                tileOrder = key.digits.map(function (d, j) { return j; });
+                for (var i = tileOrder.length - 1; i > 0; i--) {
+                    var k = Math.floor(Math.random() * (i + 1)), tmp = tileOrder[i]; tileOrder[i] = tileOrder[k]; tileOrder[k] = tmp;
+                }
+                // 우연히 정답 순서 그대로면 한 번 더 섞는다
+                if (tileOrder.every(function (v, i) { return v === i; }) && tileOrder.length > 1) { tileOrder.push(tileOrder.shift()); }
+            }
+            tileOrder.forEach(function (j) {
+                var b = document.createElement("button");
+                b.type = "button";
+                b.className = "tile";
+                var rm = Escape.rooms[j] || { emoji: "🔑", name: "" };
+                b.innerHTML = "<small></small><b></b>";
+                b.querySelector("small").textContent = rm.emoji + " 방 " + (j + 1);
+                b.querySelector("b").textContent = key.digits[j];
+                b.addEventListener("click", function () { press(key.digits[j]); });
+                el.appendChild(b);
+            });
+        }
+
         function showLock() {
             closePanel(true);
             entered = "";
             show("lockBox");
             start3D($("lockView"), 4, { noTarget: true });
-            renderKeys($("keybar2"));
+            renderTiles();
             buildPad();
             renderDial();
             $("lockMsg").textContent = "";
