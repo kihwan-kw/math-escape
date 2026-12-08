@@ -28,3 +28,27 @@ function makeRoomCode() {
 function roomRef(code) {
     return db.ref("rooms/" + code);
 }
+// ===== 정답 확인 =====
+function normalizeAnswer(s) {
+    return String(s).replace(/\s+/g, "").replace(/[−–—]/g, "-").replace(/^\+/, "");
+}
+
+function toNumber(s) {
+    var m = s.match(/^(-?\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)$/);   // 분수 (예: -1/2)
+    if (m) return parseFloat(m[1]) / parseFloat(m[2]);
+    if (/^-?\d+(?:\.\d+)?$/.test(s)) return parseFloat(s);      // 정수, 소수
+    return null;
+}
+
+// input: 학생이 쓴 답, answerCell: 시트의 정답 칸(여러 개면 | 로 구분)
+function isCorrect(input, answerCell) {
+    var a = normalizeAnswer(input);
+    var list = String(answerCell).split("|");
+    for (var i = 0; i < list.length; i++) {
+        var b = normalizeAnswer(list[i]);
+        if (a === b) return true;
+        var na = toNumber(a), nb = toNumber(b);
+        if (na !== null && nb !== null && Math.abs(na - nb) < 1e-9) return true;
+    }
+    return false;
+}

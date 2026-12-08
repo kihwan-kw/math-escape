@@ -163,7 +163,7 @@
         function check() {
             var input = document.getElementById("answer").value.trim();
             var result = document.getElementById("result");
-            if (input === problems[idx].answer) {
+            if (isCorrect(input, problems[idx].answer)) {
                 result.textContent = "맞았습니다! 🎉";
                 result.style.color = "#34d399";
                 idx++;
