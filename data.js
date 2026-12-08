@@ -12,7 +12,7 @@ firebase.initializeApp(firebaseConfig);
 var db = firebase.database();
 
 // ===== 문제 가져오기 (구글 시트 → GAS) =====
-var GAS_URL = "여기에_/exec로_끝나는_주소_붙여넣기";
+var GAS_URL = "https://script.google.com/macros/s/AKfycbytmwfHIrS3yjrtisnmRRaL3LQz7McQO7G90-9stNsLPHYBXYnKT3IYCY9I0c2jSU0u/exec";
 
 function getProblems(grade, subject) {
     var url = GAS_URL + "?grade=" + encodeURIComponent(grade) +
