@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>접속자 목록</title>
+    <style>
+        body {
+            font-family: "맑은 고딕", sans-serif;
+            background: #1f2937;
+            color: #f9fafb;
+            display: flex;
+            justify-content: center;
+            padding: 40px 16px;
+        }
+
+        .card {
+            background: #374151;
+            border-radius: 12px;
+            padding: 28px;
+            width: 100%;
+            max-width: 480px;
+        }
+
+        input {
+            font-size: 20px;
+            padding: 10px;
+            width: 100%;
+            box-sizing: border-box;
+            border-radius: 8px;
+            border: none;
+        }
+
+        button {
+            font-size: 18px;
+            padding: 10px 20px;
+            margin-top: 12px;
+            border: none;
+            border-radius: 8px;
+            background: #f59e0b;
+            cursor: pointer;
+        }
+
+        li {
+            font-size: 20px;
+            margin: 6px 0;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="card">
+        <h1>접속자 목록</h1>
+        <div id="join">
+            <input type="text" id="name" placeholder="이름을 입력하세요">
+            <button id="joinBtn">입장</button>
+        </div>
+        <h2>지금 접속 중: <span id="count">0</span>명</h2>
+        <ul id="list"></ul>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+    <script>
+        var firebaseConfig = {
+            apiKey: "AIzaSyAXuKcs1UjpWOncA5YMLmX7SnQ9ARVNAy8",
+            authDomain: "math-escape-a01e1.firebaseapp.com",
+            databaseURL: "https://math-escape-a01e1-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "math-escape-a01e1",
+            storageBucket: "math-escape-a01e1.firebasestorage.app",
+            messagingSenderId: "1077513344906",
+            appId: "1:1077513344906:web:89b89de885e96404f11a73"
+        };
+        firebase.initializeApp(firebaseConfig);
+        var db = firebase.database();
+        var playersRef = db.ref("lobby/players");
+
+        // 접속자 목록이 바뀔 때마다 화면을 다시 그림
+        playersRef.on("value", function (snapshot) {
+            var list = document.getElementById("list");
+            list.innerHTML = "";
+            var count = 0;
+            snapshot.forEach(function (child) {
+                var li = document.createElement("li");
+                li.textContent = child.val().name;
+                list.appendChild(li);
+                count++;
+            });
+            document.getElementById("count").textContent = count;
+        });
+
+        // 입장 버튼
+        document.getElementById("joinBtn").addEventListener("click", function () {
+            var name = document.getElementById("name").value.trim();
+            if (!name) return;
+            var me = playersRef.push();
+            me.set({ name: name });
+            me.onDisconnect().remove();   // 창을 닫으면 목록에서 자동으로 사라짐
+            document.getElementById("join").style.display = "none";
+        });
+    </script>
+</body>
+
+</html>
