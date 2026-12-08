@@ -267,7 +267,7 @@ window.Rooms3D = (function () {
 
     /* ---------- 캐릭터(아바타) ---------- */
     var av = null, joy = { x: 0, y: 0 }, keys = {}, camTh = 0, camP = .25, orc = null, clue = null, stage = 'clue', cine = null, near = false, hintOver = '', hintT = 0, joyEl = null, avOn = false, avSpd = 0;
-    var busy = null, runOn = false, vy = 0, jy = 0, camDir = 0, toastEl = null, toastT = 0, btnAct = null, btnRun = null, palEl = null, meSay = null, meSayT = 0, danceT = 0, remotes = {}, stT = 0, lastSent = '', orcRise = -1, burst = null;
+    var plats = [], star = null, gnd = 0, busy = null, runOn = false, vy = 0, jy = 0, camDir = 0, toastEl = null, toastT = 0, btnAct = null, btnRun = null, palEl = null, meSay = null, meSayT = 0, danceT = 0, remotes = {}, stT = 0, lastSent = '', orcRise = -1, burst = null;
     var AVCOL = [0x2b6fd6, 0xd6452b, 0x2ba85a, 0x8a4ad6, 0xd6a82b, 0x2bb5c9, 0xd62b8a, 0x6a7a2b];
     function colOf(id) { var h = 0, i; id = String(id || ''); for (i = 0; i < id.length; i++)h = (h * 31 + id.charCodeAt(i)) >>> 0; return AVCOL[h % AVCOL.length] }
     function textSprite(txt, fg, bg, fs) {
@@ -324,7 +324,7 @@ window.Rooms3D = (function () {
         var r = remotes[id];
         if (!d) { if (r) { cur.group.remove(r.obj); delete remotes[id] } return }
         if (!r) { var o = makeAvatar(colOf(id), d.n || '친구'); o.position.set(d.x || 0, 0, d.z || 0); o.rotation.y = d.ry || 0; cur.group.add(o); r = { obj: o, tx: d.x || 0, tz: d.z || 0, try_: d.ry || 0, sayT: 0, pt: 0, px: d.x || 0, pz: d.z || 0 }; remotes[id] = r }
-        r.tx = d.x || 0; r.tz = d.z || 0; r.try_ = d.ry || 0; r.run = !!d.run; r.jmp = d.j || 0;
+        r.tx = d.x || 0; r.tz = d.z || 0; r.try_ = d.ry || 0; r.run = !!d.run; r.jmp = d.j || 0; r.y = d.y || 0;
         if (d.sayT && d.sayT !== r.sayT) { r.sayT = d.sayT; if (d.say) { var sv = String(d.say); if (sv === '💃') { r.obj.userData.dance = 3 } if (sv === '👋') { r.obj.userData.wave = 2.2 } say(r.obj, sv, 3.4) } }
     }
     function stepRemotes(t, dt) {
@@ -333,7 +333,7 @@ window.Rooms3D = (function () {
             var ox = o.position.x, oz = o.position.z; o.position.x += (r.tx - ox) * k; o.position.z += (r.tz - oz) * k;
             var sp = Math.min(1, Math.hypot(r.tx - o.position.x, r.tz - o.position.z) * 3);
             if (!(o.userData.dance > 0)) o.rotation.y += wrap(r.try_ - o.rotation.y) * Math.min(1, dt * 10);
-            o.position.y = r.jmp ? .5 : 0; animAvatar(o, t + id.length, dt, sp, r.run, r.jmp);
+            o.position.y = r.y ? r.y : (r.jmp ? .5 : 0); animAvatar(o, t + id.length, dt, sp, r.run, r.jmp);
         }
     }
 
@@ -413,6 +413,34 @@ window.Rooms3D = (function () {
     function toast(txt, sec) {
         if (!toastEl) return; toastEl.textContent = txt; toastEl.style.opacity = '1'; toastEl.style.transform = 'translateX(-50%) translateY(0)'; toastT = performance.now() + (sec || 5) * 1000;
     }
+    /* ---------- 점프 코스: 발판을 타고 올라가 꼭대기 별(⭐)을 잡으면 문제가 나타난다 ---------- */
+    function buildCourse(sg, col) {
+        plats = []; star = null;
+        var tops = [.5, 1.1, 1.7], angs = [108, 130, 152], i;
+        var grp = new THREE.Group();
+        tops.forEach(function (tp, k) {
+            var a = sg * angs[k] * Math.PI / 180, x = 5.4 * Math.sin(a), z = -5.4 * Math.cos(a);
+            var st = new THREE.Mesh(new THREE.CylinderGeometry(.8, .88, tp, 24), mat(0x8a7350, { roughness: .85 })); st.position.set(x, tp / 2, z); grp.add(st);
+            var top = new THREE.Mesh(new THREE.CylinderGeometry(.74, .74, .05, 24), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: .55, roughness: .4 })); top.position.set(x, tp + .02, z); grp.add(top);
+            var rg = new THREE.Mesh(new THREE.TorusGeometry(.8, .035, 8, 32), new THREE.MeshBasicMaterial({ color: col })); rg.rotation.x = Math.PI / 2; rg.position.set(x, tp + .04, z); grp.add(rg);
+            plats.push({ x: x, z: z, r: .8, top: tp });
+        });
+        var L = plats[2], sm = new THREE.Group(), shape = new THREE.Shape(), n = 5, j;
+        for (j = 0; j < n * 2; j++) { var rr = j % 2 ? .17 : .4, an = Math.PI / 2 + j * Math.PI / n; if (j) shape.lineTo(rr * Math.cos(an), rr * Math.sin(an)); else shape.moveTo(rr * Math.cos(an), rr * Math.sin(an)) }
+        shape.closePath();
+        var sg2 = new THREE.ExtrudeGeometry(shape, { depth: .12, bevelEnabled: false }); sg2.translate(0, 0, -.06);
+        var sm1 = new THREE.Mesh(sg2, new THREE.MeshStandardMaterial({ color: 0xffd23a, emissive: 0xffb400, emissiveIntensity: .9, roughness: .3, metalness: .5 })); sm.add(sm1);
+        var hl = new THREE.Mesh(new THREE.SphereGeometry(.62, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: .22, blending: THREE.AdditiveBlending, depthWrite: false })); sm.add(hl);
+        var bm = beam(0xffe27a); bm.scale.set(.5, .6, .5); bm.position.y = -.2; sm.add(bm);
+        sm.position.set(L.x, L.top + 1.15, L.z); grp.add(sm);
+        star = { obj: sm, x: L.x, z: L.z, y: L.top + 1.15, top: L.top, t: 0, done: false, spin: sm1 };
+        cur.group.add(grp); star.grp = grp;
+    }
+    function collectStar() {
+        if (!star || star.done || stage !== 'clue') return;
+        star.done = true; toast('⭐ 점프 성공! 높은 곳에 숨은 별을 잡았어요!', 3);
+        clue.done = true; busy = null; finishClue(); updateChip(true);
+    }
     function addTarget(R) {
         var deg = (typeof opts.glyphDeg === 'number') ? opts.glyphDeg : R.gdeg;
         var idx = Math.min(curIdx, 3);
@@ -421,10 +449,11 @@ window.Rooms3D = (function () {
         var cdeg = deg + ((deg > 0) ? -125 : 125); if (cdeg > 180) cdeg -= 360; if (cdeg < -180) cdeg += 360;
         clue = buildClue(idx); place(clue.group, cdeg, 5.9, 0); cur.group.add(clue.group);
         clue.pos = new THREE.Vector3(); clue.group.getWorldPosition(clue.pos);
+        buildCourse(deg > 0 ? 1 : -1, clue.col);
         stage = 'clue'; orcRise = -1; burst = null;
         target = { deg: deg * Math.PI / 180, solved: false, objs: [orc.hit] };
         av = makeAvatar(colOf(opts.me && opts.me.id) || 0x2b6fd6, null); av.position.set(0, 0, 5.6); av.rotation.y = Math.PI; cur.group.add(av);
-        camTh = 0; camP = .28; avOn = true; near = false; cine = null; busy = null; vy = 0; jy = 0; remotes = {};
+        camTh = 0; camP = .28; avOn = true; near = false; cine = null; busy = null; vy = 0; jy = 0; gnd = 0; remotes = {};
         camera.position.set(0, 2.6, 5.6 + 4.4);
         toast(opts.again ? STORY.again[idx] : STORY.enter[idx], opts.again ? 3.5 : 7);
     }
@@ -443,7 +472,7 @@ window.Rooms3D = (function () {
         else if (stage === 'oracle') openQ();
     }
     function finishClue() {
-        stage = 'oracle'; clue.done = true; orc.group.visible = true; orcRise = 0;
+        stage = 'oracle'; clue.done = true; orc.group.visible = true; orcRise = 0; if (star) { star.done = true; star.obj.visible = false }
         toast(STORY.found[Math.min(curIdx, 3)], 6);
         var n = 60, pos = new Float32Array(n * 3), vel = [], i; for (i = 0; i < n; i++) { pos[i * 3] = orc.pos.x; pos[i * 3 + 1] = .3; pos[i * 3 + 2] = orc.pos.z; var a = Math.random() * 6.28, sp = 1 + Math.random() * 2.5; vel.push(Math.cos(a) * sp, 2 + Math.random() * 3, Math.sin(a) * sp) }
         var geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -467,6 +496,7 @@ window.Rooms3D = (function () {
         else if (hintOver && performance.now() - hintT < 2200) txt = hintOver;
         else if (near) txt = stage === 'clue' ? '👉 오른쪽 아래 버튼을 눌러 보세요' : '👉 오른쪽 아래 버튼으로 문제 열기';
         else if (performance.now() - roomT0 < 5000) txt = '🚶 조이스틱으로 걸어 다니며 단서를 찾아보세요';
+        else if (stage === 'clue' && star && !star.done && Math.floor(performance.now() / 5000) % 3 === 1) txt = '⭐ 높은 곳에도 단서가! 점프 버튼으로 올라가 보세요';
         else {
             var T = curT(), s = Math.sin(camTh), c = Math.cos(camTh), vx = T.pos.x - av.position.x, vz = T.pos.z - av.position.z;
             var cr = -s * vz - (-c) * vx, dt = -s * vx + (-c) * vz, L = Math.hypot(vx, vz) || 1;
@@ -501,7 +531,7 @@ window.Rooms3D = (function () {
         btnAct = mkBtn('✋', 'right:26px;bottom:26px;width:92px;height:92px;border-radius:50%;font-size:30px;transition:width .15s');
         holdBtn(btnAct, function () { doAction() }); ui.appendChild(btnAct);
         var bj = mkBtn('⤒\n점프', 'right:30px;bottom:140px;width:72px;height:72px;border-radius:50%;font-size:15px;white-space:pre');
-        holdBtn(bj, function () { if (avOn && !panel && !cine && !busy && jy <= 0.001) { vy = 6.2 } }); ui.appendChild(bj);
+        holdBtn(bj, function () { if (avOn && !panel && !cine && !busy && jy <= gnd + 0.001) { vy = 6.2 } }); ui.appendChild(bj);
         btnRun = mkBtn('🏃\n달리기', 'right:118px;bottom:136px;width:72px;height:72px;border-radius:50%;font-size:14px;white-space:pre');
         holdBtn(btnRun, function () { runOn = !runOn; btnRun.style.background = runOn ? 'linear-gradient(#ffe27a,#e0a92a)' : 'rgba(255,236,170,.35)' }); ui.appendChild(btnRun);
         /* 시점 돌리기(캐릭터는 그대로) */
@@ -527,7 +557,7 @@ window.Rooms3D = (function () {
     }
     window.addEventListener('keydown', function (e) {
         if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return; var k = e.key.toLowerCase(); keys[k] = true; if (avOn && /^arrow/.test(k)) e.preventDefault();
-        if (avOn && (k === ' ' || k === 'e' || k === 'enter')) { e.preventDefault(); if (k === ' ') { if (!panel && !cine && !busy && jy <= .001) vy = 6.2 } else doAction() }
+        if (avOn && (k === ' ' || k === 'e' || k === 'enter')) { e.preventDefault(); if (k === ' ') { if (!panel && !cine && !busy && jy <= gnd + .001) vy = 6.2 } else doAction() }
         if (avOn && k === 'shift') runOn = true
     });
     window.addEventListener('keyup', function (e) { var k = e.key.toLowerCase(); keys[k] = false; if (k === 'shift' && avOn) runOn = false });
@@ -548,14 +578,24 @@ window.Rooms3D = (function () {
             avSpd = Math.min(1, avSpd + dt * 6);
             if (my > .5 && Math.abs(mx) < .35) camTh += wrap(av.rotation.y + Math.PI - camTh) * Math.min(1, dt * 1.8);   // 앞으로 걸으면 시선이 캐릭터 뒤로 따라옴
         } else avSpd = Math.max(0, avSpd - dt * 8);
-        if (vy !== 0 || jy > 0) { vy -= 15 * dt; jy += vy * dt; if (jy <= 0) { jy = 0; vy = 0 } }
+        /* 발판: 위에서는 설 수 있고, 옆에서는 막힌다 */
+        var g0 = 0, pi;
+        for (pi = 0; pi < plats.length; pi++) {
+            var P = plats[pi], pdx = p.x - P.x, pdz = p.z - P.z, pdd = Math.hypot(pdx, pdz);
+            if (pdd < P.r + .25) { if (jy >= P.top - .3) g0 = Math.max(g0, P.top); else if (pdd > 0) { var pk = (P.r + .25) / pdd; p.x = P.x + pdx * pk; p.z = P.z + pdz * pk } }
+        }
+        gnd = g0;
+        if (vy !== 0 || jy > gnd + .001) { vy -= 15 * dt; jy += vy * dt; if (jy <= gnd) { jy = gnd; vy = 0 } }
+        if (jy < gnd) jy = gnd;
+        if (star && !star.done && stage === 'clue' && !busy) { var sdx = p.x - star.x, sdz = p.z - star.z; if (Math.hypot(sdx, sdz) < .95 && jy >= star.top + .3) collectStar() }
         var rr = Math.hypot(p.x, p.z); if (rr > 7.7) { p.x *= 7.7 / rr; p.z *= 7.7 / rr }
-        var px = p.x, pz = p.z + 3.4, pd = Math.hypot(px, pz); if (pd < 1.35 && pd > 0 && jy < .5) { p.x = px / pd * 1.35; p.z = pz / pd * 1.35 - 3.4 }
+        var px = p.x, pz = p.z + 3.4, pd = Math.hypot(px, pz); if (pd < 1.35 && pd > 0 && jy < .5 && gnd === 0) { p.x = px / pd * 1.35; p.z = pz / pd * 1.35 - 3.4 }
         [clue, orc].forEach(function (T, q) { if (!T || (q === 1 && stage === 'clue')) return; var ox = p.x - T.pos.x, oz = p.z - T.pos.z, od = Math.hypot(ox, oz), rad = q ? .95 : .7; if (od < rad && od > 0 && jy < .4) { p.x = T.pos.x + ox / od * rad; p.z = T.pos.z + oz / od * rad } });
-        if (!busy) animAvatar(av, t, dt, avSpd, runOn && avSpd > .2, jy > .02); else { if (u.bubble) animAvatar(av, t, dt, 0, false, false) }
+        if (!busy) animAvatar(av, t, dt, avSpd, runOn && avSpd > .2, jy > gnd + .02); else { if (u.bubble) animAvatar(av, t, dt, 0, false, false) }
         if (!busy && av.rotation.x) av.rotation.x = 0;
-        av.position.y = jy + (jy > 0 ? 0 : Math.abs(Math.sin(t * (runOn ? 15 : 10))) * .05 * avSpd);
-        u.shadow.scale.setScalar(Math.max(.5, 1 - jy * .5));
+        av.position.y = jy + (jy > gnd + .001 ? 0 : Math.abs(Math.sin(t * (runOn ? 15 : 10))) * .05 * avSpd);
+        u.shadow.scale.setScalar(Math.max(.5, 1 - (jy - gnd) * .5));
+        if (star && !star.done) { star.t += dt; star.spin.rotation.y = star.t * 2.2; star.obj.position.y = star.y + Math.sin(star.t * 2.6) * .1 }
         var T = curT(), d = Math.hypot(p.x - T.pos.x, p.z - T.pos.z), nn = d < 2.5 && !target.solved && !busy;
         if (nn !== near) { near = nn; updateChip(true) }
         var pu = .5 + .5 * Math.sin(t * 3);
@@ -572,7 +612,7 @@ window.Rooms3D = (function () {
         stepRemotes(t, dt);
         if (toastEl && toastT && performance.now() > toastT) { toastEl.style.opacity = '0'; toastT = 0 }
         // 내 상태 보내기(1초에 약 4번, 바뀔 때만)
-        stT += dt; if (stT > .25 && opts.onState) { stT = 0; var st = { x: Math.round(p.x * 100) / 100, z: Math.round(p.z * 100) / 100, ry: Math.round(av.rotation.y * 100) / 100, run: runOn && avSpd > .2 ? 1 : 0, j: jy > .02 ? 1 : 0, say: meSay || '', sayT: meSayT || 0 }, js = JSON.stringify(st); if (js !== lastSent) { lastSent = js; opts.onState(st) } }
+        stT += dt; if (stT > .25 && opts.onState) { stT = 0; var st = { x: Math.round(p.x * 100) / 100, z: Math.round(p.z * 100) / 100, ry: Math.round(av.rotation.y * 100) / 100, run: runOn && avSpd > .2 ? 1 : 0, j: jy > gnd + .02 ? 1 : 0, y: Math.round(jy * 100) / 100, say: meSay || '', sayT: meSayT || 0 }, js = JSON.stringify(st); if (js !== lastSent) { lastSent = js; opts.onState(st) } }
         // 카메라(3인칭: 캐릭터 뒤)
         var hgt = 1.3 + camP * 3.6, dist = 4.4;
         var tx = p.x + Math.sin(camTh) * dist, tz = p.z + Math.cos(camTh) * dist, tr = Math.hypot(tx, tz); if (tr > 8.5) { tx *= 8.5 / tr; tz *= 8.5 / tr }
@@ -581,8 +621,8 @@ window.Rooms3D = (function () {
             camera.position.x += ((cine.x) - camera.position.x) * Math.min(1, dt * 3); camera.position.y += ((cine.y) - camera.position.y) * Math.min(1, dt * 3); camera.position.z += ((cine.z) - camera.position.z) * Math.min(1, dt * 3);
             camera.lookAt(0, 1.9, -3.4);
         } else {
-            var kk = Math.min(1, dt * 6); camera.position.x += (tx - camera.position.x) * kk; camera.position.y += (hgt + .6 + jy * .4 - camera.position.y) * kk; camera.position.z += (tz - camera.position.z) * kk;
-            camera.lookAt(p.x, 1.25, p.z);
+            var kk = Math.min(1, dt * 6); camera.position.x += (tx - camera.position.x) * kk; camera.position.y += (hgt + .6 + jy * .8 - camera.position.y) * kk; camera.position.z += (tz - camera.position.z) * kk;
+            camera.lookAt(p.x, 1.25 + jy * .7, p.z);
         }
     }
 
@@ -662,7 +702,7 @@ window.Rooms3D = (function () {
         [].slice.call(scene.children).forEach(function (c) { if (c.isLight) scene.remove(c) });
         scene.add(new THREE.AmbientLight(R.amb, .55));
         lastPed = null; fx = null; cur = R.build(); cur.ped = lastPed; scene.add(cur.group);
-        avOn = false; av = null; orc = null; clue = null; cine = null; near = false; busy = null; remotes = {}; meSay = null; meSayT = 0; lastSent = ''; stage = 'clue';
+        avOn = false; av = null; orc = null; clue = null; plats = []; star = null; gnd = 0; cine = null; near = false; busy = null; remotes = {}; meSay = null; meSayT = 0; lastSent = ''; stage = 'clue';
         if (!opts.noTarget) addTarget(R);
         if (joyEl) joyEl.style.display = (avOn ? 'block' : 'none'); if (palEl) palEl.style.display = 'none';
         roomT0 = performance.now(); focusing = false; chipTxt = '';
@@ -729,6 +769,9 @@ window.Rooms3D = (function () {
         openDoor: function () { if (cur && cur.openDoor) cur.openDoor() },
         pause: function (b) { paused = !!b },
         setRemote: setRemote,
+        __tp: function (x, z) { if (av) { av.position.set(x, 0, z) } },
+        __st: function () { return { x: av.position.x, y: jy, gnd: gnd, stage: stage, star: !!star && star.done } },
+        __jump: function () { vy = 6.2 },
         __goto: function (w) { var T = w === 'oracle' ? orc : clue; if (!av || !T) return; var d = Math.hypot(T.pos.x, T.pos.z); av.position.set(T.pos.x * (1 - 1.6 / d), 0, T.pos.z * (1 - 1.6 / d)) },
         __nearOracle: function () { if (av && orc) { var d = Math.hypot(orc.pos.x, orc.pos.z); av.position.set(orc.pos.x * (1 - 1.6 / d), 0, orc.pos.z * (1 - 1.6 / d)) } }
     };
