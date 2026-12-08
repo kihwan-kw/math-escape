@@ -330,6 +330,7 @@ window.Rooms3D = (function () {
     function mount(host) {
         if (!renderer) {
             renderer = new THREE.WebGLRenderer({ antialias: true });
+            if (!renderer.getContext()) throw new Error('WebGL을 쓸 수 없어요');
             renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
             renderer.domElement.style.cssText = 'display:block;width:100%;height:100%';
         }

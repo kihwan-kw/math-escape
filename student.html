@@ -309,6 +309,28 @@
             }
         }
 
+        .stage {
+            position: relative;
+        }
+
+        #qempty {
+            display: none;
+            padding: 30px 10px;
+            text-align: center;
+            color: var(--muted);
+            font-weight: 700;
+            line-height: 1.8;
+        }
+
+        #r3err {
+            margin-top: 8px;
+            padding: 10px 12px;
+            border-radius: 10px;
+            background: #f6d9cf;
+            color: #a8321f;
+            font-size: 15px;
+        }
+
         .qpanel {
             position: absolute;
             left: 0;
@@ -356,6 +378,105 @@
             gap: 6px;
         }
 
+        /* 태블릿 가로 화면: 왼쪽 큰 3D 방 + 오른쪽 문제 칸 */
+        .stage.no3d {
+            display: block !important;
+        }
+
+        .stage.no3d .qpanel {
+            position: static !important;
+            display: block !important;
+            max-height: none !important;
+        }
+
+        .stage.no3d #qempty {
+            display: none !important;
+        }
+
+        .stage.no3d #qbody {
+            display: block !important;
+        }
+
+        .stage.no3d .qx {
+            display: none !important;
+        }
+
+        .card.wide {
+            max-width: 1180px;
+        }
+
+        @media (min-width: 860px) {
+            body {
+                padding: 14px 18px;
+            }
+
+            .card.wide {
+                padding: 16px 20px;
+            }
+
+            .stage {
+                display: grid;
+                grid-template-columns: 1fr 400px;
+                gap: 14px;
+                align-items: stretch;
+            }
+
+            .roomview {
+                height: clamp(380px, calc(100vh - 230px), 700px);
+            }
+
+            .qpanel,
+            .qpanel.hidden {
+                display: block !important;
+                position: static;
+                max-height: clamp(380px, calc(100vh - 230px), 700px);
+                border: 2px solid var(--line);
+                border-radius: 14px;
+                padding: 14px 16px;
+            }
+
+            .qpanel.hidden #qbody {
+                display: none;
+            }
+
+            .qpanel.hidden #qempty {
+                display: block;
+            }
+
+            .qpanel .qx {
+                display: none;
+            }
+
+            .qpanel .question {
+                margin-right: 0;
+                font-size: 21px;
+            }
+
+            .qpanel #solid {
+                height: 230px;
+            }
+
+            .lockwrap {
+                display: grid;
+                grid-template-columns: 1fr 380px;
+                gap: 16px;
+                align-items: start;
+            }
+
+            .roomview.short {
+                height: clamp(380px, calc(100vh - 200px), 640px);
+                margin: 0;
+            }
+
+            .lockside .keybar {
+                justify-content: flex-start;
+            }
+
+            .lockside .dial {
+                justify-content: flex-start;
+            }
+        }
+
         @media (prefers-reduced-motion: reduce) {
             * {
                 animation: none !important;
@@ -397,30 +518,39 @@
             <div class="hud"><span id="roomName"></span><span id="timer">00:00</span></div>
             <div class="hud" style="font-weight:600;color:var(--muted)"><span id="stageTitle"></span></div>
             <div class="keybar" id="keybar" aria-label="열쇠 조각"></div>
-            <div class="roomview" id="roomView">
+            <div class="stage" id="stage">
+                <div class="roomview" id="roomView"></div>
                 <div class="qpanel hidden" id="qpanel">
-                    <button class="qx" id="qclose" type="button" aria-label="문제 닫고 방 둘러보기">✕</button>
-                    <div class="question" id="question"></div>
-                    <div id="solid" class="hidden"></div>
-                    <img id="pimg" class="hidden" alt="문제 그림">
-                    <div id="choices"></div>
-                    <div id="inputRow">
-                        <input type="text" id="answer" placeholder="답을 입력하세요">
-                        <button id="submit">제출</button>
+                    <div id="qempty">👈 벽에서 빛나는 문양을 찾아 만져 보세요.<br>문제가 여기에 나타납니다.</div>
+                    <div id="qbody">
+                        <button class="qx" id="qclose" type="button" aria-label="문제 닫고 방 둘러보기">✕</button>
+                        <div class="question" id="question"></div>
+                        <div id="solid" class="hidden"></div>
+                        <img id="pimg" class="hidden" alt="문제 그림">
+                        <div id="choices"></div>
+                        <div id="inputRow">
+                            <input type="text" id="answer" placeholder="답을 입력하세요">
+                            <button id="submit">제출</button>
+                        </div>
+                        <div id="result"></div>
                     </div>
-                    <div id="result"></div>
                 </div>
             </div>
+            <div id="r3err" class="hidden"></div>
         </div>
 
         <div id="lockBox" class="hidden">
             <div class="hud"><span>👑 왕의 문 · 황금 자물쇠</span><span id="timer2">00:00</span></div>
-            <div class="roomview short" id="lockView"></div>
-            <div>열쇠 조각을 모두 모았어요! 숫자 4개를 순서대로 눌러 문을 여세요.</div>
-            <div class="keybar" id="keybar2" style="margin-top:12px"></div>
-            <div class="dial" id="dial"></div>
-            <div class="pad" id="pad"></div>
-            <div id="lockMsg"></div>
+            <div class="lockwrap">
+                <div class="roomview short" id="lockView"></div>
+                <div class="lockside">
+                    <div>열쇠 조각을 모두 모았어요! 숫자 4개를 순서대로 눌러 문을 여세요.</div>
+                    <div class="keybar" id="keybar2" style="margin-top:12px"></div>
+                    <div class="dial" id="dial"></div>
+                    <div class="pad" id="pad"></div>
+                    <div id="lockMsg"></div>
+                </div>
+            </div>
         </div>
 
         <div id="escBox" class="hidden">
@@ -458,6 +588,7 @@
                 $(id).classList.add("hidden");
             });
             $(boxId).classList.remove("hidden");
+            document.querySelector(".card").classList.toggle("wide", boxId === "gameBox" || boxId === "lockBox");
         }
 
         function fmt(s) {
@@ -562,8 +693,27 @@
             $("stageTitle").textContent = "문제 " + (idx + 1) + " / " + problems.length;
             renderKeys($("keybar"));
             closePanel(true);
-            Rooms3D.mount($("roomView"));
-            Rooms3D.enter(rmIdx, { figure: p.image, onTap: openPanel });
+            // 3D 방을 만든다. 실패하면(구형 기기 등) 글 문제로 바로 보여 준다.
+            var ok = start3D($("roomView"), rmIdx, { figure: p.image, onTap: openPanel });
+            if (!ok) { $("stage").classList.add("no3d"); $("roomView").classList.add("hidden"); openPanel(); }
+            else { $("stage").classList.remove("no3d"); $("roomView").classList.remove("hidden"); }
+        }
+
+        function start3D(host, roomIdx, opts) {
+            var err = $("r3err");
+            try {
+                if (typeof Rooms3D === "undefined") throw new Error("rooms3d.js 파일을 찾지 못했어요");
+                if (Rooms3D.ok === false) throw new Error("3D 라이브러리를 불러오지 못했어요");
+                Rooms3D.mount(host);
+                Rooms3D.enter(roomIdx, opts);
+                err.classList.add("hidden");
+                return true;
+            } catch (e) {
+                err.textContent = "3D 방을 열지 못해 글 문제로 보여 드려요. (" + (e && e.message ? e.message : e) + ")";
+                err.classList.remove("hidden");
+                if (window.console) console.error(e);
+                return false;
+            }
         }
 
         function openPanel() {
@@ -578,8 +728,8 @@
             if (p.image && String(p.image).indexOf("3d:") === 0) {
                 solid.classList.remove("hidden");
                 Solid3D.show(solid, p.image);
-                // 그림 화면이 따로 돌아가는 동안 방 그리기는 잠깐 멈춰서 폰 부담을 줄인다
-                setTimeout(function () { if (!$("qpanel").classList.contains("hidden")) Rooms3D.pause(true); }, 900);
+                // 좁은 화면에서는 카드가 방을 가리므로, 그림이 돌아가는 동안 방 그리기를 멈춘다
+                if (window.innerWidth < 860) setTimeout(function () { if (!$("qpanel").classList.contains("hidden") && window.Rooms3D) Rooms3D.pause(true); }, 900);
             } else if (p.image) {
                 pimg.src = "images/" + p.image;
                 pimg.classList.remove("hidden");
@@ -605,8 +755,7 @@
         function closePanel(silent) {
             $("qpanel").classList.add("hidden");
             Solid3D.clear();
-            Rooms3D.pause(false);
-            if (!silent) Rooms3D.panelOpen(false);
+            if (window.Rooms3D) { Rooms3D.pause(false); if (!silent) Rooms3D.panelOpen(false); }
         }
         $("qclose").addEventListener("click", function () { closePanel(); });
         ["pointerdown", "pointerup", "pointermove"].forEach(function (ev) {
@@ -622,8 +771,7 @@
                 result.style.color = "#1d6b3a";
                 idx++;
                 meRef.update({ progress: idx });
-                Rooms3D.pause(false);
-                Rooms3D.solve();
+                if (window.Rooms3D) { Rooms3D.pause(false); Rooms3D.solve(); }
                 if (j >= 0) {
                     result.textContent = "맞았습니다! 🔑 열쇠 조각 획득: " + key.digits[j];
                     renderKeys($("keybar"), j);
@@ -698,8 +846,7 @@
             closePanel(true);
             entered = "";
             show("lockBox");
-            Rooms3D.mount($("lockView"));
-            Rooms3D.enter(4, { noTarget: true });
+            start3D($("lockView"), 4, { noTarget: true });
             renderKeys($("keybar2"));
             buildPad();
             renderDial();
@@ -715,8 +862,9 @@
             meRef.update({ done: true, time: t, wrong: wrong, tries: tries, progress: problems.length });
             $("escTime").textContent = "걸린 시간 " + fmt(t);
             $("escWrong").textContent = "오답 " + wrong + "번 · 자물쇠 시도 " + tries + "번";
-            Rooms3D.openDoor();            // 황금 문이 열리는 모습을 잠깐 보여 준다
-            setTimeout(function () { show("escBox"); }, 2300);
+            var door3d = window.Rooms3D && Rooms3D.ok !== false;
+            if (door3d) { try { Rooms3D.openDoor(); } catch (e) { door3d = false; } }
+            setTimeout(function () { show("escBox"); }, door3d ? 2300 : 0);
         }
     </script>
 </body>
