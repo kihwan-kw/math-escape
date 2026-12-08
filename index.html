@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>수학 방탈출</title>
+  <style>
+    body { font-family: "맑은 고딕", sans-serif; background: #1f2937; color: #f9fafb;
+           display: flex; justify-content: center; padding: 40px 16px; }
+    .card { background: #374151; border-radius: 12px; padding: 28px; width: 100%; max-width: 480px; }
+    h1 { font-size: 20px; margin-top: 0; }
+    .question { font-size: 22px; margin: 20px 0; }
+    input { font-size: 20px; padding: 10px; width: 100%; box-sizing: border-box;
+            border-radius: 8px; border: none; }
+    button { font-size: 18px; padding: 10px 20px; margin-top: 12px; border: none;
+             border-radius: 8px; background: #f59e0b; cursor: pointer; }
+    #result { margin-top: 16px; font-size: 20px; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>피라미드의 방 - 1단계</h1>
+    <div class="question" id="question"></div>
+    <input type="text" id="answer" placeholder="답을 입력하세요">
+    <button id="submit">제출</button>
+    <div id="result"></div>
+  </div>
+
+  <script>
+    // 문제 1개 (나중에는 시트에서 불러옵니다)
+    var problem = {
+      text: "(-3) + (+8) 을 계산하세요.",
+      answer: "5"
+    };
+
+    document.getElementById("question").textContent = problem.text;
+
+    function check() {
+      var input = document.getElementById("answer").value.trim();
+      var result = document.getElementById("result");
+      if (input === problem.answer) {
+        result.textContent = "맞았습니다! 🎉";
+        result.style.color = "#34d399";
+      } else {
+        result.textContent = "틀렸습니다. 다시 해 보세요.";
+        result.style.color = "#f87171";
+      }
+    }
+
+    document.getElementById("submit").addEventListener("click", check);
+    document.getElementById("answer").addEventListener("keydown", function (e) {
+      if (e.key === "Enter") check();
+    });
+  </script>
+</body>
+</html>
