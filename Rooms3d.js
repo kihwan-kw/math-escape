@@ -1,4 +1,4 @@
-/* rooms3d.js v3 (2026-12-08) 문양 위치 변경 + 정답 효과 */
+/* Rooms3d.js v4 (2026-12-08) 전체화면 방 + 도형 중심 효과 */
 /* rooms3d.js — 수학 방탈출: 벽의 문양을 만지면 문제가 열리는 3D 방 5개
    사용법
      Rooms3D.mount(상자요소)                 처음 한 번(또는 상자를 바꿀 때) 호출
@@ -315,7 +315,12 @@ window.Rooms3D = (function () {
         cur.group.add(pts);
         var shock = new THREE.Mesh(new THREE.RingGeometry(.9, 1.1, 48), new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: .9, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
         shock.rotation.x = -Math.PI / 2; shock.position.set(0, .06, -3.4); cur.group.add(shock);
-        fx = { t: 0, ped: ped, faces: faces, pts: pts, vel: vel, shock: shock };
+        var core = new THREE.Mesh(new THREE.SphereGeometry(.42, 24, 18), new THREE.MeshBasicMaterial({ color: 0xfff3b0, transparent: true, opacity: .95, blending: THREE.AdditiveBlending, depthWrite: false }));
+        core.scale.setScalar(.01); ped.spin.add(core);
+        var corona = new THREE.Mesh(new THREE.SphereGeometry(.7, 24, 18), new THREE.MeshBasicMaterial({ color: 0xffc21a, transparent: true, opacity: .35, blending: THREE.AdditiveBlending, depthWrite: false }));
+        corona.scale.setScalar(.01); ped.spin.add(corona);
+        focusing = true; touched = true;
+        fx = { t: 0, ped: ped, faces: faces, pts: pts, vel: vel, shock: shock, core: core, corona: corona };
     }
     function stepFx(dt) {
         if (!fx) return; fx.t += dt; var t = fx.t, ped = fx.ped;
@@ -323,8 +328,11 @@ window.Rooms3D = (function () {
             var st = .15 + k * .17; if (t < st) return;
             var p = Math.min(1, (t - st) / .4);
             m.material.color.setHex(0xf2b705); m.material.emissive.setHex(0xe8a000);
-            m.material.emissiveIntensity = .3 + 1.0 * (1 - p); m.material.opacity = 1;
+            m.material.emissiveIntensity = .3 + 1.0 * (1 - p); m.material.transparent = true; m.material.opacity = 1 - .42 * p; m.material.depthWrite = false;
         });
+        var cp = Math.min(1, Math.max(0, (t - .35) / .9)), ease = 1 - Math.pow(1 - cp, 3);
+        fx.core.scale.setScalar(ease * (1.15 + .12 * Math.sin(t * 9))); fx.corona.scale.setScalar(ease * (1.0 + .18 * Math.sin(t * 6 + 1)));
+        fx.core.material.opacity = .95; fx.corona.material.opacity = .3 + .2 * Math.sin(t * 6);
         ped.spin.rotation.y += dt * (t < 1.8 ? 5 : 0);
         ped.spin.scale.setScalar(.7 * (1 + .28 * Math.sin(Math.min(t, 1) * Math.PI)));
         ped.ring.material.color.setHex(0xffe27a); ped.ring.scale.setScalar(1 + .25 * Math.sin(Math.min(t, 1) * Math.PI));
@@ -333,7 +341,7 @@ window.Rooms3D = (function () {
         for (i = 0; i < fx.vel.length / 3; i++) { a.setXYZ(i, a.getX(i) + fx.vel[i * 3] * dt, a.getY(i) + fx.vel[i * 3 + 1] * dt - dt * .6 * t, a.getZ(i) + fx.vel[i * 3 + 2] * dt) }
         a.needsUpdate = true; fx.pts.material.opacity = Math.max(0, 1 - t / 2);
         fx.shock.scale.setScalar(1 + t * 5.5); fx.shock.material.opacity = Math.max(0, .9 - t / 1.1);
-        if (t > 2.4) { cur.group.remove(fx.pts); cur.group.remove(fx.shock); ped.light.intensity = 1.6; fx = null }
+        if (t > 2.9) { cur.group.remove(fx.pts); cur.group.remove(fx.shock); ped.light.intensity = 1.6; fx = null }
     }
 
     /* ---------- 방 바꾸기 ---------- */

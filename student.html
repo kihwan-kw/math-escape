@@ -333,23 +333,82 @@
 
         .qpanel {
             position: absolute;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            max-height: 90%;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            width: min(720px, 94%);
+            max-height: 92%;
             overflow: auto;
-            background: rgba(248, 236, 208, .98);
-            border-top: 3px solid var(--gold);
-            border-radius: 18px 18px 0 0;
-            padding: 12px 14px 14px;
+            background: rgba(250, 240, 214, .98);
+            border: 3px solid var(--gold);
+            border-radius: 20px;
+            padding: 16px 20px 18px;
             cursor: default;
             touch-action: pan-y;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, .55), 0 0 0 4px rgba(255, 214, 102, .25);
+        }
+
+        .qpanel.qin {
+            animation: flyin .7s cubic-bezier(.2, .9, .3, 1.12) both;
+        }
+
+        .qpanel.qout {
+            animation: flyout .38s ease-in both;
+            pointer-events: none;
+        }
+
+        .qpanel.shake {
+            animation: qshake .35s;
+        }
+
+        @keyframes flyin {
+            0% {
+                transform: translate(-50%, -50%) translate(40%, 120vh) rotate(8deg) scale(.55);
+                opacity: 0;
+            }
+
+            65% {
+                opacity: 1;
+            }
+
+            100% {
+                transform: translate(-50%, -50%);
+                opacity: 1;
+            }
+        }
+
+        @keyframes flyout {
+            0% {
+                transform: translate(-50%, -50%);
+                opacity: 1;
+            }
+
+            100% {
+                transform: translate(-50%, -50%) translate(-30%, -120vh) rotate(-8deg) scale(.5);
+                opacity: 0;
+            }
+        }
+
+        @keyframes qshake {
+
+            0%,
+            100% {
+                transform: translate(-50%, -50%);
+            }
+
+            25% {
+                transform: translate(calc(-50% - 10px), -50%);
+            }
+
+            75% {
+                transform: translate(calc(-50% + 10px), -50%);
+            }
         }
 
         .qpanel .qx {
             position: absolute;
-            right: 8px;
-            top: 8px;
+            right: 10px;
+            top: 10px;
             width: 40px;
             height: 40px;
             padding: 0;
@@ -361,32 +420,35 @@
         }
 
         .qpanel .question {
-            margin: 6px 44px 8px 0;
-            font-size: 19px;
+            margin: 4px 46px 10px 0;
+            font-size: clamp(18px, 2.4vw, 23px);
         }
 
         .qpanel #solid {
-            height: 150px;
-            margin: 6px 0;
+            height: clamp(150px, 26vh, 230px);
+            margin: 6px 0 10px;
         }
 
         .qpanel .choice {
-            padding: 9px 14px;
+            padding: 10px 14px;
         }
 
         .qpanel #choices {
-            gap: 6px;
+            gap: 8px;
         }
 
-        /* 태블릿 가로 화면: 왼쪽 큰 3D 방 + 오른쪽 문제 칸 */
         .stage.no3d {
             display: block !important;
         }
 
         .stage.no3d .qpanel {
             position: static !important;
+            transform: none !important;
+            width: auto;
             display: block !important;
             max-height: none !important;
+            animation: none !important;
+            box-shadow: none;
         }
 
         .stage.no3d #qempty {
@@ -414,46 +476,8 @@
                 padding: 16px 20px;
             }
 
-            .stage {
-                display: grid;
-                grid-template-columns: 1fr 400px;
-                gap: 14px;
-                align-items: stretch;
-            }
-
             .roomview {
-                height: clamp(380px, calc(100vh - 230px), 700px);
-            }
-
-            .qpanel,
-            .qpanel.hidden {
-                display: block !important;
-                position: static;
-                max-height: clamp(380px, calc(100vh - 230px), 700px);
-                border: 2px solid var(--line);
-                border-radius: 14px;
-                padding: 14px 16px;
-            }
-
-            .qpanel.hidden #qbody {
-                display: none;
-            }
-
-            .qpanel.hidden #qempty {
-                display: block;
-            }
-
-            .qpanel .qx {
-                display: none;
-            }
-
-            .qpanel .question {
-                margin-right: 0;
-                font-size: 21px;
-            }
-
-            .qpanel #solid {
-                height: 230px;
+                height: clamp(420px, calc(100vh - 215px), 780px);
             }
 
             .lockwrap {
@@ -726,11 +750,15 @@
             var solid = $("solid"), pimg = $("pimg");
             solid.classList.add("hidden");
             pimg.classList.add("hidden");
-            $("qpanel").classList.remove("hidden");
+            var qp = $("qpanel");
+            qp.classList.remove("hidden", "qout", "shake");
+            void qp.offsetWidth;
+            qp.classList.add("qin");        // PPT '날아오기'처럼 등장
+            qp.scrollTop = 0;
             if (p.image && String(p.image).indexOf("3d:") === 0) {
                 solid.classList.remove("hidden");
                 Solid3D.show(solid, p.image);
-                // 좁은 화면에서는 카드가 방을 가리므로, 그림이 돌아가는 동안 방 그리기를 멈춘다
+                // (방은 카드 뒤에서 계속 돌아간다)
                 if (window.innerWidth < 860) setTimeout(function () { if (!$("qpanel").classList.contains("hidden") && window.Rooms3D) Rooms3D.pause(true); }, 900);
             } else if (p.image) {
                 pimg.src = "images/" + p.image;
@@ -754,7 +782,17 @@
             }
         }
 
+        // 카드를 날려 보낸 뒤 숨긴다 (cb: 사라진 다음에 할 일)
+        function flyOutPanel(cb) {
+            var qp = $("qpanel");
+            if (qp.classList.contains("hidden")) { if (cb) cb(); return; }
+            qp.classList.remove("qin", "shake");
+            qp.classList.add("qout");
+            setTimeout(function () { qp.classList.add("hidden"); qp.classList.remove("qout"); Solid3D.clear(); if (cb) cb(); }, 380);
+        }
+
         function closePanel(silent) {
+            $("qpanel").classList.remove("qin", "qout", "shake");
             $("qpanel").classList.add("hidden");
             Solid3D.clear();
             if (window.Rooms3D) { Rooms3D.pause(false); if (!silent) Rooms3D.panelOpen(false); }
@@ -773,21 +811,27 @@
                 result.style.color = "#1d6b3a";
                 idx++;
                 meRef.update({ progress: idx });
-                if (window.Rooms3D) { Rooms3D.pause(false); Rooms3D.solve(); }
-                // 좁은 화면에서는 카드를 접어서 도형이 변하는 모습을 보여 준다
-                if (window.innerWidth < 860) setTimeout(function () { $("qpanel").classList.add("hidden"); }, 900);
+                if (window.Rooms3D) Rooms3D.pause(false);
+                // 1) 잠깐 "맞았습니다!" → 2) 카드가 날아가 사라짐 → 3) 도형이 변함 → 4) 다음으로
                 if (j >= 0) {
                     result.textContent = "맞았습니다! 🔑 열쇠 조각 획득: " + key.digits[j];
                     renderKeys($("keybar"), j);
-                    setTimeout(function () { closePanel(true); showScene(j); }, 3000);
                 } else {
                     result.textContent = "맞았습니다! 🎉";
-                    setTimeout(showProblem, 2600);
                 }
+                setTimeout(function () {
+                    flyOutPanel(function () {
+                        if (window.Rooms3D) { Rooms3D.panelOpen(false); Rooms3D.solve(); }
+                        setTimeout(function () {
+                            if (j >= 0) { closePanel(true); showScene(j); } else { showProblem(); }
+                        }, 3000);
+                    });
+                }, 700);
             } else {
                 wrong++;
                 result.textContent = "틀렸습니다. 다시 해 보세요.";
                 result.style.color = "#a8321f";
+                var qs = $("qpanel"); qs.classList.remove("qin", "shake"); void qs.offsetWidth; qs.classList.add("shake");
             }
         }
 
