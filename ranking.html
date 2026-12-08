@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>점수와 순위표</title>
+    <style>
+        body {
+            font-family: "맑은 고딕", sans-serif;
+            background: #1f2937;
+            color: #f9fafb;
+            display: flex;
+            justify-content: center;
+            padding: 30px 16px;
+        }
+
+        .wrap {
+            width: 100%;
+            max-width: 480px;
+        }
+
+        .card {
+            background: #374151;
+            border-radius: 12px;
+            padding: 22px;
+            margin-bottom: 16px;
+        }
+
+        h1 {
+            font-size: 20px;
+            margin: 0 0 12px;
+        }
+
+        h2 {
+            font-size: 18px;
+            margin: 0 0 10px;
+        }
+
+        .question {
+            font-size: 22px;
+            margin: 14px 0;
+        }
+
+        input {
+            font-size: 20px;
+            padding: 10px;
+            width: 100%;
+            box-sizing: border-box;
+            border-radius: 8px;
+            border: none;
+        }
+
+        button {
+            font-size: 18px;
+            padding: 10px 20px;
+            margin-top: 12px;
+            border: none;
+            border-radius: 8px;
+            background: #f59e0b;
+            cursor: pointer;
+        }
+
+        button.small {
+            font-size: 14px;
+            background: #6b7280;
+            color: #fff;
+        }
+
+        #result {
+            margin-top: 12px;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        ol {
+            padding-left: 24px;
+            margin: 0;
+        }
+
+        li {
+            font-size: 20px;
+            margin: 6px 0;
+        }
+
+        #myRank {
+            margin-top: 12px;
+            font-size: 18px;
+            color: #fcd34d;
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="wrap">
+
+        <div class="card" id="joinCard">
+            <h1>입장</h1>
+            <input type="text" id="name" placeholder="이름을 입력하세요">
+            <button id="joinBtn">입장</button>
+        </div>
+
+        <div class="card hidden" id="gameCard">
+            <h1 id="stageTitle"></h1>
+            <div class="question" id="question"></div>
+            <input type="text" id="answer" placeholder="답을 입력하세요">
+            <button id="submit">제출</button>
+            <div id="result"></div>
+        </div>
+
+        <div class="card">
+            <h2>실시간 순위 (상위 5명)</h2>
+            <ol id="rankList"></ol>
+            <div id="myRank"></div>
+        </div>
+
+        <button class="small" id="resetBtn">순위 초기화 (연습용)</button>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+    <script>
+        var firebaseConfig = {
+            apiKey: "AIzaSyAXuKcs1UjpWOncA5YMLmX7SnQ9ARVNAy8",
+            authDomain: "math-escape-a01e1.firebaseapp.com",
+            databaseURL: "https://math-escape-a01e1-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "math-escape-a01e1",
+            storageBucket: "math-escape-a01e1.firebasestorage.app",
+            messagingSenderId: "1077513344906",
+            appId: "1:1077513344906:web:89b89de885e96404f11a73"
+        };
+        firebase.initializeApp(firebaseConfig);
+        var db = firebase.database();
+        var playersRef = db.ref("rank/players");
+
+        // 연습용 문제 3개 (나중에는 시트에서 불러옵니다)
+        var problems = [
+            { text: "(-3) + (+8) 을 계산하세요.", answer: "5" },
+            { text: "(-7) - (-2) 를 계산하세요.", answer: "-5" },
+            { text: "(+4) × (-3) 을 계산하세요.", answer: "-12" }
+        ];
+
+        var TIME_LIMIT = 60;   // 제한 시간(초)
+        var idx = 0;           // 지금 몇 번째 문제인지
+        var attempts = 0;      // 이 문제의 시도 횟수
+        var startTime = 0;     // 문제가 화면에 나온 시각
+        var total = 0;         // 총점
+        var totalTime = 0;     // 총 소요 시간(초)
+        var myRef = null;      // 내 데이터 위치
+
+        // 점수 계산
+        function accuracyScore(n) { return n === 1 ? 70 : (n === 2 ? 50 : 30); }
+        function timeScore(sec) {
+            var s = 30 * (1 - sec / TIME_LIMIT);
+            return Math.max(0, Math.round(s));
+        }
+
+        // 문제 보여 주기
+        function showProblem() {
+            if (idx >= problems.length) {
+                document.getElementById("stageTitle").textContent = "모든 문제 완료!";
+                document.getElementById("question").textContent = "총점: " + total + "점";
+                document.getElementById("answer").classList.add("hidden");
+                document.getElementById("submit").classList.add("hidden");
+                document.getElementById("result").textContent = "";
+                return;
+            }
+            attempts = 0;
+            startTime = Date.now();
+            document.getElementById("stageTitle").textContent =
+                "문제 " + (idx + 1) + " / " + problems.length;
+            document.getElementById("question").textContent = problems[idx].text;
+            document.getElementById("answer").value = "";
+            document.getElementById("result").textContent = "";
+        }
+
+        // 제출
+        function check() {
+            if (idx >= problems.length) return;
+            var input = document.getElementById("answer").value.trim();
+            var result = document.getElementById("result");
+            attempts++;
+            if (input === problems[idx].answer) {
+                var sec = (Date.now() - startTime) / 1000;
+                var acc = accuracyScore(attempts);
+                var tim = timeScore(sec);
+                total += acc + tim;
+                totalTime += sec;
+                myRef.update({ score: total, time: Math.round(totalTime * 10) / 10 });
+                result.textContent = "맞았습니다! +" + (acc + tim) + "점 (정확도 " + acc + " + 시간 " + tim + ")";
+                result.style.color = "#34d399";
+                idx++;
+                setTimeout(showProblem, 1800);
+            } else {
+                result.textContent = "틀렸습니다. 다시 해 보세요.";
+                result.style.color = "#f87171";
+            }
+        }
+
+        // 입장
+        document.getElementById("joinBtn").addEventListener("click", function () {
+            var name = document.getElementById("name").value.trim();
+            if (!name) return;
+            myRef = playersRef.push();
+            myRef.set({ name: name, score: 0, time: 0 });
+            document.getElementById("joinCard").classList.add("hidden");
+            document.getElementById("gameCard").classList.remove("hidden");
+            showProblem();
+        });
+
+        document.getElementById("submit").addEventListener("click", check);
+        document.getElementById("answer").addEventListener("keydown", function (e) {
+            if (e.key === "Enter") check();
+        });
+
+        // 순위표: 데이터가 바뀔 때마다 다시 그림
+        playersRef.on("value", function (snapshot) {
+            var arr = [];
+            snapshot.forEach(function (child) {
+                var v = child.val();
+                arr.push({ key: child.key, name: v.name, score: v.score || 0, time: v.time || 0 });
+            });
+            // 총점 높은 순, 같으면 시간 짧은 순
+            arr.sort(function (a, b) {
+                if (b.score !== a.score) return b.score - a.score;
+                return a.time - b.time;
+            });
+
+            var list = document.getElementById("rankList");
+            list.innerHTML = "";
+            arr.slice(0, 5).forEach(function (p) {
+                var li = document.createElement("li");
+                li.textContent = p.name + " - " + p.score + "점";
+                list.appendChild(li);
+            });
+
+            var my = document.getElementById("myRank");
+            my.textContent = "";
+            if (myRef) {
+                for (var i = 0; i < arr.length; i++) {
+                    if (arr[i].key === myRef.key) {
+                        my.textContent = "내 순위: " + (i + 1) + "등 / 전체 " + arr.length + "명";
+                    }
+                }
+            }
+        });
+
+        // 연습용 초기화 버튼
+        document.getElementById("resetBtn").addEventListener("click", function () {
+            playersRef.remove();
+            location.reload();
+        });
+    </script>
+</body>
+
+</html>
