@@ -1078,7 +1078,7 @@
         var room = null, meRef = null;
         var problems = [], unitName = "";
         var key = null;
-        var curRoom = 0, idx = 0, started = false, locked = false, finished = false;
+        var lastRoom = -1, myName = "", avRef = null, avListen = null, avListenRoom = -1, curRoom = 0, idx = 0, started = false, locked = false, finished = false;
         var wrong = 0, tries = 0, startTime = 0, paused = 0, timerId = null, entered = "";
 
         function $(id) { return document.getElementById(id); }
@@ -1114,6 +1114,7 @@
                 key = Escape.makeKey(problems);
 
                 meRef = room.child("players").push();
+                myName = name;
                 meRef.set({ id: sid, name: name, progress: 0, total: problems.length });
                 meRef.onDisconnect().remove();
 
@@ -1151,6 +1152,7 @@
 
         // ---------- 열쇠 조각을 얻은 뒤: 이야기 + 방 이동 ----------
         function showScene(j) {
+            leaveAvatars();
             var isLast = (j === key.positions.length - 1);
             var from = Date.now();
             closePanel(true);
@@ -1237,6 +1239,38 @@
             } catch (e) { el.textContent = t.replace(/\$/g, ""); }
         }
 
+        // ---------- 같은 방 친구 아바타 (Firebase) ----------
+        function myKey() { return meRef && meRef.key ? meRef.key : "me"; }
+        function sendState(st) {
+            if (!avRef) return;
+            try { avRef.update({ n: myName, x: st.x, z: st.z, ry: st.ry, run: st.run, j: st.j, say: st.say, sayT: st.sayT }); } catch (e) { }
+        }
+        function leaveAvatars() {
+            try {
+                if (avListen) { avListen.off("child_added"); avListen.off("child_changed"); avListen.off("child_removed"); }
+                if (avRef) { avRef.onDisconnect().cancel(); avRef.remove(); }
+            } catch (e) { }
+            avRef = null; avListen = null; avListenRoom = -1;
+        }
+        function joinAvatars(rmIdx) {
+            try {
+                if (!room || !meRef) return;
+                if (avListenRoom === rmIdx && avRef) {         // 같은 방 다음 문제: 구독은 유지, 친구들은 다시 그려 준다
+                    leaveAvatars();
+                }
+                leaveAvatars();
+                var base = room.child("avatars").child(String(rmIdx));
+                avRef = base.child(myKey());
+                avRef.onDisconnect().remove();
+                avRef.set({ n: myName, x: 0, z: 5.6, ry: 3.14, run: 0, j: 0, say: "", sayT: 0 });
+                avListen = base; avListenRoom = rmIdx;
+                function got(snap) { if (snap.key === myKey()) return; var v = snap.val(); if (v && window.Rooms3D) Rooms3D.setRemote(snap.key, v); }
+                base.on("child_added", got);
+                base.on("child_changed", got);
+                base.on("child_removed", function (snap) { if (window.Rooms3D) Rooms3D.setRemote(snap.key, null); });
+            } catch (e) { if (window.console) console.warn("친구 아바타 연결 실패", e); }
+        }
+
         function showProblem() {
             locked = false;
             if (idx >= problems.length) { showLock(); return; }
@@ -1253,7 +1287,10 @@
             // 3D 방을 만든다. 실패하면(구형 기기 등) 글 문제로 바로 보여 준다.
             // 문양 위치는 문제마다 다르게 (번호로 정해서, 같은 문제는 같은 자리)
             var gdeg = ((idx * 137.5 + rmIdx * 53) % 300) - 150;
-            var ok = start3D($("roomView"), rmIdx, { figure: p.image, glyphDeg: gdeg, onTap: openPanel });
+            var again = (lastRoom === rmIdx);
+            lastRoom = rmIdx;
+            var ok = start3D($("roomView"), rmIdx, { figure: p.image, glyphDeg: gdeg, onTap: openPanel, again: again, me: { id: myKey(), name: myName }, onState: sendState });
+            if (ok) joinAvatars(rmIdx);
             if (!ok) { $("stage").classList.add("no3d"); $("roomView").classList.add("hidden"); openPanel(); }
             else { $("stage").classList.remove("no3d"); $("roomView").classList.remove("hidden"); }
         }
@@ -1453,6 +1490,7 @@
         }
 
         function showLock() {
+            leaveAvatars();
             closePanel(true);
             entered = "";
             show("lockBox");
