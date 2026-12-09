@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="ko">
 
 <head>
@@ -1426,6 +1426,23 @@
         var score = 0, pw = 0, lockWrong = 0, lockStage = 0, stages = [], usedT = [], wrong = 0, tries = 0, startTime = 0, paused = 0, timerId = null, entered = "";
 
         function $(id) { return document.getElementById(id); }
+
+        // 점수 더하기/빼기 (화면 표시 + 서버 저장). 오류가 나도 문제 풀이는 멈추지 않는다.
+        function setScore(delta, label) {
+            try {
+                score += delta;
+                var hud = $("scoreHud");
+                if (hud) {
+                    hud.firstChild && hud.firstChild.nodeType === 3 ? hud.firstChild.nodeValue = "⭐ " + score + "점" : hud.textContent = "⭐ " + score + "점";
+                    var f = document.createElement("span");
+                    f.className = "scoreFloat " + (delta >= 0 ? "pos" : "neg");
+                    f.textContent = label || (delta >= 0 ? "+" + delta : String(delta));
+                    hud.appendChild(f);
+                    setTimeout(function () { if (f.parentNode) f.parentNode.removeChild(f); }, 1400);
+                }
+                if (meRef) meRef.update({ score: score });
+            } catch (e) { if (window.console) console.error(e); }
+        }
 
         function show(boxId) {
             ["joinBox", "waitBox", "storyBox", "sceneBox", "gameBox", "lockBox", "escBox", "endBox"].forEach(function (id) {
