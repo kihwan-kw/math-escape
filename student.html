@@ -388,6 +388,42 @@
         }
 
         /* 3D 방 */
+        html,
+        body {
+            overscroll-behavior: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .scoreFloat {
+            position: absolute;
+            left: 0;
+            top: -4px;
+            font-weight: 900;
+            animation: sfl 1.4s ease-out forwards;
+        }
+
+        .scoreFloat.pos {
+            color: #1d8a3a;
+        }
+
+        .scoreFloat.neg {
+            color: #c0301f;
+        }
+
+        @keyframes sfl {
+            to {
+                transform: translateY(-26px);
+                opacity: 0;
+            }
+        }
+
+        .roomview {
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+
         .roomview {
             position: relative;
             height: min(72vh, 540px);
@@ -1289,7 +1325,9 @@
         </div>
 
         <div id="gameBox" class="hidden">
-            <div class="hud"><span id="roomName"></span><span id="timer">00:00</span></div>
+            <div class="hud"><span id="roomName"></span><span id="scoreHud"
+                    style="position:relative;margin-right:12px;font-weight:900;color:#b8860b">⭐ 0점</span><span
+                    id="timer">00:00</span></div>
             <div class="hud" style="font-weight:600;color:var(--muted)"><span id="stageTitle"></span></div>
             <div class="keybar" id="keybar" aria-label="열쇠 조각"></div>
             <div class="stage" id="stage">
@@ -1384,7 +1422,7 @@
         var problems = [], spare = [], unitName = "";
         var key = null;
         var lastRoom = -1, myName = "", avRef = null, avListen = null, avListenRoom = -1, curRoom = 0, idx = 0, started = false, locked = false, finished = false;
-        var lockStage = 0, stages = [], usedT = [], wrong = 0, tries = 0, startTime = 0, paused = 0, timerId = null, entered = "";
+        var score = 0, pw = 0, lockWrong = 0, lockStage = 0, stages = [], usedT = [], wrong = 0, tries = 0, startTime = 0, paused = 0, timerId = null, entered = "";
 
         function $(id) { return document.getElementById(id); }
 
@@ -1481,7 +1519,7 @@
 
                 meRef = room.child("players").push();
                 myName = name;
-                meRef.set({ id: sid, name: name, progress: 0, total: problems.length, code: key.digits.join("") });
+                meRef.set({ id: sid, name: name, score: 0, progress: 0, total: problems.length, code: key.digits.join("") });
                 meRef.onDisconnect().remove();
 
                 show("waitBox");
@@ -1648,7 +1686,7 @@
             var gdeg = ((idx * 137.5 + rmIdx * 53) % 300) - 150;
             var again = (lastRoom === rmIdx);
             lastRoom = rmIdx;
-            var ok = start3D($("roomView"), rmIdx, { figure: p.image, glyphDeg: gdeg, onTap: openPanel, again: again, dev: ["dig", "ladder", "shards", "plates", "jump"][(idx + rmIdx) % 5], variant: idx, arrive: arrive, me: { id: myKey(), name: myName }, onState: sendState });
+            var ok = start3D($("roomView"), rmIdx, { figure: p.image, glyphDeg: gdeg, onTap: openPanel, again: again, dev: devPair(idx, rmIdx)[0], dev2: devPair(idx, rmIdx)[1], variant: idx, arrive: arrive, me: { id: myKey(), name: myName }, onState: sendState });
             if (ok) joinAvatars(rmIdx);
             if (!ok) { $("stage").classList.add("no3d"); $("roomView").classList.add("hidden"); openPanel(); }
             else { $("stage").classList.remove("no3d"); $("roomView").classList.remove("hidden"); }
@@ -1765,6 +1803,23 @@
             $("qpanel").addEventListener(ev, function (e) { e.stopPropagation(); });
         });
 
+        // 장치 2단계: 1단계 → 2단계를 모두 풀어야 문제가 나타난다 (시나리오마다 순서가 다르다)
+        function devPair(i, r) {
+            var D1 = ["dig", "shards", "plates", "jump", "wisp", "relay"], D2 = ["ladder", "dig", "jump", "shards", "plates", "wisp", "relay"];
+            var off = (scId === "lab") ? 3 : 0, a = D1[(i + r + off) % 6], k = (i * 2 + r + 1 + off) % 7, n = 0;
+            while (D2[k] === a && n++ < 8) k = (k + 1) % 7;
+            return [a, D2[k]];
+        }
+        // ---------- 점수: 문제를 맞히면 +100, 같은 문제를 틀릴수록 감점이 커진다 (10 → 20 → 30 …) ----------
+        function setScore(d, why) {
+            score = Math.max(0, score + d);
+            try { meRef.update({ score: score }); } catch (e) { }
+            var h = $("scoreHud");
+            if (h) {
+                h.textContent = "⭐ " + score + "점";
+                if (why) { var f = document.createElement("span"); f.textContent = why; f.className = "scoreFloat " + (d < 0 ? "neg" : "pos"); h.appendChild(f); setTimeout(function () { f.remove(); }, 1500); }
+            }
+        }
         function judge(input) {
             if (locked || idx >= problems.length) return;
             var result = $("result");
@@ -1772,8 +1827,9 @@
                 locked = true;
                 var j = key.positions.indexOf(idx);
                 result.style.color = "#1d6b3a";
-                idx++;
+                idx++; pw = 0;
                 meRef.update({ progress: idx });
+                setScore(100, "+100");
                 if (window.Rooms3D) Rooms3D.pause(false);
                 // 1) 잠깐 "맞았습니다!" → 2) 카드가 날아가 사라짐 → 3) 도형이 변함 → 4) 다음으로
                 if (j >= 0) {
@@ -1798,8 +1854,9 @@
                     });
                 }, 700);
             } else {
-                wrong++;
-                result.textContent = "틀렸습니다. 다시 해 보세요.";
+                wrong++; pw++;
+                var pen = 10 * pw; setScore(-pen, "-" + pen);
+                result.textContent = "틀렸습니다. 다시 해 보세요. (" + (-pen) + "점)";
                 result.style.color = "#a8321f";
                 var qs = $("qpanel"); qs.classList.remove("qin", "shake"); void qs.offsetWidth; qs.classList.add("shake");
             }
@@ -1853,6 +1910,7 @@
             }
             tries++;
             var cs = stages[lockStage];
+            var wasRight = (entered === cs.answer);
             if (entered === cs.answer) {
                 stDone[lockStage] = true;
                 try { if (window.Rooms3D && Rooms3D.ok !== false) Rooms3D.finalDone(lockStage); } catch (e) { }
@@ -1865,7 +1923,8 @@
                 setTimeout(function () { closeLockPanel(); }, 1100);
                 return;
             }
-            msg.textContent = "철컥! 번호가 맞지 않아요. " + (lockStage === 0 ? "방을 지나온 순서를 떠올려 보세요." : "조각 숫자를 다시 조합해 보세요.");
+            lockWrong++; setScore(-20, "-20");
+            msg.textContent = "철컥! 번호가 맞지 않아요. (-20점) " + (lockStage === 0 ? "방을 지나온 순서를 떠올려 보세요." : "조각 숫자를 다시 조합해 보세요.");
             msg.style.color = "#a8321f";
             var d = $("dial");
             d.classList.remove("shake"); void d.offsetWidth; d.classList.add("shake");
@@ -1969,7 +2028,8 @@
             clearInterval(timerId);
             var t = elapsed();
             meRef.onDisconnect().cancel();
-            meRef.update({ done: true, time: t, wrong: wrong, tries: tries, progress: problems.length });
+            setScore(200, "탈출 +200");
+            meRef.update({ done: true, time: t, wrong: wrong, tries: tries, progress: problems.length, score: score });
             $("escTime").textContent = fmt(t);
             $("escWrong").textContent = wrong + "번";
             $("escTries").textContent = tries + "번";

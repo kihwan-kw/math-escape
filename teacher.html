@@ -331,6 +331,160 @@
         #openBtn:disabled {
             box-shadow: none;
         }
+
+        .card.wide {
+            max-width: 860px;
+        }
+
+        #podium {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            align-items: flex-end;
+            margin: 16px 0 6px;
+        }
+
+        .pod {
+            flex: 1;
+            max-width: 220px;
+            text-align: center;
+            border-radius: 16px 16px 6px 6px;
+            padding: 10px 8px 12px;
+            background: #fff8e4;
+            border: 2px solid var(--line);
+            transition: transform .5s, box-shadow .5s;
+        }
+
+        .pod .m {
+            font-size: 36px;
+            line-height: 1.1;
+        }
+
+        .pod .n {
+            font-weight: 900;
+            font-size: 19px;
+            margin-top: 2px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .pod .s {
+            font-weight: 900;
+            font-size: 26px;
+            color: var(--gold);
+        }
+
+        .pod.p1 {
+            background: linear-gradient(#fff2b8, #ffe07a);
+            border-color: #d9a42c;
+            padding-bottom: 26px;
+            box-shadow: 0 6px 18px rgba(184, 134, 27, .4);
+        }
+
+        .pod.p2 {
+            background: linear-gradient(#f4f4f4, #dcdcdc);
+            padding-bottom: 18px;
+        }
+
+        .pod.p3 {
+            background: linear-gradient(#ffe4c8, #e8b684);
+        }
+
+        .pod.bump {
+            animation: bump .7s;
+        }
+
+        @keyframes bump {
+            30% {
+                transform: scale(1.12) translateY(-6px);
+            }
+        }
+
+        #rank {
+            position: relative;
+            margin-top: 12px;
+        }
+
+        .rrow {
+            position: absolute;
+            left: 0;
+            right: 0;
+            height: 44px;
+            display: grid;
+            grid-template-columns: 56px 70px 1fr 90px 150px 74px;
+            align-items: center;
+            gap: 4px;
+            padding: 0 8px;
+            background: #fff8e4;
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            transition: top .7s cubic-bezier(.2, .8, .2, 1), background .6s;
+            font-size: 16px;
+        }
+
+        .rrow.head {
+            background: transparent;
+            border: none;
+            font-weight: 800;
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        .rrow .pg {
+            padding-left: 16px;
+            font-size: 15px;
+        }
+
+        .pod {
+            min-width: 0;
+        }
+
+        .rrow .sc {
+            font-weight: 900;
+            font-size: 19px;
+            color: var(--gold);
+            text-align: right;
+        }
+
+        .rrow.pop .sc {
+            animation: pop .6s;
+        }
+
+        @keyframes pop {
+            40% {
+                transform: scale(1.35);
+            }
+        }
+
+        .rrow.up {
+            background: #d9f5df;
+        }
+
+        .rrow.down {
+            background: #fde0da;
+        }
+
+        .rrow.fin {
+            border-color: var(--ok);
+        }
+
+        .rrow .ch {
+            font-weight: 900;
+            font-size: 14px;
+        }
+
+        .ch.u {
+            color: #1d8a3a;
+        }
+
+        .ch.d {
+            color: #c0301f;
+        }
+
+        .nokey .kcol {
+            display: none;
+        }
     </style>
 </head>
 
@@ -391,19 +545,11 @@
                 <button id="startBtn">시작</button>
                 <button id="endBtn" class="sub">종료</button>
             </div>
-            <h1 style="margin-top:20px">학생 <span id="pcount">0</span>명 (탈출 <span id="dcount">0</span>명)</h1>
-            <table>
-                <thead>
-                    <tr>
-                        <th>순위</th>
-                        <th>학번</th>
-                        <th>이름</th>
-                        <th>진행</th>
-                        <th>자물쇠</th>
-                    </tr>
-                </thead>
-                <tbody id="plist"></tbody>
-            </table>
+            <h1 style="margin-top:20px">🏆 실시간 순위 · 학생 <span id="pcount">0</span>명 (탈출 <span id="dcount">0</span>명)</h1>
+            <div id="podium"></div>
+            <label style="display:flex;align-items:center;gap:8px;margin-top:14px"><input type="checkbox" id="showKey">
+                학생별 정답 숫자(자물쇠) 보기</label>
+            <div id="rank" class="nokey"></div>
         </div>
     </div>
 
@@ -522,7 +668,8 @@
             $("roomBox").classList.remove("hidden");
             $("roomCode").textContent = code;
             $("roomInfo").textContent = unit + " · 학생마다 " + total + "문제 (문제 " + poolSize + "개 중 무작위)";
-            $("teachKey").textContent = "🔑 문제가 학생마다 달라서 정답 숫자도 학생마다 달라요. 학생이 막히면 아래 표의 '자물쇠' 칸을 보세요.";
+            $("teachKey").textContent = "⭐ 맞히면 +100점, 같은 문제를 틀릴수록 감점이 커져요(10→20→30…). 자물쇠를 틀리면 −20점, 탈출하면 +200점!";
+            document.querySelector(".card").classList.add("wide");
 
             room.child("status").on("value", function (s) {
                 var v = s.val();
@@ -531,28 +678,59 @@
             room.child("players").on("value", renderPlayers);
         }
 
+        var rowEls = {}, lastRank = {}, lastScore = {}, H = 48;
+        $("showKey").addEventListener("change", function () { $("rank").classList.toggle("nokey", !this.checked); });
         function renderPlayers(snap) {
             var arr = [];
-            snap.forEach(function (c) { arr.push(c.val()); });
+            snap.forEach(function (c) { var v = c.val(); v._k = c.key; v.score = v.score || 0; arr.push(v); });
             arr.sort(function (a, b) {
+                if (b.score !== a.score) return b.score - a.score;
                 if (!!a.done !== !!b.done) return a.done ? -1 : 1;
                 if (a.done && b.done) return (a.time - b.time) || (a.wrong - b.wrong);
                 return (b.progress || 0) - (a.progress || 0);
             });
-            var tb = $("plist"), d = 0;
-            tb.innerHTML = "";
+            var box = $("rank"), d = 0, seen = {};
+            box.style.height = ((arr.length + 1) * H + 4) + "px";
+            if (!rowEls.__head) {
+                var hd = document.createElement("div"); hd.className = "rrow head";
+                hd.innerHTML = "<span>순위</span><span>학번</span><span>이름</span><span style='text-align:right'>점수</span><span>진행</span><span class='kcol'>자물쇠</span>";
+                box.appendChild(hd); rowEls.__head = hd;
+            }
+            rowEls.__head.style.top = "0px";
             arr.forEach(function (p, i) {
-                var tr = document.createElement("tr");
-                var prog;
-                if (p.done) { d++; prog = "탈출 " + fmt(p.time) + " (오답 " + (p.wrong || 0) + ")"; tr.className = "done"; }
-                else { prog = (p.progress || 0) + " / " + (p.total || total); }
-                [p.done ? (d + "등") : "", p.id, p.name, prog, p.code || ""].forEach(function (t) {
-                    var td = document.createElement("td");
-                    td.textContent = t;
-                    tr.appendChild(td);
-                });
-                tb.appendChild(tr);
+                seen[p._k] = 1;
+                var el = rowEls[p._k];
+                if (!el) {
+                    el = document.createElement("div"); el.className = "rrow";
+                    el.innerHTML = "<span class='rk'></span><span class='id'></span><span class='nm'></span><span class='sc'></span><span class='pg'></span><span class='kcol cd'></span>";
+                    el.style.top = ((i + 1) * H) + "px";
+                    box.appendChild(el); rowEls[p._k] = el;
+                }
+                var q = function (c) { return el.querySelector("." + c); };
+                if (p.done) d++;
+                var prev = lastRank[p._k], medal = i === 0 ? "🥇" : (i === 1 ? "🥈" : (i === 2 ? "🥉" : ""));
+                q("rk").innerHTML = (medal || (i + 1)) + (prev !== undefined && prev !== i ? " <span class='ch " + (i < prev ? "u" : "d") + "'>" + (i < prev ? "▲" : "▼") + Math.abs(prev - i) + "</span>" : "");
+                if (prev !== undefined && prev !== i) { el.classList.remove("up", "down"); el.classList.add(i < prev ? "up" : "down"); (function (e) { setTimeout(function () { e.classList.remove("up", "down"); }, 1800); })(el); }
+                q("id").textContent = p.id || ""; q("nm").textContent = p.name || "";
+                if (lastScore[p._k] !== undefined && lastScore[p._k] !== p.score) { el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop"); }
+                q("sc").textContent = p.score;
+                q("pg").textContent = p.done ? ("탈출 " + fmt(p.time) + " · 오답 " + (p.wrong || 0)) : ((p.progress || 0) + " / " + (p.total || total) + " · 오답 " + (p.wrong || 0));
+                el.classList.toggle("fin", !!p.done);
+                q("cd").textContent = p.code || "";
+                el.style.top = ((i + 1) * H) + "px";
+                lastRank[p._k] = i; lastScore[p._k] = p.score;
             });
+            Object.keys(rowEls).forEach(function (k) { if (k !== "__head" && !seen[k]) { rowEls[k].remove(); delete rowEls[k]; delete lastRank[k]; delete lastScore[k]; } });
+            // 시상대 (1~3위)
+            var pod = $("podium"), order = [1, 0, 2], html = "";
+            order.forEach(function (i) {
+                var p = arr[i]; if (!p) return;
+                html += "<div class='pod p" + (i + 1) + "' data-k='" + p._k + "'><div class='m'>" + ["🥇", "🥈", "🥉"][i] + "</div><div class='n'>" + String(p.name || "").replace(/</g, "&lt;") + "</div><div class='s'>" + p.score + "점</div></div>";
+            });
+            var sig = arr.slice(0, 3).map(function (p) { return p._k; }).join(",");
+            pod.innerHTML = html;
+            if (renderPlayers.sig !== undefined && renderPlayers.sig !== sig) pod.querySelectorAll(".pod").forEach(function (e) { e.classList.add("bump"); });
+            renderPlayers.sig = sig;
             $("pcount").textContent = arr.length;
             $("dcount").textContent = d;
         }
