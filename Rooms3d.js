@@ -911,8 +911,11 @@ window.Rooms3D = (function () {
         };
         return d;
     }
+    var shardEl = null;
     function buildShards(col) {
         var grp = new THREE.Group(), items = [], got = 0, k, base = Math.random() * 360;
+        if (!shardEl) { shardEl = document.createElement('div'); shardEl.style.cssText = 'position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:5;pointer-events:none;display:flex;align-items:center;gap:10px;background:rgba(25,16,6,.78);color:#aeeaff;font-weight:900;font-size:20px;padding:6px 16px;border-radius:30px;border:2px solid #6af0ff'; shardEl.innerHTML = '<span class="sa" style="display:inline-block;font-size:30px;color:#6af0ff;transition:transform .12s">▲</span><span class="st2"></span>' }
+        if (view && shardEl.parentNode !== view) view.appendChild(shardEl); shardEl.style.display = 'flex';
         for (k = 0; k < 3; k++) {
             var a = (base + k * 120 + (Math.random() - .5) * 36) * Math.PI / 180, r = (3.8 + Math.random() * 2.8) * K, x = r * Math.sin(a), z = -r * Math.cos(a);
             if (Math.hypot(x, z + 3.4 * K) < 3.6 * K) { a += Math.PI; x = r * Math.sin(a); z = -r * Math.cos(a) }
@@ -923,23 +926,35 @@ window.Rooms3D = (function () {
                 plats.push({ x: x, z: z, r: .8, top: .9 });
             }
             var g = new THREE.Group();
-            var cr = new THREE.Mesh(new THREE.OctahedronGeometry(.34), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: .9, roughness: .2, flatShading: true })); cr.scale.y = 1.5; g.add(cr);
-            var ha = new THREE.Mesh(new THREE.SphereGeometry(.62, 16, 12), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .2, blending: THREE.AdditiveBlending, depthWrite: false })); g.add(ha);
-            var bm = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, y * 2, 8, 1, true), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .22, blending: THREE.AdditiveBlending, depthWrite: false })); bm.position.y = -y; g.add(bm);
+            var cr = new THREE.Mesh(new THREE.OctahedronGeometry(.34), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: .9, roughness: .2, flatShading: true })); cr.scale.set(1.7, 2.6, 1.7); cr.material.emissiveIntensity = 1.6; g.add(cr);
+            var ha = new THREE.Mesh(new THREE.SphereGeometry(1.1, 16, 12), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .28, blending: THREE.AdditiveBlending, depthWrite: false })); g.add(ha);
+            var bm = new THREE.Mesh(new THREE.CylinderGeometry(.3, .45, 16, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0x9ff4ff, transparent: true, opacity: .5, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); bm.position.y = 8 - y + .3; g.add(bm);
+            var rg = new THREE.Mesh(new THREE.RingGeometry(.9, 1.3, 36), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .8, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })); rg.rotation.x = -Math.PI / 2; rg.position.y = -y + .06 + (k === 2 ? .9 : 0); g.add(rg);
             g.position.set(x, y, z); grp.add(g);
-            items.push({ g: g, cr: cr, x: x, z: z, y: y, got: false, t: 0, ph: k * 2 });
+            items.push({ g: g, cr: cr, x: x, z: z, y: y, got: false, t: 0, ph: k * 2, rg: rg });
         }
         world.add(grp);
         return {
-            type: 'shards', items: items, grp: grp, hide: function () { grp.visible = false },
+            type: 'shards', items: items, grp: grp, hide: function () { grp.visible = false; if (shardEl) shardEl.style.display = 'none' },
             hint: function () { return '🔷 빛 조각 ' + got + '/3 — 흩어진 조각을 모으세요' + (items[2].got ? '' : ' (높은 곳은 점프!)') },
             update: function (t, dt, p) {
+                var bi = null, bd = 1e9;
+                items.forEach(function (it) { if (!it.got) { var dd = Math.hypot(it.x - p.x, it.z - p.z); if (dd < bd) { bd = dd; bi = it } } });
+                if (shardEl) {
+                    if (bi && !panel) {
+                        shardEl.style.display = 'flex'; var sn = Math.sin(camTh), cs2 = Math.cos(camTh), vx = bi.x - p.x, vz = bi.z - p.z, cr2 = -sn * vz + cs2 * vx, fw = -sn * vx - cs2 * vz;
+                        shardEl.querySelector('.sa').style.transform = 'rotate(' + Math.round(Math.atan2(cr2, fw) * 180 / Math.PI) + 'deg)';
+                        shardEl.querySelector('.st2').textContent = '🔷 ' + got + '/3 · ' + Math.round(bd / K * 2) + 'm' + ((bi === items[2]) ? ' · 높은 곳(점프!)' : '')
+                    }
+                    else shardEl.style.display = 'none'
+                }
                 items.forEach(function (it) {
+                    if (!it.got) it.rg.scale.setScalar(1 + .25 * Math.sin(t * 4 + it.ph));
                     if (it.got) { if (it.t < 1) { it.t += dt * 3; it.g.scale.setScalar(Math.max(.001, 1 - it.t)); it.g.position.y = it.y + it.t * .8 } else it.g.visible = false; return }
                     it.cr.rotation.y += dt * 2; it.g.position.y = it.y + Math.sin(t * 2.2 + it.ph) * .1;
-                    if (Math.hypot(p.x - it.x, p.z - it.z) < .95 && Math.abs(jy + .9 - it.y) < 1.15) {
+                    if (Math.hypot(p.x - it.x, p.z - it.z) < 1.25 && Math.abs(jy + .9 - it.y) < 1.4) {
                         it.got = true; got++;
-                        if (got >= 3) completeDev('✨ 빛 조각 3개를 모두 모았어요!'); else { toast('🔷 빛 조각 ' + got + '/3', 1.8); updateChip(true) }
+                        if (got >= 3) { if (shardEl) shardEl.style.display = 'none'; completeDev('✨ 빛 조각 3개를 모두 모았어요!') } else { toast('🔷 빛 조각 ' + got + '/3', 1.8); updateChip(true) }
                     }
                 });
             }
@@ -1457,7 +1472,7 @@ window.Rooms3D = (function () {
     }
     function enter(i, o) {
         opts = o || {}; panel = false; paused = false;
-        var R = roomList()[i]; curIdx = i; clearScene(); figSpec = parseFig(opts.figure);
+        var R = roomList()[i]; curIdx = i; clearScene(); if (shardEl) shardEl.style.display = 'none'; figSpec = parseFig(opts.figure);
         scene.background = new THREE.Color(R.fog); scene.fog = new THREE.Fog(R.fog, 9 * K, 22 * K);
         [].slice.call(scene.children).forEach(function (c) { if (c.isLight) scene.remove(c) });
         scene.add(new THREE.AmbientLight(R.amb, .55));
