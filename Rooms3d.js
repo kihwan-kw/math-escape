@@ -1750,7 +1750,7 @@ function move(e){
   if(avOn){
     if(e.pointerId===joyId){var q=hostPt(e),dx=(q.x-jOx)/50,dy=(q.y-jOy)/50,l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l}
       joy.x=dx;joy.y=-dy;joyKnob.style.left=(37+dx*37)+'px';joyKnob.style.top=(37+dy*37)+'px'}
-    else if(e.pointerId===lookId){camTh+=(e.clientX-lkx)*0.009;camP=Math.max(.02,Math.min(.75,camP+(e.clientY-lky)*0.004));lkx=e.clientX;lky=e.clientY}
+    else if(e.pointerId===lookId){camTh-=(e.clientX-lkx)*0.009;camP=Math.max(.02,Math.min(.75,camP+(e.clientY-lky)*0.004));lkx=e.clientX;lky=e.clientY}
     return}
   if(!drag)return;
   yaw+=(e.clientX-lx)*0.006;pitch=Math.max(-0.9,Math.min(0.9,pitch+(e.clientY-ly)*0.005));lx=e.clientX;ly=e.clientY}
