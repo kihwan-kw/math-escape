@@ -38,7 +38,19 @@ var Intro = (function () {
     function rnd(seed) { var s = Math.sin(seed * 127.1) * 43758.5453; return s - Math.floor(s); }
 
     /* ---------- 질감(캔버스로 그림) ---------- */
+    /* ---------- 시나리오 팔레트 ---------- */
+    var PAL = {
+        pyramid: { tech: false, hs: 0, ss: 1, mh: 215, bg: 0x050302, amb: 0x4a3418, ambI: .55, dAmb: 0x3a2a18, dAmbI: .8, hand: 0xffa850, tl: 0xff9a3c, entr: 0xffc27a, gi: "rgba(255,236,190,1)", gm: "rgba(255,150,70,.85)", dust: 0xffe2b0, slabEm: 0x241a0e, pi: "rgba(210,185,150,.75)", pm: "rgba(150,125,95,.35)", grit: 0xcdb48a, gold: 0xb8861b, goldEm: 0x2a1a00, back: 0xfff1c8, leaf: 0x8c6a30, leafEm: 0x24160a, stoneC: 0xcfc2ac, torch: null, alarm: false, title: "피라미드의 비밀", sign: null, band: 0x8a6a2a },
+        lab: { tech: true, hs: 0, ss: 1, mh: 215, bg: 0x02040a, amb: 0x2a3a5a, ambI: .7, dAmb: 0x1a2a44, dAmbI: 1.0, hand: 0x8ad8ff, tl: 0x4ac0ff, entr: 0xcfe8ff, gi: "rgba(225,245,255,1)", gm: "rgba(90,170,255,.85)", dust: 0xb8e0ff, slabEm: 0x0a1220, pi: "rgba(190,215,240,.75)", pm: "rgba(110,140,175,.35)", grit: 0xaab8cc, gold: 0x3a90b0, goldEm: 0x0a3a50, back: 0xd8f4ff, leaf: 0x2a3a5a, leafEm: 0x0a1a30, stoneC: 0xffffff, torch: { br: 0x2a3550, fi: "rgba(210,245,255,1)", fm: "rgba(60,180,255,.7)", hi: "rgba(90,200,255,.55)", hm: "rgba(40,120,255,.18)" }, alarm: true, title: "멈춰 버린 시간", sign: ["TIME LAB", "CHRONOS", "#6af0ff", "8,20,40"], band: 0 },
+        ocean: { tech: true, hs: 0, ss: 1, mh: 188, bg: 0x01080c, amb: 0x1a5a6a, ambI: .75, dAmb: 0x104a58, dAmbI: 1.0, hand: 0x7fffe0, tl: 0x3affc8, entr: 0xc8fff0, gi: "rgba(220,255,250,1)", gm: "rgba(60,220,190,.85)", dust: 0xaaffee, slabEm: 0x04201e, pi: "rgba(170,240,230,.75)", pm: "rgba(60,150,140,.35)", grit: 0x8ad8c8, gold: 0x2aa88f, goldEm: 0x063a30, back: 0xd8fff4, leaf: 0x1f4a52, leafEm: 0x062a30, stoneC: 0xd8f0f0, torch: { br: 0x1f4a52, fi: "rgba(200,255,240,1)", fm: "rgba(40,220,180,.7)", hi: "rgba(80,240,200,.55)", hm: "rgba(20,160,130,.18)" }, alarm: true, title: "가라앉는 기지", sign: ["AQUA ZERO", "DEPTH 3000m", "#3affc8", "4,24,30", "wave"], band: 0 },
+        space: { tech: true, hs: 0, ss: 1, mh: 22, bg: 0x030204, amb: 0x4a3028, ambI: .7, dAmb: 0x3a2418, dAmbI: 1.0, hand: 0xffb878, tl: 0xff9a3a, entr: 0xffe0c0, gi: "rgba(255,240,220,1)", gm: "rgba(255,150,60,.85)", dust: 0xffd8b0, slabEm: 0x1a0c04, pi: "rgba(230,200,180,.75)", pm: "rgba(150,120,100,.35)", grit: 0xc8b8a8, gold: 0xc86a1a, goldEm: 0x3a1a00, back: 0xfff0dc, leaf: 0x4a3a34, leafEm: 0x241408, stoneC: 0xf0e0d0, torch: { br: 0x4a3a34, fi: "rgba(255,230,200,1)", fm: "rgba(255,130,40,.7)", hi: "rgba(255,170,80,.55)", hm: "rgba(255,100,20,.18)" }, alarm: true, title: "고립된 정거장", sign: ["ORION", "STATION  SOS", "#ff9a3a", "30,14,6", "orbit"], band: 0 },
+        magic: { tech: false, hs: 250, ss: 1.05, mh: 215, bg: 0x07040c, amb: 0x4a3068, ambI: .65, dAmb: 0x3a2458, dAmbI: .9, hand: 0xd6a8ff, tl: 0xb27aff, entr: 0xe8d0ff, gi: "rgba(245,230,255,1)", gm: "rgba(180,110,255,.85)", dust: 0xe8c8ff, slabEm: 0x180a28, pi: "rgba(210,185,230,.75)", pm: "rgba(130,100,160,.35)", grit: 0xcdb8e8, gold: 0xb89a2a, goldEm: 0x2a1a38, back: 0xf4e6ff, leaf: 0x4a2c78, leafEm: 0x1a0c38, stoneC: 0xe0d0f0, torch: { br: 0x3a2a50, fi: "rgba(240,220,255,1)", fm: "rgba(170,100,255,.7)", hi: "rgba(190,130,255,.55)", hm: "rgba(130,60,220,.18)" }, alarm: false, title: "깨어난 금서", sign: null, band: 0x9a7aca }
+    };
+    var CUR = PAL.pyramid;
+    function pal(id) { CUR = PAL[id] || PAL.pyramid; return CUR; }
+
     function stoneTex(hue, sat, lig, repX, repY) {
+        hue = hue + CUR.hs; sat = Math.min(100, sat * CUR.ss);
         var c = document.createElement("canvas"); c.width = c.height = 256;
         var x = c.getContext("2d");
         x.fillStyle = "hsl(" + hue + "," + sat + "%," + (lig - 8) + "%)"; x.fillRect(0, 0, 256, 256);
@@ -99,6 +111,7 @@ var Intro = (function () {
     }
 
     function metalTex(hue, lig, repX, repY) {      // 연구소 금속 패널
+        hue = CUR.mh + (hue - 215);
         var c = document.createElement("canvas"); c.width = c.height = 256;
         var x = c.getContext("2d");
         x.fillStyle = "hsl(" + hue + ",22%," + (lig - 6) + "%)"; x.fillRect(0, 0, 256, 256);
@@ -112,14 +125,17 @@ var Intro = (function () {
         t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repX || 1, repY || 1);
         return t;
     }
-    function signTex() {                      // 벽의 연구소 표지판 + 시계 도안
+    function signTex() {                      // 벽의 표지판 (시나리오마다 문구·색이 다르다)
+        var sc = CUR.sign || ["TIME LAB", "CHRONOS", "#6af0ff", "8,20,40"];
         var c = document.createElement("canvas"); c.width = 256; c.height = 128;
         var x = c.getContext("2d");
-        x.fillStyle = "rgba(8,20,40,.85)"; x.fillRect(0, 0, 256, 128);
-        x.strokeStyle = "#6af0ff"; x.lineWidth = 4; x.shadowColor = "#6af0ff"; x.shadowBlur = 10; x.strokeRect(6, 6, 244, 116);
-        x.beginPath(); x.arc(64, 64, 34, 0, 6.3); x.stroke(); x.beginPath(); x.moveTo(64, 64); x.lineTo(64, 40); x.moveTo(64, 64); x.lineTo(82, 70); x.stroke();
-        x.fillStyle = "#6af0ff"; x.font = "bold 26px sans-serif"; x.textAlign = "left"; x.textBaseline = "middle";
-        x.fillText("TIME LAB", 112, 50); x.font = "18px sans-serif"; x.fillText("CHRONOS", 112, 84);
+        x.fillStyle = "rgba(" + sc[3] + ",.85)"; x.fillRect(0, 0, 256, 128);
+        x.strokeStyle = sc[2]; x.lineWidth = 4; x.shadowColor = sc[2]; x.shadowBlur = 10; x.strokeRect(6, 6, 244, 116);
+        if (sc[4] === "wave") { for (var w = 0; w < 3; w++) { x.beginPath(); for (var u = 0; u <= 60; u += 4) { var yy = 44 + w * 20 + Math.sin((u + w * 14) / 9) * 5; if (u) x.lineTo(34 + u, yy); else x.moveTo(34, yy); } x.stroke(); } }
+        else if (sc[4] === "orbit") { x.beginPath(); x.arc(64, 64, 14, 0, 6.3); x.fill(); x.beginPath(); x.ellipse(64, 64, 34, 13, -.5, 0, 6.3); x.stroke(); }
+        else { x.beginPath(); x.arc(64, 64, 34, 0, 6.3); x.stroke(); x.beginPath(); x.moveTo(64, 64); x.lineTo(64, 40); x.moveTo(64, 64); x.lineTo(82, 70); x.stroke(); }
+        x.fillStyle = sc[2]; x.font = "bold 24px sans-serif"; x.textAlign = "left"; x.textBaseline = "middle";
+        x.fillText(sc[0], 112, 50); x.font = "16px sans-serif"; x.fillText(sc[1], 112, 84);
         return new THREE.CanvasTexture(c);
     }
     function hazardTex() {
@@ -236,10 +252,10 @@ var Intro = (function () {
     function addTorch(scene, x, y, z, side, lights, flames, cool) {
         var br = new THREE.Mesh(new THREE.CylinderGeometry(.05, .07, .55, 8), new THREE.MeshLambertMaterial({ color: 0x2b1b0c }));
         br.position.set(x, y - .1, z); br.rotation.z = side * .25; scene.add(br);
-        if (cool) { br.material.color.setHex(0x2a3550); br.scale.set(.6, 1, .6); }
-        var fl = new THREE.Sprite(new THREE.SpriteMaterial({ map: cool ? glowTex("rgba(210,245,255,1)", "rgba(60,180,255,.7)") : glowTex("rgba(255,240,170,1)", "rgba(255,150,30,.7)"), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+        if (cool) { br.material.color.setHex(cool.br); br.scale.set(.6, 1, .6); }
+        var fl = new THREE.Sprite(new THREE.SpriteMaterial({ map: cool ? glowTex(cool.fi, cool.fm) : glowTex("rgba(255,240,170,1)", "rgba(255,150,30,.7)"), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
         fl.position.set(x - side * .05, y + .28, z); fl.scale.set(.5, .8, 1); scene.add(fl);
-        var halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: cool ? glowTex("rgba(90,200,255,.55)", "rgba(40,120,255,.18)") : glowTex("rgba(255,170,60,.55)", "rgba(255,110,20,.18)"), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+        var halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: cool ? glowTex(cool.hi, cool.hm) : glowTex("rgba(255,170,60,.55)", "rgba(255,110,20,.18)"), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
         halo.position.copy(fl.position); halo.scale.set(3.2, 3.2, 1); scene.add(halo);
         flames.push({ fl: fl, halo: halo, seed: z * 3.1 + x });
         return fl.position;
@@ -253,11 +269,11 @@ var Intro = (function () {
 
     /* ============ 처음 장면: 피라미드 복도 ============ */
     function play(host, lines, onDone, opt) {
-        var READY = 22.5, lab = !!(opt && opt.scenario === "lab");
+        var READY = 22.5, PL = pal(opt && opt.scenario), lab = PL.tech;
         stage({
             lines: lines, times: [1.8, 6.6, 15.9, 18.6], ready: READY, goText: "탐험 시작 ▶", onDone: onDone, seek: opt && opt.seek,
             build: function (scene, camera, ctl) {
-                var BG = lab ? 0x02040a : 0x050302;
+                var BG = PL.bg;
                 scene.background = new THREE.Color(BG);
                 scene.fog = new THREE.Fog(BG, 1.5, 22);
                 var L = 64, W = 4, H = 4;
@@ -280,26 +296,26 @@ var Intro = (function () {
 
                 // 횃불
                 var flames = [], torchPos = [];
-                for (i = 0; i < 10; i++) { var sd = i % 2 ? 1 : -1; torchPos.push(addTorch(scene, sd * 1.7, 2.3, -4 - i * 5.2, sd, null, flames, lab)); }
-                var amb = new THREE.AmbientLight(lab ? 0x2a3a5a : 0x4a3418, lab ? 0.7 : 0.55); scene.add(amb);
-                var hand = new THREE.PointLight(lab ? 0x8ad8ff : 0xffa850, 1.5, 11, 2); scene.add(hand);
-                var tl = [new THREE.PointLight(lab ? 0x4ac0ff : 0xff9a3c, 1.3, 10, 2), new THREE.PointLight(lab ? 0x4ac0ff : 0xff9a3c, 1.1, 10, 2)]; tl.forEach(function (l) { scene.add(l); });
-                var entr = new THREE.PointLight(lab ? 0xcfe8ff : 0xffc27a, 2.4, 14, 2); entr.position.set(0, 2, 2.2); scene.add(entr);
+                for (i = 0; i < 10; i++) { var sd = i % 2 ? 1 : -1; torchPos.push(addTorch(scene, sd * 1.7, 2.3, -4 - i * 5.2, sd, null, flames, PL.torch)); }
+                var amb = new THREE.AmbientLight(PL.amb, PL.ambI); scene.add(amb);
+                var hand = new THREE.PointLight(PL.hand, 1.5, 11, 2); scene.add(hand);
+                var tl = [new THREE.PointLight(PL.tl, 1.3, 10, 2), new THREE.PointLight(PL.tl, 1.1, 10, 2)]; tl.forEach(function (l) { scene.add(l); });
+                var entr = new THREE.PointLight(PL.entr, 2.4, 14, 2); entr.position.set(0, 2, 2.2); scene.add(entr);
                 // 입구의 노을빛
-                var gl = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ map: lab ? glowTex("rgba(225,245,255,1)", "rgba(90,170,255,.85)") : glowTex("rgba(255,236,190,1)", "rgba(255,150,70,.85)"), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+                var gl = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ map: glowTex(PL.gi, PL.gm), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
                 gl.position.set(0, 2.1, 2.9); gl.rotation.y = Math.PI; gl.material.side = THREE.DoubleSide; scene.add(gl);
                 // 먼지
                 var N = 420, pos = new Float32Array(N * 3);
                 for (i = 0; i < N; i++) { pos[i * 3] = (rnd(i) - .5) * 3.6; pos[i * 3 + 1] = rnd(i + 50) * 3.8; pos[i * 3 + 2] = 3 - rnd(i + 99) * 40; }
                 var dg = new THREE.BufferGeometry(); dg.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-                var dust = new THREE.Points(dg, new THREE.PointsMaterial({ color: lab ? 0xb8e0ff : 0xffe2b0, size: .045, transparent: true, opacity: .5, blending: THREE.AdditiveBlending, depthWrite: false })); scene.add(dust);
+                var dust = new THREE.Points(dg, new THREE.PointsMaterial({ color: PL.dust, size: .045, transparent: true, opacity: .5, blending: THREE.AdditiveBlending, depthWrite: false })); scene.add(dust);
                 // 떨어지는 돌문
                 var slabTex = lab ? metalTex(210, 26, 2, 3) : stoneTex(35, 25, 30, 1, 1);
-                var slab = new THREE.Mesh(new THREE.BoxGeometry(W + .1, H + .2, 1.3), new THREE.MeshLambertMaterial({ map: slabTex, color: 0xc8b8a0, emissive: lab ? 0x0a1220 : 0x241a0e })); slab.position.set(0, 10, -15.6); scene.add(slab);
-                var bands = new THREE.Mesh(new THREE.BoxGeometry(W + .12, lab ? .3 : .12, 1.34), lab ? new THREE.MeshBasicMaterial({ map: hazardTex() }) : new THREE.MeshBasicMaterial({ color: 0x8a6a2a })); slab.add(bands); bands.position.y = .8;
+                var slab = new THREE.Mesh(new THREE.BoxGeometry(W + .1, H + .2, 1.3), new THREE.MeshLambertMaterial({ map: slabTex, color: 0xc8b8a0, emissive: PL.slabEm })); slab.position.set(0, 10, -15.6); scene.add(slab);
+                var bands = new THREE.Mesh(new THREE.BoxGeometry(W + .12, lab ? .3 : .12, 1.34), lab ? new THREE.MeshBasicMaterial({ map: hazardTex() }) : new THREE.MeshBasicMaterial({ color: PL.band || 0x8a6a2a })); slab.add(bands); bands.position.y = .8;
                 var bands2 = bands.clone(); bands2.position.y = -.8; slab.add(bands2);
                 // 먼지 구름(충격)
-                var puffs = [], pt = lab ? glowTex("rgba(190,215,240,.75)", "rgba(110,140,175,.35)") : glowTex("rgba(210,185,150,.75)", "rgba(150,125,95,.35)");
+                var puffs = [], pt = glowTex(PL.pi, PL.pm);
                 for (i = 0; i < 16; i++) {
                     var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: pt, transparent: true, depthWrite: false, opacity: 0 }));
                     scene.add(sp); puffs.push({ s: sp, a: rnd(i) * 6.28, v: .8 + rnd(i + 3) * 2.4, y: rnd(i + 7) * 2.4 });
@@ -307,7 +323,7 @@ var Intro = (function () {
                 var fall = []; // 천장에서 떨어지는 부스러기
                 var gN = 120, gpos = new Float32Array(gN * 3);
                 var gg = new THREE.BufferGeometry(); gg.setAttribute("position", new THREE.BufferAttribute(gpos, 3));
-                var grit = new THREE.Points(gg, new THREE.PointsMaterial({ color: lab ? 0xaab8cc : 0xcdb48a, size: .06, transparent: true, opacity: .8, depthWrite: false })); scene.add(grit);
+                var grit = new THREE.Points(gg, new THREE.PointsMaterial({ color: PL.grit, size: .06, transparent: true, opacity: .8, depthWrite: false })); scene.add(grit);
 
                 var alarm = new THREE.PointLight(0xff2a2a, 0, 14, 2); scene.add(alarm);
                 var TS = 16.0;              // 돌문이 바닥에 닿는 시각
@@ -316,7 +332,7 @@ var Intro = (function () {
                 return {
                     update: function (t, ta) {
                         flickerFlames(flames, ta);
-                        if (lab) { var on = t > TS - .3 ? (Math.sin(ta * 9) > 0 ? 1 : .15) : 0; alarm.intensity = 2.6 * on; alarm.position.set(0, 3.3, camera.position.z - 3); }
+                        if (PL.alarm) { var on = t > TS - .3 ? (Math.sin(ta * 9) > 0 ? 1 : .15) : 0; alarm.intensity = 2.6 * on; alarm.position.set(0, 3.3, camera.position.z - 3); }
                         // 카메라: 걸어 들어감 → 멈춤 → 뒤돌아봄 → 돌문
                         var walk = ss(0.5, 13.4, t), z = 1.0 - walk * 26 * (0.6 + 0.4 * walk) / 1.0;
                         z = 1.0 - (26) * walk;
@@ -361,7 +377,7 @@ var Intro = (function () {
                         }
                         ga.needsUpdate = true; grit.visible = t > 12.6;
                         // 제목 카드와 밝기
-                        ctl.title(t > .6 && t < 3.6, lab ? "멈춰 버린 시간" : "피라미드의 비밀", "탈 출 아 카 데 미" + (opt && opt.subject ? "  ·  " + String(opt.subject).split("").join(" ") : ""));
+                        ctl.title(t > .6 && t < 3.6, PL.title, "탈 출 아 카 데 미" + (opt && opt.subject ? "  ·  " + String(opt.subject).split("").join(" ") : ""));
                         ctl.fade(1 - ss(0, 1.5, t));
                         ctl.flash(t >= TS && t < TS + .25 ? .5 * (1 - (t - TS) / .25) : 0);
                     },
@@ -373,7 +389,7 @@ var Intro = (function () {
 
     /* ============ 방 이동 장면: 열쇠 조각 → 문 열림 ============ */
     function door(host, opt, onDone, o2) {
-        var th = opt.theme || { bg: "#2a1d0e", glow: "#ffd54a", name: "", emoji: "" }, lab = opt.scenario === "lab";
+        var th = opt.theme || { bg: "#2a1d0e", glow: "#ffd54a", name: "", emoji: "" }, PL = pal(opt.scenario), lab = PL.tech;
         var READY = opt.last ? 9.0 : 10.2;
         var title = opt.last ? th.emoji + "  " + th.name : "방 " + opt.roomNo + "  ·  " + th.name;
         stage({
@@ -388,20 +404,20 @@ var Intro = (function () {
                 var floorT = lab ? metalTex(220, 16, 4, 6) : stoneTex(32, 28, 22, 4, 6);
                 var floor = new THREE.Mesh(new THREE.PlaneGeometry(11, 20), new THREE.MeshLambertMaterial({ map: floorT })); floor.rotation.x = -Math.PI / 2; floor.position.set(0, .01, -8); scene.add(floor);
                 // 문틀 + 문짝
-                var gold = new THREE.MeshLambertMaterial({ color: lab ? 0x3a90b0 : 0xb8861b, emissive: lab ? 0x0a3a50 : 0x2a1a00 });
-                var stone = new THREE.MeshLambertMaterial({ map: lab ? metalTex(215, 30, 1, 2) : stoneTex(34, 22, 34, 1, 2), color: lab ? 0xffffff : 0xcfc2ac });
+                var gold = new THREE.MeshLambertMaterial({ color: PL.gold, emissive: PL.goldEm });
+                var stone = new THREE.MeshLambertMaterial({ map: lab ? metalTex(215, 30, 1, 2) : stoneTex(34, 22, 34, 1, 2), color: PL.stoneC });
                 var DZ = -8;
                 [[-2.3, 0], [2.3, 0]].forEach(function (p) { var c = new THREE.Mesh(new THREE.BoxGeometry(.9, 5, .9), stone); c.position.set(p[0], 2.5, DZ + .1); scene.add(c); var g2 = new THREE.Mesh(new THREE.BoxGeometry(.12, 5.02, .95), gold); g2.position.set(p[0] + (p[0] < 0 ? .45 : -.45), 2.5, DZ + .1); scene.add(g2); });
                 var lint = new THREE.Mesh(new THREE.BoxGeometry(5.5, .9, .9), stone); lint.position.set(0, 4.7, DZ + .1); scene.add(lint);
                 var lg = new THREE.Mesh(new THREE.BoxGeometry(4.7, .12, .95), gold); lg.position.set(0, 4.22, DZ + .1); scene.add(lg);
                 // 문 뒤의 빛
-                var back = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 4.3), new THREE.MeshBasicMaterial({ color: lab ? 0xd8f4ff : 0xfff1c8 })); back.position.set(0, 2.15, DZ - 2.2); scene.add(back);
+                var back = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 4.3), new THREE.MeshBasicMaterial({ color: PL.back })); back.position.set(0, 2.15, DZ - 2.2); scene.add(back);
                 var wallM = new THREE.MeshLambertMaterial({ map: lab ? metalTex(215, 26, 3, 2.4) : stoneTex(33, 28, 30, 3, 2.4), color: bg.clone().lerp(new THREE.Color(0xffffff), .5) });
                 [[-4.125, 2.75, 6.4, 3.2], [4.125, 2.75, 6.4, 3.2]].forEach(function (w) { var m = new THREE.Mesh(new THREE.BoxGeometry(w[1], w[2], .5), wallM); m.position.set(w[0], w[3], DZ - .1); scene.add(m); });
                 var topW = new THREE.Mesh(new THREE.BoxGeometry(5.5, 2, .5), wallM); topW.position.set(0, 5.4, DZ - .1); scene.add(topW);
                 var doorGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex("rgba(255,244,200,1)", "rgba(255,200,90,.55)"), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0 })); doorGlow.position.set(0, 2.3, DZ + .6); doorGlow.scale.set(7, 7, 1); scene.add(doorGlow);
                 var doorTex = stoneTex(36, 24, 26, 1, 2);
-                var leafMat = new THREE.MeshLambertMaterial({ color: lab ? 0x2a3a5a : 0x8c6a30, emissive: lab ? 0x0a1a30 : 0x24160a });
+                var leafMat = new THREE.MeshLambertMaterial({ color: PL.leaf, emissive: PL.leafEm });
                 var leaves = [-1, 1].map(function (s) {
                     var g = new THREE.Group();
                     var m = new THREE.Mesh(new THREE.BoxGeometry(2.05, 4.3, .35), leafMat); g.add(m);
@@ -416,12 +432,12 @@ var Intro = (function () {
                 var sockGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex("rgba(255,240,170,1)", "rgba(255,180,50,.6)"), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0 })); sockGlow.position.set(0, 2.15, DZ + .3); sockGlow.scale.set(2.6, 2.6, 1); scene.add(sockGlow);
                 // 횃불
                 var flames = [];
-                [[-3.6, -3.5], [3.6, -3.5], [-3.6, -7], [3.6, -7]].forEach(function (p) { var s = p[0] < 0 ? -1 : 1; addTorch(scene, p[0] * (Math.abs(p[1]) > 5 ? 1.35 / 1.35 : 1), 2.6, p[1], s, null, flames, lab); });
+                [[-3.6, -3.5], [3.6, -3.5], [-3.6, -7], [3.6, -7]].forEach(function (p) { var s = p[0] < 0 ? -1 : 1; addTorch(scene, p[0] * (Math.abs(p[1]) > 5 ? 1.35 / 1.35 : 1), 2.6, p[1], s, null, flames, PL.torch); });
                 // 조명
-                var amb = new THREE.AmbientLight(lab ? 0x1a2a44 : 0x3a2a18, lab ? 1.0 : .8); scene.add(amb);
+                var amb = new THREE.AmbientLight(PL.dAmb, PL.dAmbI); scene.add(amb);
                 var key = new THREE.PointLight(glow.getHex(), 1.3, 16, 2); key.position.set(0, 3.2, -1.5); scene.add(key);
-                var tl1 = new THREE.PointLight(lab ? 0x4ac0ff : 0xff9a3c, 1.1, 10, 2); tl1.position.set(-3.2, 2.7, -3.5); scene.add(tl1);
-                var tl2 = new THREE.PointLight(lab ? 0x4ac0ff : 0xff9a3c, 1.1, 10, 2); tl2.position.set(3.2, 2.7, -3.5); scene.add(tl2);
+                var tl1 = new THREE.PointLight(PL.tl, 1.1, 10, 2); tl1.position.set(-3.2, 2.7, -3.5); scene.add(tl1);
+                var tl2 = new THREE.PointLight(PL.tl, 1.1, 10, 2); tl2.position.set(3.2, 2.7, -3.5); scene.add(tl2);
                 var behind = new THREE.PointLight(0xffe2a0, 0, 20, 2); behind.position.set(0, 2.4, DZ - 1.4); scene.add(behind);
                 // 숫자(열쇠 조각)
                 var digit = new THREE.Sprite(new THREE.SpriteMaterial({ map: numTex(String(opt.digit)), transparent: true, depthWrite: false, depthTest: false, blending: THREE.NormalBlending, opacity: 0 })); scene.add(digit);
@@ -433,7 +449,7 @@ var Intro = (function () {
                 var dN = 260, dp = new Float32Array(dN * 3);
                 for (i = 0; i < dN; i++) { dp[i * 3] = (rnd(i) - .5) * 9; dp[i * 3 + 1] = rnd(i + 31) * 5.6; dp[i * 3 + 2] = -rnd(i + 77) * 16 + 1; }
                 var dg = new THREE.BufferGeometry(); dg.setAttribute("position", new THREE.BufferAttribute(dp, 3));
-                scene.add(new THREE.Points(dg, new THREE.PointsMaterial({ color: lab ? 0xb8e0ff : 0xffe2b0, size: .04, transparent: true, opacity: .45, blending: THREE.AdditiveBlending, depthWrite: false })));
+                scene.add(new THREE.Points(dg, new THREE.PointsMaterial({ color: PL.dust, size: .04, transparent: true, opacity: .45, blending: THREE.AdditiveBlending, depthWrite: false })));
 
                 var HIT = 3.5, OPEN0 = 4.2, OPEN1 = 7.6;
                 return {
