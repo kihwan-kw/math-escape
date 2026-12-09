@@ -223,6 +223,50 @@
             }
         }
 
+        /* 분수 입력칸 */
+        #fracRow {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin: 6px 0;
+        }
+
+        #fracRow .fbox {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+
+        #fracRow .fbox input {
+            width: 5.4em;
+            text-align: center;
+            font-size: 20px;
+            padding: 8px 6px;
+        }
+
+        #fracRow .fbar {
+            width: 100%;
+            height: 3px;
+            background: currentColor;
+            border-radius: 2px;
+            opacity: .8;
+        }
+
+        #fracRow #fsign {
+            min-width: 44px;
+            font-size: 24px;
+            font-weight: 800;
+            padding: 6px 10px;
+        }
+
+        #fracHelp {
+            font-size: 13px;
+            color: var(--muted);
+            margin: 2px 0 6px;
+        }
+
         /* 그림 */
         #pimg {
             display: block;
@@ -1262,6 +1306,21 @@
                             <input type="text" id="answer" placeholder="답을 입력하세요">
                             <button id="submit">제출</button>
                         </div>
+                        <div id="fracBox" class="hidden">
+                            <div id="fracHelp">분수로 답해요. 위 칸에 <b>분자</b>, 아래 칸에 <b>분모</b>를 써 주세요. (더 줄일 수 있으면 약분해서 써요)
+                            </div>
+                            <div id="fracRow">
+                                <button id="fsign" type="button" title="부호 바꾸기" aria-label="부호 바꾸기">＋</button>
+                                <span class="fbox">
+                                    <input type="text" id="fnum" inputmode="numeric" autocomplete="off" placeholder="분자"
+                                        aria-label="분자">
+                                    <span class="fbar"></span>
+                                    <input type="text" id="fden" inputmode="numeric" autocomplete="off" placeholder="분모"
+                                        aria-label="분모">
+                                </span>
+                                <button id="fsubmit" type="button">제출</button>
+                            </div>
+                        </div>
                         <div id="result"></div>
                     </div>
                 </div>
@@ -1632,7 +1691,8 @@
                 // (방은 카드 뒤에서 계속 돌아간다)
                 if (window.innerWidth < 860) setTimeout(function () { if (!$("qpanel").classList.contains("hidden") && window.Rooms3D) Rooms3D.pause(true); }, 900);
             } else if (p.image) {
-                pimg.src = "images/" + p.image;
+                // 시트에 <svg ...> 그림을 직접 적어 두면 그대로 보여 준다 (파일 올리기 불필요)
+                pimg.src = /^\s*<svg/i.test(p.image) ? "data:image/svg+xml;charset=utf-8," + encodeURIComponent(p.image) : "images/" + p.image;
                 pimg.classList.remove("hidden");
             }
 
@@ -1649,11 +1709,41 @@
                     b.addEventListener("click", function () { judge(String(i + 1)); });
                     box.appendChild(b);
                 });
+            } else if (isFracProblem(p)) {
+                // 답이 분수인 문제: 분자/분모 칸 두 개로 입력 (1/4 같은 글자를 직접 치지 않아도 된다)
+                inputRow.classList.add("hidden");
+                $("fracBox").classList.remove("hidden");
+                $("fnum").value = ""; $("fden").value = ""; fneg = false; $("fsign").textContent = "＋";
             } else {
                 inputRow.classList.remove("hidden");
                 $("answer").value = "";
             }
+            if (!isFracProblem(p)) $("fracBox").classList.add("hidden");
         }
+
+        // 정답 칸의 첫 값이 a/b 꼴이면 분수 문제다. (예: 3/5 또는 3/5|0.6)
+        var fneg = false;
+        function isFracProblem(p) {
+            return !!p && p.type !== "객관식" && /^\s*-?\d+\s*\/\s*\d+\s*$/.test(String(p.answer).split("|")[0]);
+        }
+        function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { var t = a % b; a = b; b = t; } return a; }
+        function checkFrac() {
+            var n = $("fnum").value.replace(/\s+/g, ""), d = $("fden").value.replace(/\s+/g, ""), result = $("result");
+            if (!/^\d+$/.test(n) || !/^\d+$/.test(d)) { result.style.color = "#a8321f"; result.textContent = "분자와 분모에 숫자를 모두 써 주세요."; return; }
+            var a = parseInt(n, 10), b = parseInt(d, 10);
+            if (b === 0) { result.style.color = "#a8321f"; result.textContent = "분모는 0이 될 수 없어요."; return; }
+            var inp = (fneg && a !== 0 ? "-" : "") + a + "/" + b;
+            // 값이 맞아도 약분이 덜 됐으면 맞힌 것으로 보지 않고 한 번 더 줄여 보게 한다 (틀린 횟수에도 넣지 않음)
+            if (gcd(a, b) > 1 && isCorrect(inp, problems[idx].answer)) {
+                result.style.color = "#8a5a00"; result.textContent = "값은 맞아요! 😊 분자와 분모를 더 약분해서 써 주세요.";
+                return;
+            }
+            judge(inp);
+        }
+        $("fsign").addEventListener("click", function () { fneg = !fneg; $("fsign").textContent = fneg ? "－" : "＋"; });
+        $("fsubmit").addEventListener("click", checkFrac);
+        $("fnum").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); $("fden").focus(); } });
+        $("fden").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); checkFrac(); } });
 
         // 카드를 날려 보낸 뒤 숨긴다 (cb: 사라진 다음에 할 일)
         function flyOutPanel(cb) {

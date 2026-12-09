@@ -279,19 +279,32 @@ var Escape = (function () {
     function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var k = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[k]; a[k] = t; } return a; }
     function levelNum(p) { var s = String(p.level || ""); return s.indexOf("하") >= 0 ? 1 : (s.indexOf("중") >= 0 ? 2 : (s.indexOf("상") >= 0 ? 3 : 2)); }
     function pickSet(pool, count) {
-        var n = Math.min(count, pool.length), units = [], by = {};
-        pool.forEach(function (p) { if (!by[p.unit]) { by[p.unit] = []; units.push(p.unit); } by[p.unit].push(p); });
-        units.forEach(function (u) { by[u] = shuffle(by[u]); });
-        var chosen = [], round = 0, order = shuffle(units);
-        while (chosen.length < n) {                                // 단원을 돌아가며 한 문제씩 뽑는다
-            var took = false;
-            for (var i = 0; i < order.length && chosen.length < n; i++) {
-                var q = by[order[i]][round]; if (q) { chosen.push(q); took = true; }
+        // 난이도 배분: 앞쪽 방은 쉽게(하), 가운데는 보통(중), 마지막 방은 어렵게(상). 단원은 고르게 섞는다.
+        var n = Math.min(count, pool.length);
+        var nLow = Math.round(n * 0.3), nHigh = Math.round(n * 0.3), nMid = n - nLow - nHigh;
+        var want = { 1: nLow, 2: nMid, 3: nHigh }, rest = { 1: [], 2: [], 3: [] }, got = { 1: [], 2: [], 3: [] }, used = {};
+        shuffle(pool).forEach(function (p) { rest[levelNum(p)].push(p); });
+        function take(L, k) {                                   // 아직 덜 쓴 단원의 문제부터 하나씩 뽑는다
+            while (k > 0 && rest[L].length) {
+                var min = 1e9, i;
+                rest[L].forEach(function (p) { var u = used[p.unit] || 0; if (u < min) min = u; });
+                var cand = []; rest[L].forEach(function (p, j) { if ((used[p.unit] || 0) === min) cand.push(j); });
+                i = cand[Math.floor(Math.random() * cand.length)];
+                var q = rest[L].splice(i, 1)[0];
+                used[q.unit] = (used[q.unit] || 0) + 1; got[L].push(q); k--;
             }
-            if (!took) break;
-            round++;
+            return k;                                             // 못 채운 개수
         }
-        return shuffle(chosen).sort(function (a, b) { return levelNum(a) - levelNum(b); });   // 정렬은 안정적이라 같은 난이도는 섞인 순서 유지
+        var lack = { 1: take(1, want[1]), 2: take(2, want[2]), 3: take(3, want[3]) };
+        // 모자란 난이도는 가까운 난이도로 채운다 (하→중→상, 상→중→하, 중→남은 쪽)
+        var order = { 1: [2, 3], 2: [3, 1], 3: [2, 1] };
+        [1, 2, 3].forEach(function (L) {
+            var k = lack[L];
+            order[L].forEach(function (M) { if (k > 0) { var before = got[M].length; k = take(M, k); } });
+        });
+        var out = [];
+        [1, 2, 3].forEach(function (L) { out = out.concat(shuffle(got[L])); });
+        return out.sort(function (a, b) { return levelNum(a) - levelNum(b); });   // 정렬은 안정적: 쉬운 문제부터, 같은 난이도 안에서는 섞인 순서
     }
 
     var api = {
