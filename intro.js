@@ -164,14 +164,18 @@ var Intro = (function () {
             if (i === capIdx) return; capIdx = i;
             cap.innerHTML = i >= 0 ? "<span></span>" : "";
             if (i >= 0) cap.firstChild.textContent = lines[i];
+            if (i >= 0 && window.Sfx) Sfx.play("caption");
         }
         var lastTitle = "";
         function setTitle(on, b, i) {
             var key = b + "|" + i;
             if (b != null && key !== lastTitle) { lastTitle = key; ttl.querySelector("b").textContent = b; ttl.querySelector("i").textContent = i || ""; }
+            if (!lastOn && on && window.Sfx) Sfx.play("title");
+            lastOn = !!on;
             ttl.classList.toggle("on", !!on);
         }
-        var ctl = { flash: function (v) { flash.style.opacity = v; }, title: setTitle, fade: function (v) { fade.style.transition = "none"; fade.style.opacity = v; } };
+        var lastOn = false, flashOn = false;
+        var ctl = { flash: function (v) { if (v > 0.6 && !flashOn && window.Sfx) Sfx.play("flash"); flashOn = v > 0.6; flash.style.opacity = v; }, title: setTitle, fade: function (v) { fade.style.transition = "none"; fade.style.opacity = v; } };
 
         function ready() {
             if (goBtn) return;
@@ -195,6 +199,7 @@ var Intro = (function () {
         }
         function finish() {
             if (done) return; done = true;
+            if (window.Sfx) { Sfx.play("go"); Sfx.music(null); }
             fade.style.transition = "opacity .45s"; fade.style.opacity = 1;
             setTimeout(function () { dispose(); cfg.onDone(); }, 480);
         }
@@ -232,6 +237,7 @@ var Intro = (function () {
         }
 
         var seek = cfg.seek;                          // 시험용: 고정 시각
+        if (seek == null && window.Sfx) { Sfx.music(cfg.music || "intro"); if (cfg.door) Sfx.play("door"); else Sfx.play("rumble"); }
         function frame() {
             raf = requestAnimationFrame(frame);
             if (done) return;
@@ -271,7 +277,7 @@ var Intro = (function () {
     function play(host, lines, onDone, opt) {
         var READY = 22.5, PL = pal(opt && opt.scenario), lab = PL.tech;
         stage({
-            lines: lines, times: [1.8, 6.6, 15.9, 18.6], ready: READY, goText: "탐험 시작 ▶", onDone: onDone, seek: opt && opt.seek,
+            music: "intro", lines: lines, times: [1.8, 6.6, 15.9, 18.6], ready: READY, goText: "탐험 시작 ▶", onDone: onDone, seek: opt && opt.seek,
             build: function (scene, camera, ctl) {
                 var BG = PL.bg;
                 scene.background = new THREE.Color(BG);
@@ -393,7 +399,7 @@ var Intro = (function () {
         var READY = opt.last ? 9.0 : 10.2;
         var title = opt.last ? th.emoji + "  " + th.name : "방 " + opt.roomNo + "  ·  " + th.name;
         stage({
-            lines: opt.lines, times: opt.last ? [.6, 3.8, 6.2] : [.6, 3.8, 6.6], ready: READY, goText: opt.last ? "자물쇠로 가기 ▶" : "다음 방으로 ▶", onDone: onDone, seek: o2 && o2.seek,
+            door: true, music: "intro", lines: opt.lines, times: opt.last ? [.6, 3.8, 6.2] : [.6, 3.8, 6.6], ready: READY, goText: opt.last ? "자물쇠로 가기 ▶" : "다음 방으로 ▶", onDone: onDone, seek: o2 && o2.seek,
             build: function (scene, camera, ctl) {
                 var i, bg = new THREE.Color(th.bg), glow = new THREE.Color(th.glow);
                 scene.background = new THREE.Color(0x040302);

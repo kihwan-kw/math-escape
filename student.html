@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ko">
 
 <head>
@@ -590,6 +590,17 @@
             padding: 10px 14px;
         }
 
+        .choice.picked {
+            background: #ffe9a8;
+            border-color: var(--gold);
+        }
+
+        .choice.bad {
+            background: #f6d9cf;
+            border-color: #c0301f;
+            color: #a8321f;
+        }
+
         .qpanel #choices {
             gap: 8px;
         }
@@ -1029,6 +1040,125 @@
             animation: vfade 1s 2.8s both;
         }
 
+        .victory .vbtn {
+            margin-top: 14px;
+            font-size: 20px;
+            font-weight: 800;
+            padding: 12px 26px;
+            border: 0;
+            border-radius: 999px;
+            background: linear-gradient(#ffe27a, #e0a92a);
+            color: #2a1a02;
+            cursor: pointer;
+            animation: vfade 1s 3s both;
+        }
+
+        #lobbyMsg {
+            margin-top: 8px;
+            text-align: center;
+            font-weight: 700;
+        }
+
+        .lobbyRank {
+            position: absolute;
+            left: 8px;
+            bottom: 8px;
+            width: 190px;
+            max-height: 38%;
+            overflow: hidden;
+            pointer-events: none;
+            background: rgba(20, 10, 4, .6);
+            border: 1px solid rgba(255, 226, 140, .5);
+            border-radius: 12px;
+            padding: 6px 8px;
+            color: #fff8e4;
+            font-size: 14px;
+            font-weight: 700;
+            z-index: 3;
+        }
+
+        .lobbyRank div {
+            display: flex;
+            gap: 6px;
+            padding: 1px 0;
+        }
+
+        .lobbyRank div span:nth-child(2) {
+            flex: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        /* 탈출 로비: 먼저 탈출한 친구들이 모여 있는 곳 */
+        .lobby {
+            margin: 18px auto 0;
+            max-width: 460px;
+            background: rgba(30, 12, 6, .55);
+            border: 2px solid rgba(255, 226, 140, .55);
+            border-radius: 16px;
+            padding: 12px 14px;
+            animation: vfade 1s 2.8s both;
+        }
+
+        .lobby h2 {
+            margin: 0 0 8px;
+            font-size: 19px;
+        }
+
+        .lobby h2 small {
+            font-weight: 600;
+            opacity: .85;
+            margin-left: 6px;
+        }
+
+        .lobby ol {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            max-height: 26vh;
+            overflow-y: auto;
+            text-align: left;
+        }
+
+        .lobby li {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 8px;
+            border-radius: 10px;
+            font-size: 17px;
+            font-weight: 700;
+        }
+
+        .lobby li.me {
+            background: rgba(255, 226, 140, .28);
+        }
+
+        .lobby li .rk {
+            width: 30px;
+            text-align: center;
+        }
+
+        .lobby li .nm {
+            flex: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .lobby li .sc {
+            font-weight: 600;
+            opacity: .9;
+            font-size: 15px;
+        }
+
+        .lobby .none {
+            opacity: .85;
+            font-size: 15px;
+            padding: 6px;
+        }
+
         .victory .conf {
             position: absolute;
             top: -20px;
@@ -1399,9 +1529,23 @@
                         <div class="vstat"><small>오답</small><b id="escWrong"></b></div>
                         <div class="vstat"><small>자물쇠 시도</small><b id="escTries"></b></div>
                     </div>
-                    <div class="wait">친구들이 탈출할 때까지 잠시 기다려 주세요 ⏳</div>
+                    <div class="lobby">
+                        <h2>🏁 탈출 로비<small>탈출 <span id="lobbyCnt">0 / 0</span>명</small></h2>
+                        <ol id="lobbyList"></ol>
+                        <div class="none" id="lobbyNone">친구들이 탈출할 때까지 잠시 기다려 주세요 ⏳</div>
+                    </div>
+                    <button type="button" class="vbtn" id="toLobby">🏠 로비에서 친구들 기다리기</button>
                 </div>
             </div>
+        </div>
+
+        <div id="lobbyBox" class="hidden">
+            <div class="hud"><span>🏠 탈출 로비</span><span>탈출 <b id="lobbyCnt2">0 / 0</b>명</span></div>
+            <div class="stage" id="lobbyStage">
+                <div class="roomview" id="lobbyView"></div>
+                <div class="lobbyRank" id="lobbyRank"></div>
+            </div>
+            <div id="lobbyMsg">왼쪽 화면을 끌면 이동, 오른쪽 화면을 끌면 시선 회전! 점프·달리기 버튼과 😊 이모티콘도 써 보세요.</div>
         </div>
 
         <div id="endBox" class="hidden">
@@ -1414,6 +1558,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
     <script src="solid3d.js"></script>
+    <script src="sfx.js"></script>
     <script src="Rooms3d.js"></script>
     <script src="escape.js"></script>
     <script src="intro.js"></script>
@@ -1445,11 +1590,11 @@
         }
 
         function show(boxId) {
-            ["joinBox", "waitBox", "storyBox", "sceneBox", "gameBox", "lockBox", "escBox", "endBox"].forEach(function (id) {
+            ["joinBox", "waitBox", "storyBox", "sceneBox", "gameBox", "lockBox", "escBox", "lobbyBox", "endBox"].forEach(function (id) {
                 $(id).classList.add("hidden");
             });
             $(boxId).classList.remove("hidden");
-            document.querySelector(".card").classList.toggle("wide", boxId === "gameBox" || boxId === "lockBox");
+            document.querySelector(".card").classList.toggle("wide", boxId === "gameBox" || boxId === "lockBox" || boxId === "lobbyBox");
         }
 
         function fmt(s) {
@@ -1539,6 +1684,21 @@
                 myName = name;
                 meRef.set({ id: sid, name: name, score: 0, progress: 0, total: problems.length, code: key.digits.join("") });
                 meRef.onDisconnect().remove();
+                // 연결이 잠깐 끊겼다 돌아오면 서버가 내 기록을 지워 버리므로, 그 뒤의 update 가 학번·이름 없는 빈 기록을 만들 수 있다.
+                // 그래서 모든 update 에 학번·이름을 항상 같이 넣고, 다시 연결되면 기록 전체를 복구한다.
+                (function (ref, sidv, namev) {
+                    var rawUpdate = ref.update.bind(ref);
+                    ref.update = function (o) { o = o || {}; o.id = sidv; o.name = namev; return rawUpdate(o); };
+                    try {
+                        db.ref(".info/connected").on("value", function (cs) {
+                            if (cs.val() !== true || meRef !== ref || started === false) return;
+                            var full = { total: problems.length, code: key.digits.join(""), progress: idx, score: score };
+                            if (finished) return;
+                            ref.update(full);
+                            ref.onDisconnect().remove();
+                        });
+                    } catch (e) { }
+                })(meRef, sid, name);
 
                 show("waitBox");
                 room.child("status").on("value", onStatus);
@@ -1551,7 +1711,7 @@
             if (status === "playing") {
                 if (!started) { started = true; showStory(); }
             } else if (status === "ended") {
-                if (finished) return;
+                if (finished) { if (inLobby) $("lobbyMsg").textContent = "🎓 수업이 끝났어요. 수고했어요!"; return; }
                 clearInterval(timerId);
                 Solid3D.clear();
                 show("endBox");
@@ -1641,7 +1801,7 @@
         function myKey() { return meRef && meRef.key ? meRef.key : "me"; }
         function sendState(st) {
             if (!avRef) return;
-            try { avRef.update({ n: myName, x: st.x, z: st.z, ry: st.ry, run: st.run, j: st.j, say: st.say, sayT: st.sayT }); } catch (e) { }
+            try { avRef.update({ n: myName, x: st.x, z: st.z, ry: st.ry, run: st.run, j: st.j, y: st.y || 0, rd: st.rd || 0, say: st.say, sayT: st.sayT }); } catch (e) { }
         }
         function leaveAvatars() {
             try {
@@ -1686,6 +1846,7 @@
         }
 
         function showProblem(arrive) {
+            if (window.Sfx) { Sfx.music(scId); Sfx.humStop(); }
             locked = false;
             ensureGood();
             if (idx >= problems.length) { showLock(); return; }
@@ -1728,6 +1889,7 @@
         }
 
         function openPanel() {
+            if (window.Sfx) Sfx.play("panel");
             var p = problems[idx];
             setTex($("question"), p.text);
             $("result").textContent = "";
@@ -1763,7 +1925,13 @@
                     var nb = document.createElement("b"); nb.className = "cn"; nb.textContent = (i + 1) + "번";
                     var tx = document.createElement("span"); setTex(tx, c);
                     b.appendChild(nb); b.appendChild(tx);
-                    b.addEventListener("click", function () { judge(String(i + 1)); });
+                    b.addEventListener("click", function () {
+                        if (locked) return;
+                        [].forEach.call(box.children, function (o) { o.classList.remove("picked", "bad"); });
+                        b.classList.add("picked");
+                        judge(String(i + 1));
+                        if (!locked) b.classList.add("bad");     // 틀린 보기는 빨갛게 표시
+                    });
                     box.appendChild(b);
                 });
             } else if (isFracProblem(p)) {
@@ -1843,6 +2011,7 @@
             if (isCorrect(input, problems[idx].answer)) {
                 locked = true;
                 var j = key.positions.indexOf(idx);
+                if (window.Sfx) { Sfx.play("correct"); if (j >= 0) setTimeout(function () { Sfx.play("key"); }, 450); }
                 result.style.color = "#1d6b3a";
                 idx++; pw = 0;
                 meRef.update({ progress: idx });
@@ -1872,9 +2041,11 @@
                 }, 700);
             } else {
                 wrong++; pw++;
+                if (window.Sfx) Sfx.play("wrong");
                 var pen = 10 * pw; setScore(-pen, "-" + pen);
                 result.textContent = "틀렸습니다. 다시 해 보세요. (" + (-pen) + "점)";
                 result.style.color = "#a8321f";
+                try { result.scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch (e) { }   // 그림이 큰 문제에서도 결과 글이 보이게
                 var qs = $("qpanel"); qs.classList.remove("qin", "shake"); void qs.offsetWidth; qs.classList.add("shake");
             }
         }
@@ -1909,6 +2080,7 @@
 
         var tileJ = -1;
         function press(k) {
+            if (window.Sfx) Sfx.play("tick");
             if (finished) return;
             var msg = $("lockMsg");
             if (k === "⌫") { entered = entered.slice(0, -1); usedT.pop(); renderTiles(); }
@@ -1941,6 +2113,7 @@
                 return;
             }
             lockWrong++; setScore(-20, "-20");
+            lockWrong++; setScore(-20, "-20"); if (window.Sfx) Sfx.play("wrong");
             msg.textContent = "철컥! 번호가 맞지 않아요. (-20점) " + (lockStage === 0 ? "방을 지나온 순서를 떠올려 보세요." : "조각 숫자를 다시 조합해 보세요.");
             msg.style.color = "#a8321f";
             var d = $("dial");
@@ -2039,6 +2212,58 @@
             $("lockMsg").textContent = "";
         }
 
+        // ---------- 탈출 로비 ----------
+        // 같은 방(room)의 players 에서 done:true 인 친구만 모아 점수 높은 순으로 보여 준다. 누가 탈출할 때마다 저절로 갱신된다.
+        var lobbyRef = null;
+        function startLobby() {
+            if (!room || lobbyRef) return;
+            lobbyRef = room.child("players");
+            lobbyRef.on("value", function (snap) {
+                var arr = [], all = 0;
+                snap.forEach(function (c) {
+                    var v = c.val() || {};
+                    all++;
+                    if (v.done) arr.push({ key: c.key, name: v.name || "?", score: v.score || 0, time: v.time || 0 });
+                });
+                arr.sort(function (a, b) { return b.score !== a.score ? b.score - a.score : a.time - b.time; });
+                var ol = $("lobbyList"), medal = ["🥇", "🥈", "🥉"];
+                ol.innerHTML = "";
+                arr.forEach(function (p, i) {
+                    var li = document.createElement("li");
+                    if (p.key === myKey()) li.className = "me";
+                    var rk = document.createElement("span"); rk.className = "rk"; rk.textContent = medal[i] || (i + 1);
+                    var nm = document.createElement("span"); nm.className = "nm"; nm.textContent = p.name;
+                    var sc = document.createElement("span"); sc.className = "sc"; sc.textContent = p.score + "점 · " + fmt(p.time);
+                    li.appendChild(rk); li.appendChild(nm); li.appendChild(sc);
+                    ol.appendChild(li);
+                });
+                $("lobbyCnt").textContent = arr.length + " / " + all;
+                $("lobbyCnt2").textContent = arr.length + " / " + all;
+                var rkb = $("lobbyRank"); rkb.innerHTML = "";
+                arr.slice(0, 5).forEach(function (p, i) {
+                    var d = document.createElement("div");
+                    var a1 = document.createElement("span"); a1.textContent = medal[i] || (i + 1);
+                    var a2 = document.createElement("span"); a2.textContent = p.name;
+                    var a3 = document.createElement("span"); a3.textContent = p.score + "점";
+                    d.appendChild(a1); d.appendChild(a2); d.appendChild(a3); rkb.appendChild(d);
+                });
+                $("lobbyNone").style.display = (all > arr.length) ? "block" : "none";
+                $("lobbyNone").textContent = all > arr.length ? "친구들이 탈출할 때까지 잠시 기다려 주세요 ⏳" : "";
+            });
+        }
+
+        // ---------- 탈출 로비(3D): 먼저 탈출한 친구들의 캐릭터가 모여 노는 방 ----------
+        // 아바타 신호는 방 번호 9번 채널을 따로 쓴다 (문제 방 0~4번과 섞이지 않게)
+        var inLobby = false;
+        function enterLobby() {
+            inLobby = true;
+            show("lobbyBox");
+            var ok = start3D($("lobbyView"), 4, { lobby: true, me: { id: myKey(), name: myName }, onState: sendState });
+            if (ok) { joinAvatars(9); }
+            else { $("lobbyMsg").textContent = "3D 로비를 열지 못했어요. 친구들이 탈출할 때까지 잠시 기다려 주세요 ⏳"; }
+        }
+        $("toLobby").addEventListener("click", enterLobby);
+
         // ---------- 탈출 ----------
         function escape() {
             finished = true;
@@ -2046,6 +2271,7 @@
             var t = elapsed();
             meRef.onDisconnect().cancel();
             setScore(200, "탈출 +200");
+            if (window.Sfx) { Sfx.play("door"); setTimeout(function () { Sfx.play("fanfare"); Sfx.music("end"); }, 1200); }
             meRef.update({ done: true, time: t, wrong: wrong, tries: tries, progress: problems.length, score: score });
             $("escTime").textContent = fmt(t);
             $("escWrong").textContent = wrong + "번";
@@ -2061,6 +2287,7 @@
             var door3d = window.Rooms3D && Rooms3D.ok !== false;
             if (door3d) { try { if (Rooms3D.finalOpen) Rooms3D.finalOpen(); else Rooms3D.openDoor(); } catch (e) { door3d = false; } }
             leaveAvatars();
+            startLobby();
             setTimeout(function () { show("escBox"); }, door3d ? 3200 : 0);
         }
     </script>
