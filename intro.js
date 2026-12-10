@@ -17,31 +17,76 @@ var Intro = (function () {
         magic: { rate: .9, pitch: 1.1 }
     };
     var Narr = (function () {
-        var ok = !!(window.speechSynthesis && window.SpeechSynthesisUtterance), voice = null, on = true;
+        var tts = !!(window.speechSynthesis && window.SpeechSynthesisUtterance), ok = true, voice = null, on = true;
+        var MAN = null, cache = {}, curAudio = null, loading = false, waiters = [];
         try { if (localStorage.getItem("introNarr") === "off") on = false; } catch (e) { }
         function pick() {
-            if (!ok) return null;
+            if (!tts) return null;
             var vs = speechSynthesis.getVoices() || [], ko = vs.filter(function (v) { return /^ko/i.test(v.lang); });
             if (!ko.length) return null;
-            var good = ko.filter(function (v) { return /google|yuna|sun-?hi|heami|natural/i.test(v.name); })[0];
+            var good = ko.filter(function (v) { return /sun-?hi|in-?joon|natural|online/i.test(v.name); })[0] || ko.filter(function (v) { return /google|yuna|heami/i.test(v.name); })[0];
             return good || ko[0];
         }
-        if (ok) { voice = pick(); speechSynthesis.onvoiceschanged = function () { voice = pick(); }; }
+        if (tts) { voice = pick(); speechSynthesis.onvoiceschanged = function () { voice = pick(); }; }
+        // 녹음된 목소리 파일 목록(voice/manifest.json): 글 → 파일. 없으면 브라우저 내장 음성으로 읽는다.
+        function loadMan(cb) {
+            if (MAN) { cb(); return; }
+            waiters.push(cb);
+            if (loading) return; loading = true;
+            var done = function (j) { MAN = j || {}; var w = waiters; waiters = []; w.forEach(function (f) { f(); }); };
+            try { fetch("voice/manifest.json").then(function (r) { return r.ok ? r.json() : {}; }).then(done, function () { done({}); }); } catch (e) { done({}); }
+        }
+        function est(text) { return Math.max(3, String(text).replace(/\s/g, "").length * .2 + .8); }   // 읽는 데 걸릴 시간(초) 어림값
+        function speakTTS(text, sc) {
+            if (!tts) return;
+            try {
+                var u = new SpeechSynthesisUtterance(text), vo = VOICE[sc] || VOICE.pyramid;
+                u.lang = "ko-KR"; if (voice) u.voice = voice;
+                u.rate = vo.rate; u.pitch = vo.pitch; u.volume = 1;
+                speechSynthesis.speak(u);                 // 앞 글이 아직 읽히는 중이면 끝난 뒤에 읽는다 (끊지 않는다)
+            } catch (e) { }
+        }
         return {
             ok: ok,
             isOn: function () { return on; },
             set: function (v) { on = !!v; try { localStorage.setItem("introNarr", on ? "on" : "off"); } catch (e) { } if (!on) this.stop(); },
-            say: function (text, sc) {
-                if (!ok || !on || !text) return;
-                try {
-                    speechSynthesis.cancel();
-                    var u = new SpeechSynthesisUtterance(text), vo = VOICE[sc] || VOICE.pyramid;
-                    u.lang = "ko-KR"; if (voice) u.voice = voice;
-                    u.rate = vo.rate; u.pitch = vo.pitch; u.volume = 1;
-                    speechSynthesis.speak(u);
-                } catch (e) { }
+            // 글마다 읽는 시간을 알아낸다 (녹음 파일이 있으면 실제 길이, 없으면 어림값)
+            prepare: function (lines, done) {
+                var durs = [], left = lines.length, fin = false;
+                function end() { if (fin) return; fin = true; done(durs.map(function (d, i) { return d || est(lines[i]); })); }
+                loadMan(function () {
+                    if (!lines.length) { end(); return; }
+                    lines.forEach(function (t, i) {
+                        var f = MAN[t]; durs[i] = 0;
+                        if (!f) { if (--left === 0) end(); return; }
+                        try {
+                            var a = new Audio(); a.preload = "auto"; cache[t] = a;
+                            a.addEventListener("loadedmetadata", function () { if (isFinite(a.duration) && a.duration > .3) durs[i] = a.duration + .35; if (--left === 0) end(); });
+                            a.addEventListener("error", function () { delete cache[t]; if (--left === 0) end(); });
+                            a.src = f; a.load();
+                        } catch (e) { delete cache[t]; if (--left === 0) end(); }
+                    });
+                    setTimeout(end, 2500);
+                });
             },
-            stop: function () { if (ok) { try { speechSynthesis.cancel(); } catch (e) { } } }
+            est: est,
+            say: function (text, sc) {
+                if (!on || !text) return;
+                try {
+                    var f = MAN && MAN[text], a = cache[text];
+                    if (f && a) {
+                        if (curAudio && curAudio !== a) { try { curAudio.pause(); } catch (e) { } }
+                        curAudio = a; a.currentTime = 0;
+                        var p = a.play(); if (p && p.catch) p.catch(function () { speakTTS(text, sc); });
+                        return;
+                    }
+                } catch (e) { }
+                speakTTS(text, sc);
+            },
+            stop: function () {
+                if (tts) { try { speechSynthesis.cancel(); } catch (e) { } }
+                if (curAudio) { try { curAudio.pause(); } catch (e) { } curAudio = null; }
+            }
         };
     })();
 
@@ -204,7 +249,7 @@ var Intro = (function () {
                 if (Narr.isOn() && !narrSkip && capIdx >= 0) Narr.say(lines[capIdx], cfg.scenario);
             });
         }
-        var lines = cfg.lines || [], times = cfg.times || [];
+        var lines = cfg.lines || [], times = cfg.times || [], SC = (cfg.seek == null && cfg.scale) ? cfg.scale : 1;
         var T = cfg.ready;                        // 이 시각에 시작 단추가 나온다
         var done = false, goBtn = null, raf = 0, skipOff = 0, t0 = performance.now(), capIdx = -1;
         var renderer = null, scene = null, camera = null, world = null;
@@ -300,7 +345,7 @@ var Intro = (function () {
             var ta = seek != null ? seek : (performance.now() - t0) / 1000;
             var ci = -1; for (var i = 0; i < lines.length; i++) if (t >= times[i]) ci = i;
             showCaption(ci);
-            world.update(t, ta, ctl);
+            world.update(t * SC, ta, ctl);
             renderer.render(scene, camera);
             if (raw >= T && !goBtn && seek == null) ready();
         }
@@ -622,10 +667,26 @@ var Intro = (function () {
     var SCENE_BUILD = { lab: buildLab, ocean: buildOcean, space: buildSpace, magic: buildMagic };
 
     /* ============ 처음 장면: 피라미드 복도 ============ */
+    // 글 읽는 시간에 맞춰 글이 나오는 시각(times), 시작 단추가 나오는 시각(ready), 장면 속도(scale)를 정한다.
+    function layout(durs, first, gap, evIdx, evTime, nominalReady) {
+        var times = [], t = first, i;
+        for (i = 0; i < durs.length; i++) { times.push(t); t += durs[i] + gap; }
+        var ready = Math.max(times[times.length - 1] + durs[durs.length - 1] + 1.2, 4);
+        var scale = evIdx != null && times[evIdx] ? evTime / times[evIdx] : nominalReady / ready;
+        return { times: times, ready: ready, scale: scale };
+    }
     function play(host, lines, onDone, opt) {
-        var READY = 22.5, PL = pal(opt && opt.scenario), lab = PL.tech;
+        if (opt && opt.seek != null) return playStage(host, lines, onDone, opt, { times: [1.8, 6.6, 15.9, 18.6], ready: 22.5, scale: 1 });
+        Narr.prepare(lines, function (durs) {
+            var ev = (window.Escape && Escape.eventLine) ? Escape.eventLine() : 2;
+            if (ev >= lines.length) ev = lines.length - 1;
+            playStage(host, lines, onDone, opt, layout(durs, 1.8, .5, ev, 15.9, 22.5));
+        });
+    }
+    function playStage(host, lines, onDone, opt, tm) {
+        var READY = tm.ready, PL = pal(opt && opt.scenario), lab = PL.tech;
         stage({
-            music: "intro", lines: lines, times: [1.8, 6.6, 15.9, 18.6], ready: READY, scenario: opt && opt.scenario, goText: "탐험 시작 ▶", onDone: onDone, seek: opt && opt.seek,
+            music: "intro", lines: lines, times: tm.times, scale: tm.scale, ready: READY, scenario: opt && opt.scenario, goText: "탐험 시작 ▶", onDone: onDone, seek: opt && opt.seek,
             build: function (scene, camera, ctl) {
                 if (opt && SCENE_BUILD[opt.scenario]) return SCENE_BUILD[opt.scenario](scene, camera, ctl, PL, opt);
                 var BG = PL.bg;
@@ -744,11 +805,15 @@ var Intro = (function () {
 
     /* ============ 방 이동 장면: 열쇠 조각 → 문 열림 ============ */
     function door(host, opt, onDone, o2) {
+        if (o2 && o2.seek != null) return doorStage(host, opt, onDone, o2, { times: opt.last ? [.6, 3.8, 6.2] : [.6, 3.8, 6.6], ready: opt.last ? 9.0 : 10.2, scale: 1 });
+        Narr.prepare(opt.lines || [], function (durs) { doorStage(host, opt, onDone, o2, layout(durs, .6, .4, null, 0, opt.last ? 9.0 : 10.2)); });
+    }
+    function doorStage(host, opt, onDone, o2, tm) {
         var th = opt.theme || { bg: "#2a1d0e", glow: "#ffd54a", name: "", emoji: "" }, PL = pal(opt.scenario), lab = PL.tech;
         var READY = opt.last ? 9.0 : 10.2;
         var title = opt.last ? th.emoji + "  " + th.name : "방 " + opt.roomNo + "  ·  " + th.name;
         stage({
-            door: true, music: "intro", lines: opt.lines, times: opt.last ? [.6, 3.8, 6.2] : [.6, 3.8, 6.6], ready: READY, scenario: opt.scenario, goText: opt.last ? "자물쇠로 가기 ▶" : "다음 방으로 ▶", onDone: onDone, seek: o2 && o2.seek,
+            door: true, music: "intro", lines: opt.lines, times: tm.times, scale: tm.scale, ready: tm.ready, scenario: opt.scenario, goText: opt.last ? "자물쇠로 가기 ▶" : "다음 방으로 ▶", onDone: onDone, seek: o2 && o2.seek,
             build: function (scene, camera, ctl) {
                 var i, bg = new THREE.Color(th.bg), glow = new THREE.Color(th.glow);
                 scene.background = new THREE.Color(0x040302);

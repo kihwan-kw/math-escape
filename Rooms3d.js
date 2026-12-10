@@ -1035,7 +1035,7 @@ window.Rooms3D = (function () {
     return { group: g, ups: ups, ring: g.children[g.children.length - 2], beam: b, col: col, done: false, i: i };
   }
   function toast(txt, sec) {
-    if (!toastEl) return; SFX('toast'); toastEl.textContent = txt; toastEl.style.opacity = '1'; toastEl.style.transform = 'translateX(-50%) translateY(0)'; toastT = performance.now() + (sec || 5) * 1000;
+    if (!toastEl) return; SFX('toast'); toastEl.textContent = sk(txt); toastEl.style.opacity = '1'; toastEl.style.transform = 'translateX(-50%) translateY(0)'; toastT = performance.now() + (sec || 5) * 1000;
   }
   /* ---------- 점프 코스: 발판을 타고 올라가 꼭대기 별(⭐)을 잡으면 문제가 나타난다 ---------- */
   function buildCourse(sg, col) {
@@ -1156,6 +1156,29 @@ window.Rooms3D = (function () {
   function devTxt(dv, nm) { return DEV_TXT[dv] ? DEV_TXT[dv](nm || '').replace(/^: /, '') : '' }
   function useLine(dv) { var d = DEVINFO[dv]; return d ? '🎒 [' + itemName(d.n) + '] 사용 → ' + d.u + '. ' : '' }
   function gainLine(dv) { var d = DEVINFO[dv]; return d ? '🎁 획득: [' + itemName(d.g) + ']' : '' }
+
+  /* ---------- 시나리오마다 장치의 이름을 이야기에 맞게 바꾼다 (같은 장치라도 피라미드에서는 '황금 기름 방울', 해저에서는 '공기방울') ---------- */
+  var SKIN = {"pyramid": [["풍선", "황금 기름 방울"], ["🎈", "🪔"], ["빛 양", "신성한 양"], ["🐑", "🐏"], ["룬 발판", "룬 석판"], ["발판", "석판"], ["감시자", "스핑크스"]], "lab": [["빨간 위험체", "붉은 스파크"], ["위험체", "스파크"], ["풍선", "압력 캡슐"], ["🎈", "🧪"], ["빛 양", "탈주 로봇"], ["🐑", "🤖"], ["룬 발판", "전원 패널"], ["발판", "패널"], ["횃불", "경광등"], ["가시덩굴", "레이저 빔"], ["금화", "데이터 칩"], ["🪙", "💾"], ["정령", "보안 드론"], ["빛 구슬", "에너지 셀"], ["구슬", "에너지 셀"], ["빛 고리", "레이저 게이트"], ["고리", "게이트"], ["우리", "격리 구역"], ["기둥", "냉각탑"], ["감시자", "감시 카메라"], ["보물", "시료"], ["짐", "시료 상자"]], "ocean": [["빨간 위험체", "붉은 독해파리"], ["위험체", "독해파리"], ["풍선", "공기방울"], ["🎈", "🫧"], ["빛 양", "빛 해파리"], ["🐑", "🪼"], ["룬 발판", "산호 발판"], ["발판", "산호 발판"], ["횃불", "발광 산호"], ["가시덩굴", "독 촉수"], ["금화", "진주"], ["🪙", "🦪"], ["정령", "물의 정령"], ["빛 구슬", "진주 구슬"], ["구슬", "진주 구슬"], ["빛 고리", "물살 고리"], ["고리", "물살 고리"], ["우리", "산호 우리"], ["기둥", "산호 기둥"], ["감시자", "거대 문어"], ["보물", "조개 속 진주"], ["짐", "물자 상자"]], "space": [["빨간 위험체", "붉은 운석 파편"], ["위험체", "운석 파편"], ["풍선", "보급 캡슐"], ["🎈", "📦"], ["빛 양", "정찰 드론"], ["🐑", "🛸"], ["룬 발판", "도킹 패널"], ["발판", "패널"], ["횃불", "신호등"], ["가시덩굴", "레이저 그물"], ["금화", "에너지 셀"], ["🪙", "🔋"], ["정령", "구조 드론"], ["빛 구슬", "에너지 구체"], ["구슬", "에너지 구체"], ["빛 고리", "궤도 링"], ["고리", "궤도 링"], ["우리", "격납고"], ["기둥", "안테나"], ["감시자", "경비 AI"], ["보물", "비상 물자"], ["짐", "보급 상자"]], "magic": [["빨간 위험체", "저주 불꽃"], ["위험체", "저주 불꽃"], ["풍선", "마법 비눗방울"], ["🎈", "🫧"], ["빛 양", "마법 양"], ["룬 발판", "마법진"], ["발판", "마법진"], ["횃불", "요정 등불"], ["가시덩굴", "저주 덩굴"], ["금화", "마법 금화"], ["정령", "빛의 요정"], ["빛 구슬", "마력 구슬"], ["구슬", "마력 구슬"], ["빛 고리", "마법 고리"], ["고리", "마법 고리"], ["우리", "마법 울타리"], ["기둥", "마력 기둥"], ["감시자", "눈 달린 석상"], ["보물", "숨은 마법 책"], ["짐", "마법 상자"]]};
+  var skinRe = {};
+  function jongOf(w) { var c = w.charCodeAt(w.length - 1); return (c >= 0xAC00 && c <= 0xD7A3) ? (c - 0xAC00) % 28 : 0 }
+  function josa(w, p) {                           // 바뀐 낱말 끝소리에 맞게 조사를 고친다 (을/를, 이/가, 은/는, 과/와, 으로/로)
+    var j = jongOf(w), has = j > 0;
+    if (p === '을' || p === '를') return has ? '을' : '를';
+    if (p === '이' || p === '가') return has ? '이' : '가';
+    if (p === '은' || p === '는') return has ? '은' : '는';
+    if (p === '과' || p === '와') return has ? '과' : '와';
+    return (has && j !== 8) ? '으로' : '로';
+  }
+  function sk(t) {
+    var tb = SKIN[SCN]; if (!tb || !t) return t;
+    var re = skinRe[SCN];
+    if (!re) {
+      var map = { '빛기둥': '빛기둥' }; tb.forEach(function (p) { map[p[0]] = p[1] });
+      var keys = Object.keys(map).sort(function (a, b) { return b.length - a.length });
+      re = skinRe[SCN] = { map: map, rx: new RegExp('(' + keys.join('|') + ')(?:(을|를|이|가|은|는|과|와|으로|로)(?![가-힣]))?', 'g') };
+    }
+    return String(t).replace(re.rx, function (m, w, p) { var n = re.map[w]; return p ? n + josa(n, p) : n });
+  }
 
   /* ---------- 새 장치용 도우미 ---------- */
   var ND = {}, curDev = 'dig';
@@ -1350,7 +1373,22 @@ window.Rooms3D = (function () {
   };
 
   /* 8. 몰이: 도망가는 빛 동물 3마리를 우리에 몰아넣는다 */
-  function ndAnimal(c) {
+  function ndAnimal(c, kind) {
+    if (kind === 'jelly' || kind === 'drone') {
+      var q = new THREE.Group(), glow = new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .13, blending: THREE.AdditiveBlending, depthWrite: false });
+      if (kind === 'jelly') {
+        var dome = new THREE.Mesh(new THREE.SphereGeometry(.5, 16, 10, 0, 6.283, 0, 1.7), new THREE.MeshStandardMaterial({ color: 0xbff8ff, emissive: c, emissiveIntensity: .6, transparent: true, opacity: .85, roughness: .3, side: THREE.DoubleSide })); dome.position.y = 1.0; q.add(dome);
+        for (var k = 0; k < 6; k++) { var a2 = k / 6 * 6.283, tn = new THREE.Mesh(new THREE.CylinderGeometry(.025, .015, .7, 5), new THREE.MeshBasicMaterial({ color: 0xbff8ff, transparent: true, opacity: .7 })); tn.position.set(Math.cos(a2) * .28, .62, Math.sin(a2) * .28); q.add(tn) }
+        var eye = new THREE.Mesh(new THREE.SphereGeometry(.07, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff })); eye.position.set(.3, .95, .12); q.add(eye); var eye2 = eye.clone(); eye2.position.z = -.12; q.add(eye2);
+      } else {
+        var body = new THREE.Mesh(new THREE.SphereGeometry(.38, 14, 10), new THREE.MeshStandardMaterial({ color: 0xcfd6e0, metalness: .6, roughness: .35, emissive: 0x101820 })); body.position.y = .9; q.add(body);
+        var rg = new THREE.Mesh(new THREE.TorusGeometry(.55, .05, 8, 24), new THREE.MeshStandardMaterial({ color: 0x8a96a8, metalness: .7, roughness: .3, emissive: c, emissiveIntensity: .5 })); rg.rotation.x = Math.PI / 2; rg.position.y = .9; q.add(rg);
+        var lens = new THREE.Mesh(new THREE.SphereGeometry(.12, 10, 8), new THREE.MeshBasicMaterial({ color: c })); lens.position.set(.36, .92, 0); q.add(lens);
+        var an = new THREE.Mesh(new THREE.CylinderGeometry(.015, .015, .4, 5), new THREE.MeshBasicMaterial({ color: 0x8a96a8 })); an.position.set(0, 1.4, 0); q.add(an);
+      }
+      var hl = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 10), glow); hl.position.y = .9; q.add(hl);
+      return q;
+    }
     var g = new THREE.Group(), wool = new THREE.MeshStandardMaterial({ color: 0xfff6d8, emissive: c, emissiveIntensity: .45, roughness: .8 }), dark = new THREE.MeshStandardMaterial({ color: 0x3a2a1a, roughness: .7 });
     var body = new THREE.Mesh(new THREE.SphereGeometry(.45, 14, 10), wool); body.scale.set(1.25, .95, .95); body.position.y = .55; g.add(body);
     var head = new THREE.Mesh(new THREE.SphereGeometry(.22, 12, 10), dark); head.position.set(.62, .72, 0); g.add(head);
@@ -1369,7 +1407,7 @@ window.Rooms3D = (function () {
     grp.add(ndDisc(pen.x, pen.z, 1.5, 1.9, 0xffe27a, .9)); grp.add(ndDisc(pen.x, pen.z, 0, 1.5, 0x6aff9a, .2)); grp.add(ndPole(pen.x, pen.z, 0x6aff9a, 3.5, 1.2, .12));
     for (i = 0; i < 12; i++) { var fa = i / 12 * Math.PI * 2, fp = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, .9, 6), new THREE.MeshStandardMaterial({ color: 0x8a5a2a })); fp.position.set(pen.x + Math.cos(fa) * 1.7, .45, pen.z + Math.sin(fa) * 1.7); grp.add(fp) }
     for (i = 0; i < 3; i++) {
-      var s = rspot(sp, 5); sp.push(s); var o = ndAnimal(0xffd24a); o.position.set(s.x, 0, s.z); grp.add(o); H.push({ g: o, x: s.x, z: s.z, in: false });
+      var s = rspot(sp, 5); sp.push(s); var o = ndAnimal(0xffd24a, SCN === 'ocean' ? 'jelly' : (SCN === 'lab' || SCN === 'space') ? 'drone' : 'sheep'); o.position.set(s.x, 0, s.z); grp.add(o); H.push({ g: o, x: s.x, z: s.z, in: false });
     }
     return ndAdd('herd', grp, {
       keep: function () { return [[pen.x, pen.z, 2.6]] }, dbg: function () { return { pen: [pen.x, pen.z], h: H.map(function (q) { return [q.x, q.z, q.in] }) } },
@@ -2038,7 +2076,8 @@ window.Rooms3D = (function () {
       if (dv !== 'dig' && DEV_TXT[dv]) toast(sl + devTxt(dv, ''), 9);
       else toast(sl + (opts.again ? pickV(ST().again[idx], sv) : pickV(ST().enter[idx], sv)), opts.again ? 4.5 : 8);
     };
-    if (opts.arrive && opts.arrive.length) seqToast(opts.arrive, first); else first();
+    var arr = (opts.arrive && opts.arrive.length ? opts.arrive : []).concat(opts.quest && !opts.again ? ['🧭 ' + opts.quest] : []);
+    if (arr.length) seqToast(arr, first); else first();
   }
 
   /* ---------- 장애물: 시나리오마다 모양·배치·움직임이 다르다 ---------- */
@@ -2139,7 +2178,7 @@ window.Rooms3D = (function () {
   }
   function seqToast(lines, after) {
     var i = 0; if (arriveH) { clearTimeout(arriveH); arriveH = null }
-    (function next() { if (i < lines.length) { toast(lines[i], 4.4); i++; arriveH = setTimeout(next, 4600) } else { arriveH = null; if (after) after() } })();
+    (function next() { if (i < lines.length) { var sec = Math.max(4.4, String(lines[i]).length * .14); toast(lines[i], sec); i++; arriveH = setTimeout(next, sec * 1000 + 200) } else { arriveH = null; if (after) after() } })();
   }
   function openPortal(cb) {
     if (!cur || !world || portal || !avOn) return false;
@@ -2323,7 +2362,7 @@ window.Rooms3D = (function () {
     if (lobbyOn) {
       if (btnAct) { btnAct.textContent = '👋'; btnAct.style.background = 'rgba(255,236,170,.35)'; btnAct.style.width = '92px'; btnAct.style.borderRadius = '50%'; btnAct.style.fontSize = '30px' }
       if (!chip) return; chip.hidden = false; var lt = '🏠 탈출 로비 · 마음껏 뛰어놀며 친구들을 기다려요!';
-      if (lt !== chipTxt || force) { chip.textContent = lt; chipTxt = lt }
+      if (lt !== chipTxt || force) { chip.textContent = sk(lt); chipTxt = lt }
       return
     }
     if (fin) {
@@ -2335,7 +2374,7 @@ window.Rooms3D = (function () {
       if (hintOver && performance.now() - hintT < 2200) tx2 = hintOver;
       else if (cs) tx2 = cs.done ? '이 자물쇠는 이미 열렸어요 ✅' : '👉 오른쪽 아래 버튼으로 자물쇠 열기';
       else tx2 = '🔒 자물쇠 ' + dn + '/' + fin.n + ' 열림 · 빛나는 장치를 모두 열면 문이 열려요';
-      chip.style.pointerEvents = 'none'; if (tx2 !== chipTxt || force) { chip.textContent = tx2; chipTxt = tx2 }
+      chip.style.pointerEvents = 'none'; if (tx2 !== chipTxt || force) { chip.textContent = sk(tx2); chipTxt = tx2 }
       return;
     }
     var lab = stage === 'clue' ? ((dev && dev.label && dev.label()) || ST().label[Math.min(curIdx, 3)]) : '✋ 문제 열기';
@@ -2356,7 +2395,7 @@ window.Rooms3D = (function () {
       txt = (dt > 0 && Math.abs(cr) < .3 * L) ? '빛나는 곳이 앞쪽에 있어요 ▲' : (cr > 0 ? '빛나는 곳이 오른쪽에 있어요 ▶' : '◀ 빛나는 곳이 왼쪽에 있어요');
     }
     chip.style.pointerEvents = 'none';
-    if (txt !== chipTxt || force) { chip.textContent = txt; chipTxt = txt }
+    if (txt !== chipTxt || force) { chip.textContent = sk(txt); chipTxt = txt }
   }
   function mkBtn(txt, css) { var b = document.createElement('div'); b.textContent = txt; b.style.cssText = 'position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:800;color:#2a1a02;background:rgba(255,236,170,.35);border:3px solid rgba(255,226,140,.8);box-shadow:0 2px 8px rgba(0,0,0,.45);user-select:none;-webkit-user-select:none;touch-action:none;pointer-events:auto;cursor:pointer;' + css; return b }
   function holdBtn(b, on, off) {
