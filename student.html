@@ -1992,18 +1992,9 @@
 
         // 장치 2단계: 1단계 → 2단계를 모두 풀어야 문제가 나타난다 (시나리오마다 순서가 다르다)
         function devPair(i, r) {
-            // 시나리오마다 쓰는 장치가 다르다. 1단계 / 2단계 목록 (사다리는 2단계에서만)
-            var P = {
-                pyramid: [["dig", "shards", "plates", "jump", "wisp", "relay"], ["ladder", "dig", "jump", "shards", "plates", "wisp", "relay"]],
-                lab: [["jump", "relay", "dig", "wisp", "plates", "shards"], ["plates", "ladder", "wisp", "dig", "relay", "jump", "shards"]],
-                ocean: [["coinrun", "charge", "shards", "wisp", "relay", "jump"], ["charge", "coinrun", "ladder", "plates", "dig", "wisp", "relay"]],
-                space: [["charge", "sequence", "relay", "wisp", "coinrun", "jump"], ["sequence", "ladder", "coinrun", "charge", "plates", "shards", "wisp"]],
-                magic: [["sequence", "plates", "shards", "dig", "charge", "wisp"], ["ladder", "sequence", "charge", "dig", "jump", "relay", "wisp"]]
-            };
-            var p = P[scId] || P.pyramid, D1 = p[0], D2 = p[1];
-            var a = D1[(i + r) % D1.length], k = (i * 2 + r + 1) % D2.length, n = 0;
-            while (D2[k] === a && n++ < 8) k = (k + 1) % D2.length;
-            return [a, D2[k]];
+            // 장치는 이야기로 이어진다: 앞 장치에서 얻은 물건이 다음 장치에서 쓰인다 (Rooms3d.js 의 chainDev)
+            if (window.Rooms3D && Rooms3D.chain) return [Rooms3D.chain(scId, r, i * 2), Rooms3D.chain(scId, r, i * 2 + 1)];
+            return ["dig", "shards"];
         }
         function judge(input) {
             if (locked || idx >= problems.length) return;
@@ -2293,4 +2284,4 @@
     </script>
 </body>
 
-</html>
+</html>

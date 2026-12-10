@@ -991,6 +991,26 @@ window.Rooms3D = (function () {
     charge: function (n) { return n + ': 빛나는 원 위에 서서 에너지를 3번 충전하세요!' },
     wisp: function (n) { return n + ': 도망 다니는 빛의 정령을 3번 붙잡으세요! (달리기 버튼이 도움이 돼요)' },
     relay: function (n) { return n + ': 바닥의 빛 고리 4개를 제한 시간 안에 모두 밟아 켜세요!' },
+    torches: function (n) { return n + ': 횃불 4개를 1번부터 4번까지 순서대로 가까이 가서 밝히세요!' },
+    freeze: function (n) { return n + ': 감시자의 눈이 초록일 때만 달리세요! 빨간색일 때 움직이면 처음으로 돌아가요.' },
+    trail: function (n) { return n + ': 한 걸음씩 나타나는 빛나는 발자국을 따라 끝까지 가세요!' },
+    sweeper: function (n) { return n + ': 노란 원 안에서 7초 동안 버티세요! 돌아가는 가시덩굴은 점프로 넘어요.' },
+    balloons: function (n) { return n + ': 높이 뜬 풍선 5개를 풍선 아래에서 점프해 터뜨리세요!' },
+    courier: function (n) { return n + ': 빛나는 짐을 집어 파란 고리까지 3번 배달하세요!' },
+    spotlight: function (n) { return n + ': 움직이는 빛줄기 안에 7초 동안 서 있으세요! 빛을 따라가야 해요.' },
+    herd: function (n) { return n + ': 가까이 가면 도망가는 빛 동물 3마리를 초록 우리에 몰아넣으세요!' },
+    colorpick: function (n) { return n + ': 위에 뜬 큰 구슬과 같은 색의 발판을 밟으세요! 3번 맞히면 돼요.' },
+    counting: function (n) { return n + ': 위의 등이 몇 번 깜빡이는지 세고, 같은 숫자의 발판을 밟으세요!' },
+    sumpad: function (n) { return n + ': 위에 적힌 계산을 풀고, 답이 적힌 발판을 밟으세요! 3번 맞히면 돼요.' },
+    hoops: function (n) { return n + ': 떠 있는 고리 4개를 번호 순서대로 점프해서 통과하세요!' },
+    dash: function (n) { return n + ': 파란 출발 고리를 밟고 제한 시간 안에 노란 도착 고리까지 달리세요!' },
+    minefield: function (n) { return n + ': 바닥 칸이 빨갛게 변하면 위험해요! 점프하거나 피해서 노란 고리까지 건너세요.' },
+    hotcold: function (n) { return n + ': 숨은 보물 2개를 찾으세요! 화면 아래 글이 차갑다/뜨겁다로 알려 줘요.' },
+    pillars: function (n) { return n + ': 기둥 4개를 가장 낮은 것부터 높은 순서로 만져 보세요!' },
+    ascend: function (n) { return n + ': 발판에 적힌 수를 작은 수부터 큰 수 순서로 밟으세요! (음수도 있어요)' },
+    orbit: function (n) { return n + ': 빙글빙글 도는 빛 구슬 4개에 닿아 붙잡으세요!' },
+    whack: function (n) { return n + ': 빛나며 솟아오르는 기둥에 얼른 닿으세요! 6번이면 돼요.' },
+    guide: function (n) { return n + ': 안내자 가까이에서 따라가세요! 너무 멀어지면 멈춰 서요.' },
     ladder: function (n) { return n + ': ' + (SCN === 'lab' ? (curIdx === 1 ? '빛나는 얼음을 깨 보세요. 얼음 속에 묻힌' : '빛나는 곳의 장치를 작동해 보세요. 숨겨져 있던') + ' 사다리로 높은 곳에 올라가 문제를 찾아요!' : '빛나는 땅을 파 보세요. 묻혀 있는 사다리로 높은 곳에 올라가 문제를 찾아요!') }
   };
   function buildClue(i) {
@@ -1070,7 +1090,563 @@ window.Rooms3D = (function () {
     else if (dv === 'charge') { dev = buildCharge(col); hideClue() }
     else if (dv === 'relay') { dev = buildRelay(col); hideClue() }
     else if (dv === 'ladder') { dev = buildLadder(col) }
+    else if (ND[dv]) { dev = ND[dv](col); hideClue() }
+    curDev = dv;
   }
+
+  /* ======================================================================
+     새 장치 20종 + 이야기 연결 (장치가 서로 물건으로 이어진다)
+     - 모든 장치는 '필요한 물건(n)'을 쓰고 '얻는 물건(g)'을 남긴다.
+     - 한 장치에서 얻은 물건이 바로 다음 장치의 '필요한 물건'이 되도록 순서를 짠다. (chainDev)
+     ====================================================================== */
+  var ITEMS = { M: '🗺️', K: '🗝️', L: '🔦', G: '⚙️', W: '💧', R: '🪢', C: '💎', D: '🔢', P: '⚡', S: '🌱' };
+  var ITEMN = {
+    pyramid: { M: '낡은 파피루스 지도', K: '황금 열쇠', L: '성스러운 횃불빛', G: '청동 톱니', W: '나일의 물병', R: '낙타 가죽 밧줄', C: '호루스의 수정', D: '상형문자 암호', P: '태양의 힘', S: '신성한 씨앗' },
+    lab: { M: '연구소 도면', K: '보안 카드', L: '비상 손전등', G: '정밀 기어', W: '증류수 병', R: '고강도 케이블', C: '시약 결정', D: '접속 코드', P: '고용량 배터리', S: '배양 샘플' },
+    ocean: { M: '낡은 해도', K: '산호 열쇠', L: '발광 해파리 불빛', G: '잠수정 톱니', W: '맑은 샘물', R: '튼튼한 닻줄', C: '진주 수정', D: '소라 암호', P: '전기뱀장어의 힘', S: '해초 씨앗' },
+    space: { M: '낡은 성도', K: '에너지 키', L: '비상 조명탄', G: '추진기 톱니', W: '냉각수', R: '안전 로프', C: '우주 결정', D: '항법 코드', P: '핵융합 전력', S: '외계 씨앗' },
+    magic: { M: '마법 지도', K: '마법 열쇠', L: '요정의 등불', G: '시계탑 톱니', W: '생명의 물', R: '덩굴 밧줄', C: '마력 수정', D: '룬 암호', P: '마나의 힘', S: '마법 씨앗' }
+  };
+  function itemName(k) { var t = ITEMN[SCN] || ITEMN.pyramid; return (ITEMS[k] || '') + ' ' + (t[k] || '') }
+  /* n=필요한 물건, g=얻는 물건, u=그 물건으로 하는 일 */
+  var DEVINFO = {
+    dig: { n: 'M', g: 'K', u: '지도에 표시된 땅을 파서 묻힌 것을 찾아요' },
+    trail: { n: 'M', g: 'D', u: '지도에 그려진 발자국 길을 따라가요' },
+    hotcold: { n: 'M', g: 'C', u: '지도 속 숨은 보물을 차갑고 뜨거운 느낌으로 찾아요' },
+    plates: { n: 'K', g: 'L', u: '열쇠로 룬 발판의 잠금을 풀고 불빛 순서대로 밟아요' },
+    pillars: { n: 'K', g: 'G', u: '열쇠구멍이 있는 기둥을 낮은 것부터 차례로 열어요' },
+    courier: { n: 'K', g: 'W', u: '열쇠로 연 상자의 짐을 정해진 곳으로 배달해요' },
+    torches: { n: 'L', g: 'M', u: '불빛으로 어둠 속 횃불 4개를 1번부터 밝혀요' },
+    shards: { n: 'L', g: 'R', u: '불빛을 비춰 흩어진 빛 조각 3개를 모아요' },
+    balloons: { n: 'L', g: 'P', u: '불빛에 반짝이는 높은 풍선을 점프로 터뜨려요' },
+    ladder: { n: 'G', g: 'S', u: '톱니로 땅속 장치를 돌려 사다리를 꺼내요' },
+    whack: { n: 'G', g: 'K', u: '톱니 장치가 돌며 솟는 기둥을 두드려요' },
+    hoops: { n: 'G', g: 'D', u: '톱니가 돌아 열리는 고리를 차례로 통과해요' },
+    coinrun: { n: 'W', g: 'C', u: '물에 씻겨 드러난 금화를 모아요' },
+    herd: { n: 'W', g: 'S', u: '물을 찾아 도망 다니는 빛 동물을 우리에 몰아요' },
+    spotlight: { n: 'W', g: 'M', u: '물 위에 비친 움직이는 빛줄기를 따라 서 있어요' },
+    jump: { n: 'R', g: 'G', u: '밧줄을 타고 높은 곳의 별을 잡아요' },
+    freeze: { n: 'R', g: 'L', u: '밧줄 다리를 감시자의 눈치를 보며 건너요' },
+    minefield: { n: 'R', g: 'K', u: '밧줄을 잡고 위험한 바닥을 건너요' },
+    relay: { n: 'C', g: 'P', u: '수정의 빛으로 빛 고리 4개를 시간 안에 밟아요' },
+    orbit: { n: 'C', g: 'W', u: '수정 둘레를 도는 빛 구슬을 붙잡아요' },
+    colorpick: { n: 'C', g: 'R', u: '수정이 알려 주는 색의 발판을 찾아요' },
+    sequence: { n: 'D', g: 'G', u: '암호대로 빛나는 순서를 기억해 밟아요' },
+    counting: { n: 'D', g: 'M', u: '암호 신호의 깜빡임 횟수를 세어 맞는 숫자를 밟아요' },
+    ascend: { n: 'D', g: 'S', u: '암호 숫자를 작은 것부터 차례로 밟아요' },
+    charge: { n: 'P', g: 'D', u: '에너지를 받아 충전 지점 3곳에서 기다려요' },
+    wisp: { n: 'P', g: 'W', u: '에너지에 이끌린 빛의 정령을 붙잡아요' },
+    guide: { n: 'P', g: 'C', u: '에너지가 밝혀 주는 안내자를 따라가요' },
+    sweeper: { n: 'S', g: 'L', u: '씨앗이 자라는 동안 돌아가는 가시덩굴을 피해 버텨요' },
+    sumpad: { n: 'S', g: 'R', u: '씨앗 상자에 적힌 계산의 답 발판을 밟아요' },
+    dash: { n: 'S', g: 'P', u: '씨앗이 시들기 전에 끝까지 달려가요' }
+  };
+  function chainDev(scn, room, n) {
+    var ids = Object.keys(DEVINFO), item = 'M', used = [], seed = 7, i, k, out = 'dig', s = String(scn) + ':' + room;
+    for (i = 0; i < s.length; i++) seed = (seed * 31 + s.charCodeAt(i)) >>> 0;
+    function rnd() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296 }
+    for (k = 0; k <= n; k++) {
+      var c = ids.filter(function (id) { return DEVINFO[id].n === item && used.slice(-5).indexOf(id) < 0 && (id !== 'ladder' || k % 2 === 1) });
+      if (!c.length) c = ids.filter(function (id) { return DEVINFO[id].n === item && (id !== 'ladder' || k % 2 === 1) });
+      if (!c.length) c = ids.filter(function (id) { return DEVINFO[id].n === item });
+      out = c[Math.floor(rnd() * c.length)]; used.push(out); item = DEVINFO[out].g;
+    }
+    return out;
+  }
+  function devTxt(dv, nm) { return DEV_TXT[dv] ? DEV_TXT[dv](nm || '').replace(/^: /, '') : '' }
+  function useLine(dv) { var d = DEVINFO[dv]; return d ? '🎒 [' + itemName(d.n) + '] 사용 → ' + d.u + '. ' : '' }
+  function gainLine(dv) { var d = DEVINFO[dv]; return d ? '🎁 획득: [' + itemName(d.g) + ']' : '' }
+
+  /* ---------- 새 장치용 도우미 ---------- */
+  var ND = {}, curDev = 'dig';
+  function ndAdd(type, grp, o) { world.add(grp); o.type = type; o.grp = grp; o.hide = function () { grp.visible = false }; return o }
+  function ndDisc(x, z, r0, r1, c, op) {
+    var m = new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: op == null ? .7 : op, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false });
+    var g = new THREE.Mesh(r0 > 0 ? new THREE.RingGeometry(r0, r1, 40) : new THREE.CircleGeometry(r1, 40), m); g.rotation.x = -Math.PI / 2; g.position.set(x, .05, z); return g;
+  }
+  function ndPole(x, z, c, h, r, op) {
+    var m = new THREE.Mesh(new THREE.CylinderGeometry(r || .5, r || .5, h || 4, 16, 1, true), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: op == null ? .14 : op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    m.position.set(x, (h || 4) / 2, z); return m;
+  }
+  function ndOrb(c, r) {
+    var g = new THREE.Group();
+    g.add(new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: c, emissiveIntensity: 1.3, roughness: .2 })));
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(r * 2.2, 14, 10), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .25, blending: THREE.AdditiveBlending, depthWrite: false })));
+    return g;
+  }
+  function ndLab(txt, bg, sc, fg) { var s = textSprite(String(txt), fg || '#2a1a02', bg || '#ffe27a', 46); s.scale.multiplyScalar(sc || 2.4); return s }
+  function ndBound(o, R) { var rr = Math.hypot(o.x, o.z); if (rr > R) { o.x *= R / rr; o.z *= R / rr } }
+  var NDCOL = [0xff4a4a, 0x4a8aff, 0x4aff7a, 0xffd24a], NDCN = ['빨강', '파랑', '초록', '노랑'];
+  function ndPad(grp, s, c, lab) {
+    var m = new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .45, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false });
+    var rg = new THREE.Mesh(new THREE.CircleGeometry(1.1, 32), m); rg.rotation.x = -Math.PI / 2; rg.position.set(s.x, .04, s.z); grp.add(rg);
+    grp.add(ndPole(s.x, s.z, c, 3, 1, .08));
+    if (lab != null) { var l = ndLab(lab); l.position.set(s.x, 1.9, s.z); grp.add(l) }
+    return m;
+  }
+
+  /* 1. 횃불: 번호 순서대로 밝힌다 */
+  ND.torches = function (col) {
+    var grp = new THREE.Group(), sp = [], T = [], nxt = 0, done = false, cool = 0, i;
+    for (i = 0; i < 4; i++) {
+      var s = rspot(sp, 6); sp.push(s);
+      var g = new THREE.Group();
+      var post = new THREE.Mesh(new THREE.CylinderGeometry(.1, .14, 1.3, 8), mat(0x6a5236)); post.position.y = .65; g.add(post);
+      var bowl = new THREE.Mesh(new THREE.CylinderGeometry(.34, .18, .24, 12), mat(0x4a3a28)); bowl.position.y = 1.4; g.add(bowl);
+      var fm = new THREE.MeshBasicMaterial({ color: 0x667788, transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false });
+      var fl = new THREE.Mesh(new THREE.ConeGeometry(.28, .8, 10), fm); fl.position.y = 1.95; g.add(fl);
+      var lb = ndLab(i + 1); lb.position.y = 2.9; g.add(lb);
+      g.position.set(s.x, 0, s.z); grp.add(g); T.push({ x: s.x, z: s.z, on: false, fm: fm, fl: fl });
+    }
+    function reset() { T.forEach(function (q) { q.on = false }); nxt = 0 }
+    return ndAdd('torches', grp, {
+      pads: T,
+      hint: function () { return '🔥 횃불 ' + nxt + '/4 — 1번부터 순서대로 가까이 가서 밝히세요' },
+      update: function (t, dt, p) {
+        T.forEach(function (q, k) {
+          q.fl.scale.set(1, q.on ? 1 + .15 * Math.sin(t * 9 + k) : .5, 1); q.fm.color.setHex(q.on ? 0xffa23a : 0x667788); q.fm.opacity = q.on ? .85 : .45;
+          if (!done && !q.on && t > cool && Math.hypot(p.x - q.x, p.z - q.z) < 1.2 && jy < 1.3) {
+            if (k === nxt) { q.on = true; nxt++; SFX('ring'); if (nxt >= 4) { done = true; setTimeout(function () { completeDev('🔥 횃불 4개를 모두 밝혔어요!') }, 500) } else { toast('🔥 ' + nxt + '번 횃불 점화! 다음은 ' + (nxt + 1) + '번', 1.6); updateChip(true) } }
+            else { toast('❌ 번호 순서가 달라요! 1번부터 다시', 2); reset(); cool = t + 1; updateChip(true) }
+          }
+        });
+      }
+    });
+  };
+
+  /* 2. 얼음땡: 눈이 빨갛게 변할 때 움직이면 처음으로 */
+  ND.freeze = function (col) {
+    var grp = new THREE.Group(), goal, tr = 0, lx = null, lz = 0, grace = 0, done = false, state = 'g';
+    do { goal = rspot([], 1); tr++ } while (Math.hypot(goal.x, goal.z - 4.4 * K) < 10 && tr < 40);
+    grp.add(ndDisc(goal.x, goal.z, 0, 1.3, 0x6aff9a, .5)); grp.add(ndDisc(goal.x, goal.z, 1.3, 1.6, 0xffe27a, .9)); grp.add(ndPole(goal.x, goal.z, 0x6aff9a, 5, .9, .2));
+    var eye = new THREE.Group(), em = new THREE.MeshBasicMaterial({ color: 0x4aff7a, transparent: true, opacity: .9 });
+    eye.add(new THREE.Mesh(new THREE.SphereGeometry(.8, 18, 14), em)); var pu = new THREE.Mesh(new THREE.SphereGeometry(.3, 12, 10), new THREE.MeshBasicMaterial({ color: 0x111111 })); pu.position.z = .62; eye.add(pu);
+    eye.add(new THREE.Mesh(new THREE.TorusGeometry(1.1, .06, 8, 32), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .6 })));
+    eye.position.set(0, 3.6, -1.2 * K); grp.add(eye);
+    return ndAdd('freeze', grp, {
+      keep: function () { return [[goal.x, goal.z, 2.4]] }, dbg: function () { return { goal: [goal.x, goal.z], st: state } },
+      hint: function () { return (state === 'r' ? '🔴 멈춰요! 움직이면 처음으로 돌아가요' : (state === 'y' ? '🟡 곧 멈춰야 해요!' : '🟢 지금 달려요!')) + ' — 빛나는 초록 원까지 가세요' },
+      update: function (t, dt, p) {
+        var ph = t % 5; state = ph < 2.8 ? 'g' : (ph < 3.4 ? 'y' : 'r');
+        em.color.setHex(state === 'g' ? 0x4aff7a : (state === 'y' ? 0xffd24a : 0xff3a3a)); eye.rotation.y = Math.sin(t * .8) * .6; eye.lookAt(p.x, 2, p.z);
+        if (lx === null) { lx = p.x; lz = p.z }
+        var mv = Math.hypot(p.x - lx, p.z - lz) / Math.max(dt, .001); lx = p.x; lz = p.z;
+        if (!done && state === 'r' && t > grace && (mv > .8 || jy > .15)) { p.x = 0; p.z = 4.4 * K; lx = p.x; lz = p.z; grace = t + 1.2; toast('🔴 움직였어요! 처음 자리로 돌아갑니다', 2); updateChip(true) }
+        if (!done && Math.hypot(p.x - goal.x, p.z - goal.z) < 1.4) { done = true; completeDev('🟢 감시자의 눈을 피해 도착했어요!') }
+      }
+    });
+  };
+
+  /* 3. 발자국: 한 걸음씩 나타나는 길을 따라간다 */
+  ND.trail = function (col) {
+    var grp = new THREE.Group(), pts = [rspot([], 1)], k, idx = 0, done = false, F = [];
+    var ang = Math.atan2(-pts[0].x, pts[0].z + 3 * K) + Math.PI;
+    for (k = 1; k < 6; k++) {
+      var prev = pts[k - 1], c = null, tr;
+      for (tr = 0; tr < 14 && !c; tr++) {
+        var a = ang + (Math.random() - .5) * (tr < 8 ? 1.4 : 6.28), x = prev.x + 3.4 * Math.sin(a), z = prev.z - 3.4 * Math.cos(a);
+        if (Math.hypot(x, z) < 13 && Math.hypot(x, z + 3.4 * K) > 5.4 && Math.hypot(x, z - 4.4 * K) > 3.2) { c = { x: x, z: z }; ang = a }
+      }
+      if (!c) { c = { x: prev.x * .8, z: prev.z * .8 } }
+      pts.push(c);
+    }
+    pts.forEach(function (q, i) {
+      var m = new THREE.MeshBasicMaterial({ color: 0x88ccff, transparent: true, opacity: .05, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false });
+      var d = new THREE.Mesh(new THREE.CircleGeometry(.55, 20), m); d.rotation.x = -Math.PI / 2; d.position.set(q.x, .05, q.z); grp.add(d);
+      var pl = ndPole(q.x, q.z, 0xffe27a, 3.2, .35, .0); grp.add(pl); F.push({ x: q.x, z: q.z, m: m, pl: pl });
+    });
+    return ndAdd('trail', grp, {
+      pads: F, hint: function () { return '👣 발자국 ' + idx + '/6 — 새로 나타나는 빛나는 발자국을 따라가세요' },
+      update: function (t, dt, p) {
+        F.forEach(function (q, i) {
+          var on = i === idx, seen = i < idx;
+          q.m.opacity = seen ? .22 : (on ? .55 + .3 * Math.sin(t * 6) : 0); q.m.color.setHex(seen ? 0x6aff9a : 0xffe27a); q.pl.material.opacity = on ? .22 : 0;
+        });
+        if (!done && idx < 6 && Math.hypot(p.x - F[idx].x, p.z - F[idx].z) < 1.1) { idx++; SFX('ring'); if (idx >= 6) { done = true; setTimeout(function () { completeDev('👣 발자국 길 끝에 도착했어요!') }, 400) } else updateChip(true) }
+      }
+    });
+  };
+
+  /* 4. 회전 가시덩굴: 정해진 시간 동안 원 안에서 버틴다 (점프로 넘기) */
+  ND.sweeper = function (col) {
+    var grp = new THREE.Group(), pv = rspot([], 1), a = 0, ok = 0, done = false, hitT = 0, NEED = 7;
+    ndBound(pv, 8.5);
+    grp.add(ndDisc(pv.x, pv.z, 4.2, 4.6, 0xffe27a, .85)); grp.add(ndDisc(pv.x, pv.z, 0, 4.2, 0x6aff9a, .1));
+    var arms = new THREE.Group(), am = new THREE.MeshStandardMaterial({ color: 0xff4a5a, emissive: 0xff1a2a, emissiveIntensity: .8, roughness: .4 });
+    var bar = new THREE.Mesh(new THREE.BoxGeometry(8.4, .5, .4), am); bar.position.y = .3; arms.add(bar);
+    var hub = new THREE.Mesh(new THREE.CylinderGeometry(.5, .6, .7, 14), mat(0x4a3a28)); hub.position.y = .35; arms.add(hub); arms.position.set(pv.x, 0, pv.z); grp.add(arms);
+    return ndAdd('sweeper', grp, {
+      keep: function () { return [[pv.x, pv.z, 5.2]] }, dbg: function () { return { hub: [pv.x, pv.z], ok: ok, a: a } },
+      hint: function () { return '🌿 원 안에서 ' + Math.floor(ok) + '/' + NEED + '초 — 돌아가는 가시덩굴은 점프로 넘어요!' },
+      update: function (t, dt, p) {
+        a += dt * .95; arms.rotation.y = a; var dx = p.x - pv.x, dz = p.z - pv.z, inz = Math.hypot(dx, dz) < 4.4;
+        var u = dx * Math.cos(a) - dz * Math.sin(a), v = dx * Math.sin(a) + dz * Math.cos(a);
+        if (t > hitT && jy < .7 && Math.abs(u) < 4.2 && Math.abs(v) < .55) { hitT = t + 1.2; ok = 0; toast('🌿 가시덩굴에 닿았어요! 처음부터', 1.8); var d = Math.hypot(dx, dz) || 1; p.x += dx / d * 1.6; p.z += dz / d * 1.6; updateChip(true) }
+        else if (inz && !done) { ok += dt; if (ok >= NEED) { done = true; completeDev('🌿 끝까지 버텼어요!') } }
+        else if (!inz) ok = Math.max(0, ok - dt * .5);
+      }
+    });
+  };
+
+  /* 5. 풍선: 높이 뜬 풍선을 점프로 터뜨린다 */
+  ND.balloons = function (col) {
+    var grp = new THREE.Group(), B = [], sp = [], got = 0, i, cols = [0xff6a6a, 0x6ab0ff, 0x6aff9a, 0xffd24a, 0xff8aff];
+    for (i = 0; i < 5; i++) {
+      var s = rspot(sp, 4); sp.push(s); var g = new THREE.Group();
+      var bl = new THREE.Mesh(new THREE.SphereGeometry(.5, 16, 12), new THREE.MeshStandardMaterial({ color: cols[i], emissive: cols[i], emissiveIntensity: .7, roughness: .3 })); bl.scale.y = 1.2; g.add(bl);
+      var st = new THREE.Mesh(new THREE.CylinderGeometry(.015, .015, 1.7, 4), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .6 })); st.position.y = -1.1; g.add(st);
+      g.position.set(s.x, 1.9, s.z); grp.add(g); B.push({ g: g, x: s.x, z: s.z, got: false, ph: i });
+    }
+    return ndAdd('balloons', grp, {
+      pads: B, hint: function () { return '🎈 풍선 ' + got + '/5 — 풍선 바로 아래에서 점프 버튼으로 터뜨리세요!' },
+      update: function (t, dt, p) {
+        B.forEach(function (q) {
+          if (q.got) return; q.g.position.y = 1.9 + Math.sin(t * 2 + q.ph) * .15;
+          if (Math.hypot(p.x - q.x, p.z - q.z) < 1.0 && jy > .6) { q.got = true; q.g.visible = false; got++; SFX('coin'); if (got >= 5) completeDev('🎈 풍선을 모두 터뜨렸어요!'); else { toast('🎈 ' + got + '/5', 1.2); updateChip(true) } }
+        });
+      }
+    });
+  };
+
+  /* 6. 배달: 짐을 들고 파란 고리까지 3번 */
+  ND.courier = function (col) {
+    var grp = new THREE.Group(), A = rspot([], 1), B = rspot([A], 10), carry = false, n = 0, done = false;
+    var box = new THREE.Group(); box.add(new THREE.Mesh(new THREE.BoxGeometry(.7, .7, .7), glowMat(0xffd23a, .8)));
+    box.add(new THREE.Mesh(new THREE.SphereGeometry(1, 12, 10), new THREE.MeshBasicMaterial({ color: 0xffd23a, transparent: true, opacity: .15, blending: THREE.AdditiveBlending, depthWrite: false }))); grp.add(box);
+    var pole = ndPole(A.x, A.z, 0xffd23a, 5, .5, .2); grp.add(pole);
+    var dm = new THREE.MeshBasicMaterial({ color: 0x66aaff, transparent: true, opacity: .5, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false });
+    var dr = new THREE.Mesh(new THREE.RingGeometry(.9, 1.6, 36), dm); dr.rotation.x = -Math.PI / 2; dr.position.set(B.x, .05, B.z); grp.add(dr);
+    var dp = ndPole(B.x, B.z, 0x66aaff, 4, 1.2, .12); grp.add(dp);
+    function place() { box.position.set(A.x, 1.0, A.z); pole.position.set(A.x, 2.5, A.z); dr.position.set(B.x, .05, B.z); dp.position.set(B.x, 2, B.z) } place();
+    return ndAdd('courier', grp, {
+      keep: function () { return [[A.x, A.z, 2.2], [B.x, B.z, 2.4]] }, dbg: function () { return { a: [A.x, A.z], b: [B.x, B.z], carry: carry } },
+      hint: function () { return '📦 배달 ' + n + '/3 — ' + (carry ? '파란 고리로 짐을 가져가세요!' : '빛나는 짐을 집어 드세요') },
+      update: function (t, dt, p) {
+        pole.visible = !carry; dm.opacity = carry ? .8 : .3; dr.rotation.z = t;
+        if (carry) { box.position.set(p.x, jy + 2.3 + Math.sin(t * 4) * .06, p.z); if (Math.hypot(p.x - B.x, p.z - B.z) < 1.6) { carry = false; n++; SFX('chime'); if (n >= 3) { if (!done) { done = true; box.visible = false; completeDev('📦 짐을 모두 배달했어요!') } } else { A = rspot([{ x: p.x, z: p.z }], 6); B = rspot([A], 10); place(); toast('📦 배달 완료! 다음 짐이 나타났어요 ' + n + '/3', 2); updateChip(true) } } }
+        else { box.position.y = 1.0 + Math.sin(t * 3) * .12; box.rotation.y = t; if (!done && Math.hypot(p.x - A.x, p.z - A.z) < 1.2) { carry = true; SFX('catch'); toast('📦 짐을 들었어요!', 1.2); updateChip(true) } }
+      }
+    });
+  };
+
+  /* 7. 스포트라이트: 움직이는 빛줄기 안에 서 있는다 */
+  ND.spotlight = function (col) {
+    var grp = new THREE.Group(), ok = 0, NEED = 7, done = false, pos = { x: 0, z: 1 };
+    var disc = ndDisc(0, 0, 0, 1.8, 0xffe27a, .35), ring = ndDisc(0, 0, 1.8, 2.1, 0xffffff, .8), pl = ndPole(0, 0, 0xffe27a, 6, 1.7, .12); grp.add(disc); grp.add(ring); grp.add(pl);
+    return ndAdd('spotlight', grp, {
+      dbg: function () { return { x: pos.x, z: pos.z, ok: ok } },
+      hint: function () { return '💡 빛줄기 안에 ' + Math.floor(ok) + '/' + NEED + '초 — 움직이는 빛을 따라가 서 있으세요' },
+      update: function (t, dt, p) {
+        pos.x = 7 * Math.sin(.31 * t); pos.z = 1 + 4 * Math.sin(.21 * t + 1.1);
+        disc.position.set(pos.x, .05, pos.z); ring.position.set(pos.x, .06, pos.z); pl.position.set(pos.x, 3, pos.z);
+        var inside = Math.hypot(p.x - pos.x, p.z - pos.z) < 1.8;
+        disc.material.opacity = inside ? .6 : .3; ok = inside ? Math.min(NEED, ok + dt) : Math.max(0, ok - dt * .5);
+        if (!done && ok >= NEED) { done = true; completeDev('💡 빛줄기를 끝까지 지켰어요!') }
+      }
+    });
+  };
+
+  /* 8. 몰이: 도망가는 빛 동물 3마리를 우리에 몰아넣는다 */
+  ND.herd = function (col) {
+    var grp = new THREE.Group(), pen = rspot([], 1), H = [], sp = [pen], i, t0 = null, done = false;
+    ndBound(pen, 10);
+    grp.add(ndDisc(pen.x, pen.z, 1.5, 1.9, 0xffe27a, .9)); grp.add(ndDisc(pen.x, pen.z, 0, 1.5, 0x6aff9a, .2)); grp.add(ndPole(pen.x, pen.z, 0x6aff9a, 3.5, 1.2, .12));
+    for (i = 0; i < 3; i++) {
+      var s = rspot(sp, 5); sp.push(s); var o = ndOrb(0xffd24a, .32); o.position.set(s.x, .8, s.z); grp.add(o); H.push({ g: o, x: s.x, z: s.z, in: false });
+    }
+    return ndAdd('herd', grp, {
+      keep: function () { return [[pen.x, pen.z, 2.6]] }, dbg: function () { return { pen: [pen.x, pen.z], h: H.map(function (q) { return [q.x, q.z, q.in] }) } },
+      hint: function () { var n = H.filter(function (q) { return q.in }).length; return '🐑 빛 동물 ' + n + '/3 — 가까이 가면 도망가요! 초록 우리로 몰아넣으세요' },
+      update: function (t, dt, p) {
+        if (t0 === null) t0 = t; var mercy = t - t0 > 50, n = 0;
+        H.forEach(function (q) {
+          if (q.in) { n++; return }
+          var dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz) || 1, vx = 0, vz = 0;
+          if (mercy) { var ex = pen.x - q.x, ez = pen.z - q.z, ed = Math.hypot(ex, ez) || 1; vx = ex / ed * 1.4; vz = ez / ed * 1.4 }
+          else if (d < 4.4) { var sp2 = (4.4 - d) / 4.4 * 4.2 + .8; vx = dx / d * sp2; vz = dz / d * sp2; var rr = Math.hypot(q.x, q.z); if (rr > 11.5 && (q.x * vx + q.z * vz) > 0) { var tx = -q.z / rr, tz = q.x / rr, sg = (vx * tx + vz * tz) >= 0 ? 1 : -1; vx = tx * sg * sp2; vz = tz * sg * sp2 } }
+          q.x += vx * dt; q.z += vz * dt; ndBound(q, 12.6);
+          var pd = Math.hypot(q.x, q.z + 3.4 * K); if (pd < 3.6 && pd > 0) { q.x = q.x / pd * 3.6; q.z = (q.z + 3.4 * K) / pd * 3.6 - 3.4 * K }
+          q.g.position.set(q.x, .8 + Math.sin(t * 4 + q.x) * .1, q.z);
+          if (Math.hypot(q.x - pen.x, q.z - pen.z) < 1.5) { q.in = true; SFX('catch'); toast('🐑 우리에 들어갔어요!', 1.2); updateChip(true) }
+        });
+        if (!done && H.every(function (q) { return q.in })) { done = true; completeDev('🐑 빛 동물을 모두 우리에 넣었어요!') }
+      }
+    });
+  };
+
+  /* 9. 색 고르기: 구슬과 같은 색 발판을 밟는다 (3번) */
+  ND.colorpick = function (col) {
+    var grp = new THREE.Group(), sp = [], P = [], i, rnd = 0, order = [0, 1, 2, 3].sort(function () { return Math.random() - .5 }), cool = 0, done = false;
+    for (i = 0; i < 4; i++) { var s = rspot(sp, 6); sp.push(s); var m = ndPad(grp, s, NDCOL[i]); P.push({ x: s.x, z: s.z, m: m, c: i }) }
+    var big = ndOrb(NDCOL[order[0]], .9); big.position.set(0, 3.8, -1.0 * K); grp.add(big);
+    return ndAdd('colorpick', grp, {
+      pads: P, dbg: function () { return { target: order[rnd], pads: P.map(function (q) { return [q.x, q.z] }) } },
+      hint: function () { return '🎨 위의 큰 구슬은 ' + NDCN[order[rnd]] + '색! 같은 색 발판을 밟으세요 (' + rnd + '/3)' },
+      update: function (t, dt, p) {
+        big.rotation.y = t; big.children[0].material.emissive.setHex(NDCOL[order[rnd] == null ? 0 : order[rnd]]); big.children[1].material.color.setHex(NDCOL[order[rnd] == null ? 0 : order[rnd]]);
+        P.forEach(function (q) { q.m.opacity = .35 + .15 * Math.sin(t * 4 + q.c) });
+        if (done || t < cool) return;
+        P.forEach(function (q) {
+          if (Math.hypot(p.x - q.x, p.z - q.z) < 1.0 && jy < .6) {
+            cool = t + .9;
+            if (q.c === order[rnd]) { rnd++; SFX('ring'); if (rnd >= 3) { done = true; setTimeout(function () { completeDev('🎨 색을 모두 맞췄어요!') }, 400) } else { toast('🎨 정답! 다음 색을 보세요 ' + rnd + '/3', 1.6); updateChip(true) } }
+            else { toast('❌ 구슬은 ' + NDCN[order[rnd]] + '색이에요', 1.6) }
+          }
+        });
+      }
+    });
+  };
+
+  /* 10. 세어 보기: 깜빡임 횟수를 세어 맞는 숫자 발판을 밟는다 */
+  ND.counting = function (col) {
+    var grp = new THREE.Group(), sp = [], P = [], i, rnd = 0, N = 2, done = false, cool = 0, t0 = null, phase = 'show', nums = [];
+    function newRound(t) { N = 2 + Math.floor(Math.random() * 4); var set = [N]; while (set.length < 4) { var v = 1 + Math.floor(Math.random() * 7); if (set.indexOf(v) < 0) set.push(v) } nums = set.sort(function () { return Math.random() - .5 }); P.forEach(function (q, k) { q.n = nums[k]; if (q.lab) grp.remove(q.lab); q.lab = ndLab(q.n); q.lab.position.set(q.x, 1.9, q.z); grp.add(q.lab) }); t0 = t; phase = 'show' }
+    for (i = 0; i < 4; i++) { var s = rspot(sp, 6); sp.push(s); var m = ndPad(grp, s, 0x88ccff); P.push({ x: s.x, z: s.z, m: m, n: 0, lab: null }) }
+    var lamp = ndOrb(0xffe27a, .7); lamp.position.set(0, 3.4, -1.0 * K); grp.add(lamp);
+    return ndAdd('counting', grp, {
+      pads: P, dbg: function () { return { N: N, phase: phase, pads: P.map(function (q) { return [q.x, q.z, q.n] }) } },
+      hint: function () { return phase === 'show' ? '👀 위의 등이 몇 번 깜빡이는지 세어 보세요!' : '🔢 깜빡인 횟수와 같은 숫자 발판을 밟으세요 (' + rnd + '/3)' },
+      update: function (t, dt, p) {
+        if (t0 === null) newRound(t);
+        var e = t - t0, showLen = N * .9 + 1.0, on = phase === 'show' && e > .8 && e < .8 + N * .9 && ((e - .8) % .9) < .55;
+        lamp.scale.setScalar(on ? 1.25 : .55); lamp.children[0].material.emissiveIntensity = on ? 2.2 : .15; lamp.children[1].material.opacity = on ? .5 : .05;
+        if (phase === 'show' && e > showLen) { phase = 'pick'; updateChip(true) }
+        if (phase === 'pick' && e > showLen + 14) { toast('⏱ 다시 보여 줄게요', 1.6); t0 = t; phase = 'show'; updateChip(true) }
+        if (phase !== 'pick' || done || t < cool) return;
+        P.forEach(function (q) {
+          if (Math.hypot(p.x - q.x, p.z - q.z) < 1.0 && jy < .6) {
+            cool = t + .9;
+            if (q.n === N) { rnd++; SFX('ring'); if (rnd >= 3) { done = true; setTimeout(function () { completeDev('🔢 모두 정확히 세었어요!') }, 400) } else { toast('🔢 정답! 다음 문제 ' + rnd + '/3', 1.6); newRound(t + 1.2); updateChip(true) } }
+            else { toast('❌ 다시 한 번 세어 볼까요?', 1.8); t0 = t + .8; phase = 'show'; updateChip(true) }
+          }
+        });
+      }
+    });
+  };
+
+  /* 11. 계산 발판: 문제의 답이 적힌 발판을 밟는다 (3번) */
+  ND.sumpad = function (col) {
+    var grp = new THREE.Group(), sp = [], P = [], i, rnd = 0, ans = 0, done = false, cool = 0, sign = null;
+    function newRound() {
+      var a = 2 + Math.floor(Math.random() * 8), b = 2 + Math.floor(Math.random() * 8), op = Math.floor(Math.random() * 3), txt;
+      if (op === 0) { ans = a + b; txt = a + ' + ' + b + ' = ?' } else if (op === 1) { if (b > a) { var x = a; a = b; b = x } ans = a - b; txt = a + ' − ' + b + ' = ?' } else { a = 2 + Math.floor(Math.random() * 5); b = 2 + Math.floor(Math.random() * 5); ans = a * b; txt = a + ' × ' + b + ' = ?' }
+      var set = [ans]; while (set.length < 4) { var v = ans + (Math.floor(Math.random() * 9) - 4); if (v >= 0 && set.indexOf(v) < 0) set.push(v) }
+      set.sort(function () { return Math.random() - .5 });
+      P.forEach(function (q, k) { q.n = set[k]; if (q.lab) grp.remove(q.lab); q.lab = ndLab(q.n); q.lab.position.set(q.x, 1.9, q.z); grp.add(q.lab) });
+      if (sign) grp.remove(sign); sign = ndLab(txt, '#2a4a8a', 3.2, '#ffffff'); sign.position.set(0, 3.8, -1.0 * K); grp.add(sign);
+    }
+    for (i = 0; i < 4; i++) { var s = rspot(sp, 6); sp.push(s); var m = ndPad(grp, s, 0xffd24a); P.push({ x: s.x, z: s.z, m: m, n: 0, lab: null }) }
+    newRound();
+    return ndAdd('sumpad', grp, {
+      pads: P, dbg: function () { return { ans: ans, pads: P.map(function (q) { return [q.x, q.z, q.n] }) } },
+      hint: function () { return '➕ 위 계산의 답이 적힌 발판을 밟으세요 (' + rnd + '/3)' },
+      update: function (t, dt, p) {
+        if (done || t < cool) return;
+        P.forEach(function (q) {
+          if (Math.hypot(p.x - q.x, p.z - q.z) < 1.0 && jy < .6) {
+            cool = t + .9;
+            if (q.n === ans) { rnd++; SFX('ring'); if (rnd >= 3) { done = true; setTimeout(function () { completeDev('➕ 계산을 모두 맞혔어요!') }, 400) } else { toast('➕ 정답! 다음 계산 ' + rnd + '/3', 1.6); newRound(); updateChip(true) } }
+            else toast('❌ 다시 계산해 보세요', 1.6)
+          }
+        });
+      }
+    });
+  };
+
+  /* 12. 고리 통과: 떠 있는 고리를 번호 순서대로 점프해서 통과 */
+  ND.hoops = function (col) {
+    var grp = new THREE.Group(), sp = [], Hh = [], i, idx = 0, done = false;
+    for (i = 0; i < 4; i++) {
+      var s = rspot(sp, 5); sp.push(s); var g = new THREE.Group();
+      var hm = new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: .4, blending: THREE.AdditiveBlending, depthWrite: false });
+      var tor = new THREE.Mesh(new THREE.TorusGeometry(.8, .08, 10, 28), hm); tor.position.y = 1.5; tor.rotation.y = Math.atan2(-s.x, s.z); g.add(tor);
+      var lb = ndLab(i + 1); lb.position.y = 2.9; g.add(lb); g.position.set(s.x, 0, s.z); grp.add(g); Hh.push({ x: s.x, z: s.z, m: hm, tor: tor });
+    }
+    return ndAdd('hoops', grp, {
+      pads: Hh, hint: function () { return '⭕ 고리 ' + idx + '/4 — ' + (idx + 1) + '번 고리를 점프해서 통과하세요!' },
+      update: function (t, dt, p) {
+        Hh.forEach(function (q, k) { q.m.opacity = k < idx ? .12 : (k === idx ? .7 + .25 * Math.sin(t * 6) : .3); q.m.color.setHex(k < idx ? 0x6aff9a : 0xffe27a); q.tor.rotation.z = t * (k === idx ? 1.5 : .3) });
+        if (!done && idx < 4 && Math.hypot(p.x - Hh[idx].x, p.z - Hh[idx].z) < 1.0 && jy > .5) { idx++; SFX('ring'); if (idx >= 4) { done = true; setTimeout(function () { completeDev('⭕ 고리를 모두 통과했어요!') }, 400) } else { toast('⭕ 통과! 다음은 ' + (idx + 1) + '번', 1.4); updateChip(true) } }
+      }
+    });
+  };
+
+  /* 13. 전력 질주: 출발 고리에서 도착 고리까지 제한 시간 안에 */
+  ND.dash = function (col) {
+    var grp = new THREE.Group(), z0 = -1 + Math.random() * 5, sg = Math.random() < .5 ? 1 : -1, S = { x: 6.6 * sg, z: z0 }, F = { x: -6.6 * sg, z: z0 + (Math.random() - .5) * 2 }, run = false, st = 0, LIM = 6.5, done = false, cool = 0;
+    var sm = new THREE.MeshBasicMaterial({ color: 0x66aaff, transparent: true, opacity: .6, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false });
+    var sr = new THREE.Mesh(new THREE.RingGeometry(.9, 1.5, 32), sm); sr.rotation.x = -Math.PI / 2; sr.position.set(S.x, .05, S.z); grp.add(sr); grp.add(ndPole(S.x, S.z, 0x66aaff, 4, 1.1, .14));
+    var fm = new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: .8, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false });
+    var fr = new THREE.Mesh(new THREE.RingGeometry(.9, 1.5, 32), fm); fr.rotation.x = -Math.PI / 2; fr.position.set(F.x, .05, F.z); grp.add(fr); grp.add(ndPole(F.x, F.z, 0xffe27a, 6, 1.1, .2));
+    return ndAdd('dash', grp, {
+      keep: function () { return [[S.x, S.z, 2.2], [F.x, F.z, 2.2]] }, dbg: function () { return { s: [S.x, S.z], f: [F.x, F.z], run: run } },
+      hint: function () { return run ? '🏃 달려요! 노란 도착 고리까지 ' + Math.max(0, LIM - (curT0 - st)).toFixed(1) + '초' : '🏃 파란 출발 고리를 밟으면 시작! (달리기 버튼이 도움돼요)' },
+      update: function (t, dt, p) {
+        curT0 = t; sr.rotation.z = t; fr.rotation.z = -t;
+        if (!run && !done && t > cool && Math.hypot(p.x - S.x, p.z - S.z) < 1.3) { run = true; st = t; toast('🏃 출발! ' + LIM + '초 안에 도착하세요', 1.6); updateChip(true) }
+        if (run) {
+          if (Math.hypot(p.x - F.x, p.z - F.z) < 1.4) { run = false; done = true; completeDev('🏃 제한 시간 안에 도착했어요!') }
+          else if (t - st > LIM) { run = false; cool = t + 1; toast('⏱ 시간 초과! 출발 고리로 다시', 2); updateChip(true) }
+        }
+      }
+    });
+  };
+  var curT0 = 0;
+
+  /* 14. 지뢰밭: 번쩍이는 위험 칸을 피해 건넌다 (점프하면 안전) */
+  ND.minefield = function (col) {
+    var grp = new THREE.Group(), C = { x: 0, z: .5 }, T = [], r, c, st = { x: -6.4, z: C.z }, gl = { x: 6.4, z: C.z }, done = false, grace = 0, ph = 'clear', cyc = null;
+    for (c = 0; c < 4; c++) for (r = 0; r < 3; r++) {
+      var m = new THREE.MeshBasicMaterial({ color: 0x4a8a6a, transparent: true, opacity: .3, blending: THREE.AdditiveBlending, depthWrite: false });
+      var tl = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.7), m); tl.rotation.x = -Math.PI / 2; var x = C.x + (c - 1.5) * 1.8, z = C.z + (r - 1) * 1.8; tl.position.set(x, .04, z); grp.add(tl); T.push({ x: x, z: z, m: m, bad: false });
+    }
+    grp.add(ndDisc(st.x, st.z, .9, 1.5, 0x66aaff, .7)); grp.add(ndDisc(gl.x, gl.z, .9, 1.5, 0xffe27a, .85)); grp.add(ndPole(gl.x, gl.z, 0xffe27a, 6, 1.1, .2));
+    function pick() { var k = []; while (k.length < 5) { var v = Math.floor(Math.random() * 12); if (k.indexOf(v) < 0) k.push(v) } T.forEach(function (q, i) { q.bad = k.indexOf(i) >= 0 }) }
+    return ndAdd('minefield', grp, {
+      keep: function () { return [[0, C.z, 7]] }, dbg: function () { return { ph: ph, st: [st.x, st.z], gl: [gl.x, gl.z], bad: T.map(function (q) { return q.bad }), tiles: T.map(function (q) { return [q.x, q.z] }) } },
+      hint: function () { return (ph === 'act' ? '🔴 지금 빨간 칸은 위험해요! (점프하면 안전)' : (ph === 'warn' ? '🟠 곧 위험해질 칸이 깜빡여요' : '🟢 지금은 안전해요')) + ' — 노란 고리까지 건너세요' },
+      update: function (t, dt, p) {
+        if (cyc === null) { cyc = t; pick() }
+        var e = (t - cyc) % 3.6; if (e < 1.0) { ph = 'warn' } else if (e < 2.6) { ph = 'act' } else { ph = 'clear' }
+        if (e < .05 && (t - cyc) > 1) { pick() }
+        T.forEach(function (q) { q.m.color.setHex(ph === 'act' && q.bad ? 0xff3a3a : (ph === 'warn' && q.bad ? 0xffb02a : 0x4a8a6a)); q.m.opacity = (ph !== 'clear' && q.bad) ? .75 : .3 });
+        if (done) return;
+        if (ph === 'act' && t > grace && jy < .5) { T.forEach(function (q) { if (q.bad && Math.abs(p.x - q.x) < .85 && Math.abs(p.z - q.z) < .85) { p.x = st.x; p.z = st.z; grace = t + 1.2; toast('💥 위험한 칸을 밟았어요! 출발선으로', 2); updateChip(true) } }) }
+        if (Math.hypot(p.x - gl.x, p.z - gl.z) < 1.4) { done = true; completeDev('✅ 위험한 바닥을 무사히 건넜어요!') }
+      }
+    });
+  };
+
+  /* 15. 뜨겁다 차갑다: 숨은 보물을 거리 느낌으로 찾는다 (2번) */
+  ND.hotcold = function (col) {
+    var grp = new THREE.Group(), tg = rspot([], 1), n = 0, done = false, lp = { x: 0, z: 4.4 * K }, tr = 0;
+    while (Math.hypot(tg.x - lp.x, tg.z - lp.z) < 8 && tr++ < 40) tg = rspot([], 1);
+    var sm = new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: 0, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false });
+    var sd = new THREE.Mesh(new THREE.CircleGeometry(1.0, 24), sm); sd.rotation.x = -Math.PI / 2; grp.add(sd);
+    var orb = ndOrb(0xffd24a, .35); orb.visible = false; grp.add(orb);
+    function put() { sd.position.set(tg.x, .05, tg.z); orb.position.set(tg.x, 1, tg.z) } put();
+    return ndAdd('hotcold', grp, {
+      keep: function () { return [[tg.x, tg.z, 2.4]] }, dbg: function () { return { t: [tg.x, tg.z], n: n } },
+      hint: function () { var d = Math.hypot(lp.x - tg.x, lp.z - tg.z); return '🧭 보물 ' + n + '/2 — ' + (d > 12 ? '🧊 꽁꽁 얼었어요' : d > 8 ? '❄️ 차가워요' : d > 5 ? '🌤️ 미지근해요' : d > 3 ? '🌡️ 따뜻해요' : '🔥 아주 뜨거워요!') },
+      update: function (t, dt, p) {
+        lp.x = p.x; lp.z = p.z; var d = Math.hypot(p.x - tg.x, p.z - tg.z); sm.opacity = Math.max(0, (3.2 - d) / 3.2) * .7;
+        if (!done && d < 1.3) { n++; SFX('coin'); if (n >= 2) { done = true; orb.visible = true; sm.opacity = 0; setTimeout(function () { completeDev('🧭 숨은 보물을 모두 찾았어요!') }, 500) } else { toast('🧭 첫 번째 보물 발견! 하나 더 있어요', 2); var q = rspot([{ x: tg.x, z: tg.z }], 8), k = 0; while (Math.hypot(q.x - p.x, q.z - p.z) < 8 && k++ < 30) q = rspot([{ x: tg.x, z: tg.z }], 8); tg = q; put(); updateChip(true) } }
+      }
+    });
+  };
+
+  /* 16. 기둥 순서: 낮은 기둥부터 높은 기둥 순서로 만진다 */
+  ND.pillars = function (col) {
+    var grp = new THREE.Group(), sp = [], Pl = [], hs = [1.1, 1.8, 2.5, 3.2].sort(function () { return Math.random() - .5 }), i, idx = 0, done = false, cool = 0;
+    for (i = 0; i < 4; i++) {
+      var s = rspot(sp, 6); sp.push(s); var h = hs[i];
+      var cm = new THREE.MeshStandardMaterial({ color: 0x8a7350, emissive: 0x333333, emissiveIntensity: .5, roughness: .6 });
+      var pm = new THREE.Mesh(new THREE.CylinderGeometry(.5, .6, h, 16), cm); pm.position.set(s.x, h / 2, s.z); grp.add(pm);
+      var cap = new THREE.Mesh(new THREE.CylinderGeometry(.58, .58, .12, 16), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: .6 })); cap.position.set(s.x, h + .06, s.z); grp.add(cap);
+      Pl.push({ x: s.x, z: s.z, h: h, cm: cm, on: false });
+    }
+    var order = Pl.slice().sort(function (a, b) { return a.h - b.h });
+    function reset() { Pl.forEach(function (q) { q.on = false }); idx = 0 }
+    return ndAdd('pillars', grp, {
+      pads: Pl, dbg: function () { return { order: order.map(function (q) { return [q.x, q.z] }), idx: idx } },
+      hint: function () { return '🏛️ 기둥 ' + idx + '/4 — 가장 낮은 기둥부터 높이 순서대로 만지세요' },
+      update: function (t, dt, p) {
+        Pl.forEach(function (q) { q.cm.emissive.setHex(q.on ? 0x2a8a4a : 0x333333) });
+        if (done || t < cool) return;
+        Pl.forEach(function (q) {
+          if (!q.on && Math.hypot(p.x - q.x, p.z - q.z) < 1.2 && jy < 1.2) {
+            cool = t + .8;
+            if (q === order[idx]) { q.on = true; idx++; SFX('ring'); if (idx >= 4) { done = true; setTimeout(function () { completeDev('🏛️ 기둥을 순서대로 모두 열었어요!') }, 400) } else { toast('🏛️ 좋아요! 다음으로 낮은 기둥', 1.4); updateChip(true) } }
+            else { toast('❌ 더 낮은 기둥이 남아 있어요! 처음부터', 2); reset(); updateChip(true) }
+          }
+        });
+      }
+    });
+  };
+
+  /* 17. 작은 수부터: 발판의 수를 작은 것부터 큰 순서로 밟는다 */
+  ND.ascend = function (col) {
+    var grp = new THREE.Group(), sp = [], P = [], i, idx = 0, done = false, cool = 0, vals = [], all = [-9, -7, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12];
+    while (vals.length < 3) { var v = all[Math.floor(Math.random() * all.length)]; if (vals.indexOf(v) < 0) vals.push(v) }
+    var dv = [-4.5, -2.5, -0.5, 0.5, 1.5, 3.5, 6.5][Math.floor(Math.random() * 7)]; if (vals.indexOf(dv) < 0) vals.push(dv); else vals.push(vals[0] + .5);
+    vals.sort(function () { return Math.random() - .5 });
+    for (i = 0; i < 4; i++) { var s = rspot(sp, 6); sp.push(s); var m = ndPad(grp, s, 0x88ccff, String(vals[i]).replace('-', '−')); P.push({ x: s.x, z: s.z, m: m, v: vals[i], on: false }) }
+    var ord = P.slice().sort(function (a, b) { return a.v - b.v });
+    function reset() { P.forEach(function (q) { q.on = false }); idx = 0 }
+    return ndAdd('ascend', grp, {
+      pads: P, dbg: function () { return { order: ord.map(function (q) { return [q.x, q.z, q.v] }), idx: idx } },
+      hint: function () { return '🔢 수 발판 ' + idx + '/4 — 가장 작은 수부터 큰 수 순서대로 밟으세요' },
+      update: function (t, dt, p) {
+        P.forEach(function (q) { q.m.color.setHex(q.on ? 0x6aff9a : 0x88ccff); q.m.opacity = q.on ? .8 : .4 });
+        if (done || t < cool) return;
+        P.forEach(function (q) {
+          if (!q.on && Math.hypot(p.x - q.x, p.z - q.z) < 1.0 && jy < .6) {
+            cool = t + .8;
+            if (q === ord[idx]) { q.on = true; idx++; SFX('ring'); if (idx >= 4) { done = true; setTimeout(function () { completeDev('🔢 작은 수부터 차례로 밟았어요!') }, 400) } else { toast('🔢 좋아요! 다음으로 작은 수', 1.4); updateChip(true) } }
+            else { toast('❌ 더 작은 수가 남아 있어요! 처음부터', 2); reset(); updateChip(true) }
+          }
+        });
+      }
+    });
+  };
+
+  /* 18. 공전: 빙글빙글 도는 빛 구슬 4개를 붙잡는다 */
+  ND.orbit = function (col) {
+    var grp = new THREE.Group(), hub = rspot([], 1), O = [], i, got = 0, done = false;
+    ndBound(hub, 8.5);
+    grp.add(ndDisc(hub.x, hub.z, 2.1, 2.3, 0xffe27a, .35)); grp.add(ndDisc(hub.x, hub.z, 3.3, 3.5, 0xffe27a, .35)); grp.add(ndPole(hub.x, hub.z, 0xffe27a, 4, .4, .25));
+    for (i = 0; i < 4; i++) { var o = ndOrb([0xff6a6a, 0x6ab0ff, 0x6aff9a, 0xffd24a][i], .3); grp.add(o); O.push({ g: o, a0: i * 1.57, R: i % 2 ? 3.4 : 2.2, w: (i % 2 ? -.7 : .9), got: false, x: 0, z: 0 }) }
+    return ndAdd('orbit', grp, {
+      keep: function () { return [[hub.x, hub.z, 4.6]] }, dbg: function () { return { hub: [hub.x, hub.z], o: O.map(function (q) { return [q.x, q.z, q.got] }) } },
+      hint: function () { return '🪐 구슬 ' + got + '/4 — 돌고 있는 빛 구슬에 닿으면 붙잡아요!' },
+      update: function (t, dt, p) {
+        O.forEach(function (q) {
+          if (q.got) return; var a = q.a0 + q.w * t; q.x = hub.x + q.R * Math.sin(a); q.z = hub.z + q.R * Math.cos(a); q.g.position.set(q.x, .9 + Math.sin(t * 3 + q.a0) * .12, q.z);
+          if (Math.hypot(p.x - q.x, p.z - q.z) < 1.0 && jy < 1.5) { q.got = true; q.g.visible = false; got++; SFX('catch'); if (got >= 4) { if (!done) { done = true; completeDev('🪐 빛 구슬을 모두 붙잡았어요!') } } else { toast('🪐 ' + got + '/4', 1.2); updateChip(true) } }
+        });
+      }
+    });
+  };
+
+  /* 19. 두더지: 번쩍이는 기둥을 시간 안에 두드린다 (6번) */
+  ND.whack = function (col) {
+    var grp = new THREE.Group(), hub = rspot([], 1), W = [], i, act = -1, tAct = 0, hits = 0, done = false, nextAt = 1;
+    ndBound(hub, 8);
+    for (i = 0; i < 6; i++) {
+      var a = i * Math.PI / 3, x = hub.x + 3.3 * Math.sin(a), z = hub.z + 3.3 * Math.cos(a);
+      var mm = new THREE.MeshStandardMaterial({ color: 0x8a7350, emissive: 0x222222, emissiveIntensity: .5, roughness: .6 });
+      var pm = new THREE.Mesh(new THREE.CylinderGeometry(.5, .56, .6, 16), mm); pm.position.set(x, .3, z); grp.add(pm); W.push({ x: x, z: z, mm: mm, pm: pm });
+    }
+    return ndAdd('whack', grp, {
+      keep: function () { return [[hub.x, hub.z, 5.2]] }, dbg: function () { return { act: act, w: W.map(function (q) { return [q.x, q.z] }), hits: hits } },
+      hint: function () { return '🔨 ' + hits + '/6 — 빛나며 솟아오른 기둥에 얼른 닿으세요!' },
+      update: function (t, dt, p) {
+        if (done) return;
+        if (act < 0 && t > nextAt) { var k; do { k = Math.floor(Math.random() * 6) } while (k === W.lastK); W.lastK = k; act = k; tAct = t }
+        if (act >= 0 && t - tAct > 2.6) { act = -1; nextAt = t + .6 }
+        W.forEach(function (q, k) { var on = k === act; q.mm.emissive.setHex(on ? 0xffc83a : 0x222222); q.pm.scale.y = on ? 2.6 + .2 * Math.sin(t * 10) : 1; q.pm.position.y = .3 * q.pm.scale.y });
+        if (act >= 0 && Math.hypot(p.x - W[act].x, p.z - W[act].z) < 1.15 && jy < 1.2) { hits++; SFX('coin'); act = -1; nextAt = t + .5; if (hits >= 6) { done = true; completeDev('🔨 기둥을 모두 두드렸어요!') } else { toast('🔨 ' + hits + '/6', 1); updateChip(true) } }
+      }
+    });
+  };
+
+  /* 20. 안내자 따라가기: 안내자가 멈추지 않게 가까이서 따라간다 */
+  ND.guide = function (col) {
+    var grp = new THREE.Group(), WP = [], i, n = 0, done = false, sp = [];
+    for (i = 0; i < 5; i++) { var s = rspot(sp, 5); sp.push(s); WP.push(s) }
+    var g = { x: WP[0].x, z: WP[0].z }, tgt = 1, o = ndOrb(0xffe27a, .35); grp.add(o);
+    WP.forEach(function (q, k) { if (k > 0) { grp.add(ndDisc(q.x, q.z, .5, .8, 0xffe27a, .35)) } });
+    return ndAdd('guide', grp, {
+      pads: WP.slice(1), dbg: function () { return { g: [g.x, g.z], tgt: tgt } },
+      hint: function () { return '🏮 안내자 ' + n + '/4 — 안내자 가까이에서 따라가세요. 멀어지면 멈춰요!' },
+      update: function (t, dt, p) {
+        if (done) return; var d = Math.hypot(p.x - g.x, p.z - g.z), near = d < 6, w = WP[tgt], dx = w.x - g.x, dz = w.z - g.z, dd = Math.hypot(dx, dz);
+        if (near && d > 1.1) { var sp2 = Math.min(3.2 * dt, dd); g.x += dx / (dd || 1) * sp2; g.z += dz / (dd || 1) * sp2 }
+        if (dd < .4) { n++; SFX('chime'); tgt++; if (tgt >= WP.length) { done = true; completeDev('🏮 안내자를 끝까지 따라갔어요!'); return } updateChip(true) }
+        o.position.set(g.x, 1.1 + Math.sin(t * 3) * .15, g.z); o.children[1].material.opacity = near ? .3 : .08 + .08 * Math.sin(t * 6);
+      }
+    });
+  };
 
   /* ---------- 사다리 장치: 땅을 파면 사다리가 나온다 → 줍는다 → 높은 탑에 세운다 → 타고 올라가 문제를 찾는다 ---------- */
   function mkLadder(col) {
@@ -1440,8 +2016,9 @@ window.Rooms3D = (function () {
     camera.position.set(0, 2.6, 4.4 * K + 4.4);
     var sv = opts.variant || 0, dv = opts.dev || 'dig';
     var first = function () {
-      if (dv !== 'dig' && DEV_TXT[dv]) toast(DEV_TXT[dv](R.name), 7);
-      else toast(opts.again ? pickV(ST().again[idx], sv) : pickV(ST().enter[idx], sv), opts.again ? 3.5 : 7);
+      var sl = useLine(dv);
+      if (dv !== 'dig' && DEV_TXT[dv]) toast(sl + devTxt(dv, ''), 9);
+      else toast(sl + (opts.again ? pickV(ST().again[idx], sv) : pickV(ST().enter[idx], sv)), opts.again ? 4.5 : 8);
     };
     if (opts.arrive && opts.arrive.length) seqToast(opts.arrive, first); else first();
   }
@@ -1455,6 +2032,7 @@ window.Rooms3D = (function () {
     plats.forEach(function (P) { keep.push([P.x, P.z, P.r + 2.2]) });
     if (dev && dev.items) dev.items.forEach(function (it) { keep.push([it.x, it.z, 2.2]) });
     if (star) keep.push([star.x, star.z, 2.5]);
+    if (dev && dev.keep) dev.keep().forEach(function (k) { keep.push(k) });
     if (dev) { [dev.pads, dev.rings, dev.coins].forEach(function (L) { if (L) L.forEach(function (q) { keep.push([q.x, q.z, 2.2]) }) }); if (dev.padf) { var pf = dev.padf(); keep.push([pf[0], pf[1], 2.6]) } }
     var placed = [];
     function spot(r, minR, maxR, tries) {
@@ -1704,14 +2282,14 @@ window.Rooms3D = (function () {
     dev = null; startDevice(opts.dev2, devDeg, clue.col);
     if (obs.grp && world) world.remove(obs.grp); buildObstacles(devDeg);
     var tx = DEV_TXT[opts.dev2] ? DEV_TXT[opts.dev2]('') : '';
-    toast('✅ 1단계 완료! 이제 2단계 장치예요' + (tx ? ' —' + tx : ' — ' + (SCN === 'lab' ? (curIdx === 1 ? '빛나는 얼음을 깨 보세요' : '빛나는 곳의 장치를 작동해 보세요') : '빛나는 땅을 파 보세요')), 6);
+    toast('✅ 1단계 완료! ' + gainLine(opts.dev) + ' → ' + useLine(opts.dev2) + (tx ? devTxt(opts.dev2, '') : ' — ' + (SCN === 'lab' ? (curIdx === 1 ? '빛나는 얼음을 깨 보세요' : '빛나는 곳의 장치를 작동해 보세요') : '빛나는 땅을 파 보세요')), 9);
     updateChip(true);
   }
   function finishClue() {
     if (dev && dev.type === 'ladder' && dev.phase === 'dig') { dev.dug(); return }
     if (opts.dev2 && !opts._d2done) { nextDevStage(); return }
     stage = 'oracle'; clue.done = true; orc.group.visible = true; orcRise = 0; if (star) { star.done = true; star.obj.visible = false } if (dev && dev.hide) dev.hide();
-    SFX('found'); toast(pickV(ST().found[Math.min(curIdx, 3)], opts.variant || 0), 6);
+    SFX('found'); toast(pickV(ST().found[Math.min(curIdx, 3)], opts.variant || 0) + ' ' + gainLine(opts.dev2 || opts.dev) + ' — 이 물건은 다음 단계에서 쓰여요', 8);
     var n = 60, pos = new Float32Array(n * 3), vel = [], i; for (i = 0; i < n; i++) { pos[i * 3] = orc.pos.x; pos[i * 3 + 1] = .3; pos[i * 3 + 2] = orc.pos.z; var a = Math.random() * 6.28, sp = 1 + Math.random() * 2.5; vel.push(Math.cos(a) * sp, 2 + Math.random() * 3, Math.sin(a) * sp) }
     var geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     var pts = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffe27a, size: .14, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false })); world.add(pts); burst = { pts: pts, vel: vel, t: 0 };
@@ -1753,7 +2331,7 @@ window.Rooms3D = (function () {
     else if (hintOver && performance.now() - hintT < 2200) txt = hintOver;
     else if (near) txt = stage === 'clue' ? '👉 오른쪽 아래 버튼을 눌러 보세요' : '👉 오른쪽 아래 버튼으로 문제 열기';
     else if (performance.now() - roomT0 < 5000) txt = (opts.dev2 ? '🔑 장치를 2단계로 풀어야 문제가 나와요! ' : '') + '🚶 조이스틱으로 걸어 다니며 단서를 찾아보세요';
-    else if (stage === 'clue' && dev && dev.hint && dev.hint()) txt = (opts.dev2 ? (opts._d2done ? '[2/2] ' : '[1/2] ') : '') + dev.hint();
+    else if (stage === 'clue' && dev && dev.hint && dev.hint()) txt = (opts.dev2 ? (opts._d2done ? '[2/2' : '[1/2') : '[') + (DEVINFO[curDev] ? ' ' + ITEMS[DEVINFO[curDev].n] : '') + '] ' + dev.hint();
     else {
       var T = curT(), s = Math.sin(camTh), c = Math.cos(camTh), vx = T.pos.x - av.position.x, vz = T.pos.z - av.position.z;
       var cr = -s * vz - (-c) * vx, dt = -s * vx + (-c) * vz, L = Math.hypot(vx, vz) || 1;
@@ -2062,6 +2640,7 @@ window.Rooms3D = (function () {
     finalDone: finalDone, finalOpen: finalOpen, openPortal: openPortal, __portal: function () { return portal }, __fin: function () { return fin },
     pause: function (b) { paused = !!b },
     setRemote: setRemote,
+    chain: chainDev, DEVINFO: DEVINFO, itemName: itemName,
     setScenario: function (id) { SCN = (TH[id] || id === 'lab') ? id : 'pyramid' },
     __dbg: function () { return { dev: dev, stage: stage, jy: jy, gnd: gnd } },
     __tp: function (x, z) { if (av) { av.position.set(x, 0, z) } },
@@ -2073,4 +2652,4 @@ window.Rooms3D = (function () {
     __goto: function (w) { var T = w === 'oracle' ? orc : clue; if (!av || !T) return; var d = Math.hypot(T.pos.x, T.pos.z); av.position.set(T.pos.x * (1 - 1.6 / d), 0, T.pos.z * (1 - 1.6 / d)) },
     __nearOracle: function () { if (av && orc) { var d = Math.hypot(orc.pos.x, orc.pos.z); av.position.set(orc.pos.x * (1 - 1.6 / d), 0, orc.pos.z * (1 - 1.6 / d)) } }
   };
-})();
+})();
