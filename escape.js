@@ -308,7 +308,7 @@ var Escape = (function () {
             parts[i] = parts[i]
                 .replace(/\\[,;:!]\s*\^/g, "^")        // 간격 명령 바로 뒤의 ^ → KaTeX 오류 원인
                 .replace(/\^\s*\^/g, "^")
-                .replace(/\\\s+(?=[^A-Za-z])/g, " ")
+                .replace(/(^|[^\\])\\\s+(?=[^A-Za-z])/g, "$1 ")
                 .replace(/\\left\s*\(/g, "(").replace(/\\right\s*\)/g, ")");
         }
         return parts.join("$");
