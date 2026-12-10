@@ -327,12 +327,307 @@ var Intro = (function () {
         });
     }
 
+    /* ============ 시나리오별 처음 장면 (연구소 · 해저 · 우주 · 마법학교) ============ */
+    var TS_ = 16.0;      // 사건(문이 닫힘)이 일어나는 시각. 글 3번째 줄(15.9초)과 맞춘다.
+    function mkPoints(N, fn, color, size, op) {
+        var pos = new Float32Array(N * 3), i, p;
+        for (i = 0; i < N; i++) { p = fn(i); pos[i * 3] = p[0]; pos[i * 3 + 1] = p[1]; pos[i * 3 + 2] = p[2]; }
+        var g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+        return new THREE.Points(g, new THREE.PointsMaterial({ color: color, size: size, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false }));
+    }
+    function glowSpr(scene, inner, mid, x, y, z, s, op) {
+        var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(inner, mid), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: op == null ? 1 : op }));
+        sp.position.set(x, y, z); sp.scale.set(s, s, 1); scene.add(sp); return sp;
+    }
+    function shakeAt(t, ta, from, a0, a1) {       // 사건 전의 떨림과 사건 뒤의 큰 흔들림
+        var k = 0;
+        if (t > a0 && t < from) k = .012 + .04 * ss(a0, from, t);
+        if (t >= from) k = .22 * Math.exp(-(t - from) * 2.6) + .006;
+        return [(Math.sin(ta * 63) + Math.sin(ta * 41 + 2)) * .5 * k, (Math.sin(ta * 57 + 1) + Math.sin(ta * 37)) * .5 * k];
+    }
+    function sceneTitle(ctl, t, PL, opt) {
+        ctl.title(t > .6 && t < 3.6, PL.title, "탈 출 아 카 데 미" + (opt && opt.subject ? "  ·  " + String(opt.subject).split("").join(" ") : ""));
+        ctl.fade(1 - ss(0, 1.5, t));
+    }
+
+    /* --- 연구소: 멈춘 시계들 사이에서 타임머신이 돌고, 경보와 함께 격벽이 내려온다 --- */
+    function clockTex(h, m) {
+        var c = document.createElement("canvas"); c.width = c.height = 128; var x = c.getContext("2d");
+        x.fillStyle = "#06121f"; x.beginPath(); x.arc(64, 64, 60, 0, 6.283); x.fill();
+        x.strokeStyle = "#6af0ff"; x.lineWidth = 4; x.beginPath(); x.arc(64, 64, 58, 0, 6.283); x.stroke();
+        for (var i = 0; i < 12; i++) { var a = i / 12 * 6.283; x.lineWidth = 3; x.beginPath(); x.moveTo(64 + Math.sin(a) * 48, 64 - Math.cos(a) * 48); x.lineTo(64 + Math.sin(a) * 55, 64 - Math.cos(a) * 55); x.stroke(); }
+        function hand(a, l, w) { x.lineWidth = w; x.lineCap = "round"; x.beginPath(); x.moveTo(64, 64); x.lineTo(64 + Math.sin(a) * l, 64 - Math.cos(a) * l); x.stroke(); }
+        hand(h / 12 * 6.283, 30, 6); hand(m / 60 * 6.283, 44, 4);
+        return new THREE.CanvasTexture(c);
+    }
+    function buildLab(scene, camera, ctl, PL, opt) {
+        var BG = PL.bg, R = 12, H = 7, i;
+        scene.background = new THREE.Color(BG); scene.fog = new THREE.Fog(BG, 6, 38);
+        var wall = new THREE.Mesh(new THREE.CylinderGeometry(R, R, H, 40, 1, true), new THREE.MeshLambertMaterial({ map: metalTex(215, 30, 12, 1), side: THREE.BackSide })); wall.position.y = H / 2; scene.add(wall);
+        var floor = new THREE.Mesh(new THREE.CircleGeometry(R, 40), new THREE.MeshLambertMaterial({ map: metalTex(220, 16, 6, 6) })); floor.rotation.x = -Math.PI / 2; scene.add(floor);
+        var ceil = new THREE.Mesh(new THREE.CircleGeometry(R, 40), new THREE.MeshLambertMaterial({ map: metalTex(215, 20, 6, 6) })); ceil.rotation.x = Math.PI / 2; ceil.position.y = H; scene.add(ceil);
+        for (i = 1; i < 10; i++) {          // 멈춘 시계 9개
+            var a = i / 10 * 6.283, ck = new THREE.Mesh(new THREE.CircleGeometry(.95, 28), new THREE.MeshBasicMaterial({ map: clockTex(3 + i * 1.3, 11 + i * 6) }));
+            ck.position.set(Math.sin(a) * (R - .08), 3.8, Math.cos(a) * (R - .08)); ck.rotation.y = a + Math.PI; scene.add(ck);
+        }
+        for (i = 0; i < 8; i++) {           // 벽의 모니터(깜빡임)
+            var a2 = (i + .5) / 10 * 6.283 + .1, mn = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1), new THREE.MeshBasicMaterial({ color: 0x0a3a52, transparent: true, opacity: .9 }));
+            mn.position.set(Math.sin(a2) * (R - .07), 1.7, Math.cos(a2) * (R - .07)); mn.rotation.y = a2 + Math.PI; scene.add(mn);
+        }
+        var ringF = new THREE.Mesh(new THREE.RingGeometry(3.2, 3.5, 48), new THREE.MeshBasicMaterial({ color: 0x6af0ff, transparent: true, opacity: .8, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })); ringF.rotation.x = -Math.PI / 2; ringF.position.y = .04; scene.add(ringF);
+        // 타임머신 '크로노스'
+        var mach = new THREE.Group(); scene.add(mach);
+        var base = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 2.1, .6, 24), new THREE.MeshLambertMaterial({ map: metalTex(215, 26, 2, 1) })); base.position.y = .3; mach.add(base);
+        var glass = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 4.4, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0x4ac0ff, transparent: true, opacity: .14, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })); glass.position.y = 2.8; mach.add(glass);
+        var core = new THREE.Mesh(new THREE.IcosahedronGeometry(.55, 1), new THREE.MeshBasicMaterial({ color: 0xdff8ff })); core.position.y = 2.8; mach.add(core);
+        var cg = glowSpr(scene, "rgba(220,250,255,1)", "rgba(60,180,255,.55)", 0, 2.8, 0, 4.2, .9);
+        var rings = [];
+        for (i = 0; i < 3; i++) { var rg = new THREE.Mesh(new THREE.TorusGeometry(1.5 + i * .35, .05, 8, 48), new THREE.MeshBasicMaterial({ color: 0x8ae8ff })); rg.position.y = 2.8; mach.add(rg); rings.push(rg); }
+        var cl = new THREE.PointLight(0x4ac0ff, 2.2, 18, 2); cl.position.set(0, 2.8, 0); scene.add(cl);
+        var amb = new THREE.AmbientLight(PL.amb, PL.ambI); scene.add(amb);
+        var lamps = [];
+        for (i = 0; i < 4; i++) { var la = i / 4 * 6.283 + .8, lp = new THREE.PointLight(0xcfe8ff, 1.1, 12, 2); lp.position.set(Math.sin(la) * 7, 5.6, Math.cos(la) * 7); scene.add(lp); lamps.push(lp); }
+        var alarm = new THREE.PointLight(0xff2a2a, 0, 22, 2); alarm.position.set(0, 5, 6); scene.add(alarm);
+        var bits = mkPoints(260, function (k) { return [(rnd(k) - .5) * 16, rnd(k + 40) * 6, (rnd(k + 90) - .5) * 16]; }, 0xb8e0ff, .05, .55); scene.add(bits);
+        // 입구와 격벽
+        var door = glowSpr(scene, "rgba(225,245,255,1)", "rgba(90,170,255,.8)", 0, 2.2, R - .3, 6.5, 1);
+        var shutter = new THREE.Mesh(new THREE.BoxGeometry(7.4, H + .3, .6), new THREE.MeshLambertMaterial({ map: metalTex(210, 26, 2, 3), emissive: 0x0a1220 })); shutter.position.set(0, H + 6, R - 1.2); scene.add(shutter);
+        var hz = new THREE.Mesh(new THREE.BoxGeometry(7.5, .5, .65), new THREE.MeshBasicMaterial({ map: hazardTex() })); hz.position.y = -1.2; shutter.add(hz);
+        var hz2 = hz.clone(); hz2.position.y = 1.6; shutter.add(hz2);
+        return {
+            update: function (t, ta) {
+                var walk = ss(.5, 12.8, t), z = 10 - 6.2 * walk, bob = t < 13 ? Math.sin(t * 6.4) * .035 * ss(.5, 2, t) : 0, sh = shakeAt(t, ta, TS_, 12.6);
+                var yaw = Math.PI * ss(13.9, 15.3, t);
+                camera.position.set(Math.sin(t * 3.2) * .025 + sh[0], 1.62 + bob + sh[1], z);
+                camera.rotation.set(-.03 + sh[1] * .6, yaw + sh[0] * .6, sh[0] * .4, "YXZ");
+                rings.forEach(function (r, k) { var sp = (1 + k * .6) * (1 + ss(TS_, TS_ + 2, t) * 3); r.rotation.x = ta * sp * (k % 2 ? 1 : -1); r.rotation.y = ta * sp * .5 + k; });
+                core.rotation.y = ta * 2; var pul = 1 + .08 * Math.sin(ta * 5); core.scale.set(pul, pul, pul);
+                var red = t >= TS_ - .3;
+                core.material.color.setHex(red ? 0xffb0a0 : 0xdff8ff); cl.color.setHex(red ? 0xff5a4a : 0x4ac0ff);
+                cg.material.color.setHex(red ? 0xff7a6a : 0xffffff);
+                lamps.forEach(function (l, k) { l.intensity = t < TS_ ? 1.1 * (rnd(Math.floor(ta * 9) + k * 7) > .22 ? 1 : .1) : .35; });
+                alarm.intensity = red ? 2.6 * (Math.sin(ta * 9) > 0 ? 1 : .15) : 0;
+                amb.intensity = PL.ambI * (1 - .45 * ss(TS_, TS_ + 4, t));
+                var fall = clamp((t - (TS_ - .7)) / .7, 0, 1), dt = t - TS_;
+                shutter.position.y = H + 6 - (H + 6 - (H + .3) / 2) * fall * fall + (t > TS_ ? .05 * Math.exp(-dt * 8) * Math.sin(dt * 40) : 0);
+                door.material.opacity = t < TS_ ? 1 : Math.max(0, 1 - dt * 6);
+                ringF.material.opacity = .5 + .3 * Math.sin(ta * 3);
+                sceneTitle(ctl, t, PL, opt);
+                ctl.flash(t >= TS_ && t < TS_ + .25 ? .5 * (1 - (t - TS_) / .25) : 0);
+            }, dispose: function () { }
+        };
+    }
+
+    /* --- 해저: 잠수정이 심해 기지로 들어가고, 거대한 그림자가 스치고, 방수 격벽이 닫힌다 --- */
+    function buildOcean(scene, camera, ctl, PL, opt) {
+        var BG = 0x021a22, i;
+        scene.background = new THREE.Color(BG); scene.fog = new THREE.Fog(0x03343e, 3, 36);
+        scene.add(new THREE.AmbientLight(0x3a9aa8, .9));
+        var sun = new THREE.DirectionalLight(0x9affee, .7); sun.position.set(-3, 10, 4); scene.add(sun);
+        var sand = new THREE.Mesh(new THREE.PlaneGeometry(90, 140), new THREE.MeshLambertMaterial({ color: 0x2a5a58 })); sand.rotation.x = -Math.PI / 2; sand.position.set(0, 0, -30); scene.add(sand);
+        for (i = 0; i < 26; i++) {           // 바위와 산호
+            var side = rnd(i) > .5 ? 1 : -1, rx = side * (4 + rnd(i + 3) * 14), rz = 24 - rnd(i + 8) * 62, hh = 1 + rnd(i + 5) * 3.2;
+            var rk = new THREE.Mesh(new THREE.ConeGeometry(.7 + rnd(i + 9) * 1.2, hh, 6), new THREE.MeshLambertMaterial({ color: i % 3 ? 0x1c4a4a : 0x2a6a58 })); rk.position.set(rx, hh / 2, rz); scene.add(rk);
+            if (i % 4 === 0) { var cr = new THREE.Mesh(new THREE.ConeGeometry(.25, 1.6, 5), new THREE.MeshBasicMaterial({ color: 0x3affc8 })); cr.position.set(rx + 1, .8, rz + 1); scene.add(cr); }
+        }
+        for (i = 0; i < 7; i++) {             // 수면에서 내려오는 빛줄기
+            var sh = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 40), new THREE.MeshBasicMaterial({ color: 0x7affe8, transparent: true, opacity: .07, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
+            sh.position.set(-16 + i * 5.5, 14, 6 - i * 9); sh.rotation.z = .25; scene.add(sh);
+        }
+        // 기지: 돔 + 도킹 터널
+        var dome = new THREE.Mesh(new THREE.SphereGeometry(11, 28, 14, 0, 6.283, 0, 1.5708), new THREE.MeshLambertMaterial({ map: metalTex(190, 26, 10, 3), side: THREE.DoubleSide })); dome.position.set(0, 0, -52); scene.add(dome);
+        for (i = 0; i < 16; i++) {
+            var wa = i / 16 * 6.283, wl = new THREE.Mesh(new THREE.PlaneGeometry(1.1, .8), new THREE.MeshBasicMaterial({ color: i % 5 === 0 ? 0xffe27a : 0x7affe8 }));
+            wl.position.set(Math.sin(wa) * 10.4, 3 + (i % 2) * 2.2, -52 + Math.cos(wa) * 10.4); wl.lookAt(0, 3, -52); wl.rotateY(Math.PI); scene.add(wl);
+        }
+        var tun = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.4, 14, 20, 1, true), new THREE.MeshLambertMaterial({ map: metalTex(190, 28, 6, 1), side: THREE.BackSide })); tun.rotation.x = Math.PI / 2; tun.position.set(0, 2.4, -40); scene.add(tun);
+        var tun2 = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 8, 20, 1, true), new THREE.MeshLambertMaterial({ color: 0x3a5a62 })); tun2.rotation.x = Math.PI / 2; tun2.position.set(0, 2.4, -33); scene.add(tun2);
+        var lampT = []; for (i = 0; i < 4; i++) { var tl = new THREE.PointLight(0x3affc8, 1.2, 9, 2); tl.position.set(0, 3.8, -35 - i * 3.5); scene.add(tl); lampT.push(tl); var ring = new THREE.Mesh(new THREE.TorusGeometry(2.3, .06, 6, 28), new THREE.MeshBasicMaterial({ color: 0x7affe8 })); ring.position.set(0, 2.4, -35 - i * 3.5); scene.add(ring); }
+        var alarm = new THREE.PointLight(0xff2a2a, 0, 16, 2); alarm.position.set(0, 3.8, -36); scene.add(alarm);
+        var hatch = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 2.5, .5, 28), new THREE.MeshLambertMaterial({ map: metalTex(210, 30, 2, 2), emissive: 0x041a20 })); hatch.rotation.x = Math.PI / 2; hatch.position.set(7, 2.4, -34.4); scene.add(hatch);
+        var hb = new THREE.Mesh(new THREE.TorusGeometry(1.9, .12, 6, 28), new THREE.MeshBasicMaterial({ color: 0xff9a3a })); hb.position.z = .3; hatch.add(hb);
+        // 큰 그림자 (고래 같은 것)
+        var whale = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12), new THREE.MeshBasicMaterial({ color: 0x00080c, transparent: true, opacity: .9, fog: false })); whale.scale.set(13, 2.6, 3.4); scene.add(whale);
+        var tail = new THREE.Mesh(new THREE.ConeGeometry(2.4, 6, 4), new THREE.MeshBasicMaterial({ color: 0x00080c, transparent: true, opacity: .9, fog: false })); tail.rotation.z = Math.PI / 2; scene.add(tail);
+        // 물고기 떼
+        var fish = [];
+        for (i = 0; i < 24; i++) { var f = new THREE.Mesh(new THREE.ConeGeometry(.13, .55, 5), new THREE.MeshBasicMaterial({ color: i % 2 ? 0xffd27a : 0x9affd8 })); f.rotation.z = -Math.PI / 2; scene.add(f); fish.push({ m: f, s: i, y: 1.5 + rnd(i) * 4, z: 10 - rnd(i + 2) * 30, sp: 1.4 + rnd(i + 4) * 1.2 }); }
+        var bub = mkPoints(260, function (k) { return [(rnd(k) - .5) * 16, rnd(k + 40) * 12, (rnd(k + 90) - .5) * 30]; }, 0xcffff4, .09, .7); scene.add(bub);
+        return {
+            update: function (t, ta) {
+                var go = ss(.5, 13.2, t), z = 22 - 60 * go, tunnel = z < -34;
+                var sh = shakeAt(t, ta, TS_, 12.8), bob = Math.sin(t * 1.7) * .08;
+                var yaw = Math.PI * ss(13.9, 15.3, t);
+                camera.position.set(Math.sin(t * .9) * .5 * (1 - ss(10, 12.5, t)) + sh[0], 2.6 + bob - (tunnel ? .2 : 0) + sh[1], z);
+                camera.rotation.set(-.05 + sh[1] * .6 + (t < 12 ? .04 * Math.sin(t * .8) : 0), yaw + sh[0] * .6, sh[0] * .4, "YXZ");
+                var bp = bub.geometry.attributes.position;
+                for (var k = 0; k < 260; k++) { bp.setXYZ(k, camera.position.x + (rnd(k) - .5) * 16, (rnd(k + 40) * 12 + ta * (.8 + rnd(k + 5))) % 12, camera.position.z - 2 - rnd(k + 90) * 28 * (yaw > 1.5 ? -.3 : 1)); }
+                bp.needsUpdate = true;
+                fish.forEach(function (q) { var x = -20 + ((ta * q.sp * 2 + q.s * 3) % 40); q.m.position.set(x, q.y + Math.sin(ta * 2 + q.s) * .3, q.z - (q.s % 3) * 2); });
+                var wx = -50 + 100 * ss(4, 14, t); whale.position.set(wx, 9, camera.position.z - 18); tail.position.set(wx - 14, 9, camera.position.z - 18); whale.visible = tail.visible = t < 16;
+                var closing = clamp((t - (TS_ - .6)) / .6, 0, 1), dt = t - TS_;
+                hatch.position.x = 7 - 7 * closing * closing + (t > TS_ ? .04 * Math.exp(-dt * 8) * Math.sin(dt * 40) : 0);
+                alarm.intensity = t >= TS_ - .3 ? 2.6 * (Math.sin(ta * 9) > 0 ? 1 : .15) : 0;
+                lampT.forEach(function (l) { l.intensity = t >= TS_ ? .5 : 1.2; });
+                sceneTitle(ctl, t, PL, opt);
+                ctl.flash(t >= TS_ && t < TS_ + .25 ? .5 * (1 - (t - TS_) / .25) : 0);
+            }, dispose: function () { }
+        };
+    }
+
+    /* --- 우주: 구조선이 정거장에 다가가 도킹하는 순간 운석이 통로를 때린다 --- */
+    function earthTex() {
+        var c = document.createElement("canvas"); c.width = 256; c.height = 128; var x = c.getContext("2d");
+        x.fillStyle = "#0b3f8c"; x.fillRect(0, 0, 256, 128);
+        for (var i = 0; i < 26; i++) { x.fillStyle = i % 3 ? "#2f8a4a" : "#9a8a4a"; x.beginPath(); x.ellipse(rnd(i) * 256, 20 + rnd(i + 7) * 90, 10 + rnd(i + 3) * 26, 6 + rnd(i + 5) * 14, rnd(i + 2) * 3, 0, 6.283); x.fill(); }
+        for (i = 0; i < 40; i++) { x.fillStyle = "rgba(255,255,255,.55)"; x.beginPath(); x.ellipse(rnd(i + 90) * 256, rnd(i + 70) * 128, 14 + rnd(i + 1) * 22, 3 + rnd(i + 4) * 5, rnd(i + 8) * 3, 0, 6.283); x.fill(); }
+        return new THREE.CanvasTexture(c);
+    }
+    function buildSpace(scene, camera, ctl, PL, opt) {
+        var i; scene.background = new THREE.Color(0x010103);
+        var stars = mkPoints(900, function (k) { var a = rnd(k) * 6.283, b = Math.acos(2 * rnd(k + 300) - 1), r = 70; return [r * Math.sin(b) * Math.cos(a), r * Math.cos(b), r * Math.sin(b) * Math.sin(a)]; }, 0xffffff, .45, .9);
+        stars.material.sizeAttenuation = false; stars.material.size = 1.6; stars.material.fog = false; scene.add(stars);
+        var sunL = new THREE.DirectionalLight(0xfff0dc, 1.5); sunL.position.set(30, 18, 20); scene.add(sunL);
+        scene.add(new THREE.AmbientLight(0x30384a, .9));
+        var earth = new THREE.Mesh(new THREE.SphereGeometry(34, 40, 24), new THREE.MeshLambertMaterial({ map: earthTex() })); earth.position.set(-14, -44, -46); scene.add(earth);
+        glowSpr(scene, "rgba(120,190,255,.55)", "rgba(60,120,255,.25)", -14, -44, -47, 92, .6);
+        // 정거장
+        var st = new THREE.Group(); st.position.set(0, 0, -30); scene.add(st);
+        var hullM = new THREE.MeshLambertMaterial({ map: metalTex(215, 40, 4, 2), color: 0xdddddd });
+        var hub = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.4, 14, 20), hullM); hub.rotation.x = Math.PI / 2; st.add(hub);
+        var ringS = new THREE.Group(); st.add(ringS);
+        var rr = new THREE.Mesh(new THREE.TorusGeometry(9, .8, 10, 48), hullM); ringS.add(rr);
+        for (i = 0; i < 4; i++) { var spk = new THREE.Mesh(new THREE.BoxGeometry(.5, 9, .5), hullM); spk.rotation.z = i * Math.PI / 4 + Math.PI / 2; spk.position.y = 0; var sp2 = spk.clone(); spk.rotation.z = i * Math.PI / 2; ringS.add(spk); }
+        for (i = 0; i < 12; i++) { var wn = new THREE.Mesh(new THREE.BoxGeometry(.7, .5, .5), new THREE.MeshBasicMaterial({ color: 0xffe9a0 })); var wa = i / 12 * 6.283; wn.position.set(Math.cos(wa) * 9, Math.sin(wa) * 9, .85); ringS.add(wn); }
+        [-1, 1].forEach(function (s) { var pn = new THREE.Mesh(new THREE.BoxGeometry(9, .08, 4), new THREE.MeshLambertMaterial({ color: 0x1a3a7a, emissive: 0x0a1a3a })); pn.position.set(s * 8, 0, 3); st.add(pn); var arm = new THREE.Mesh(new THREE.CylinderGeometry(.12, .12, 4, 6), hullM); arm.rotation.z = Math.PI / 2; arm.position.set(s * 3.4, 0, 3); st.add(arm); });
+        var warn = []; for (i = 0; i < 5; i++) { var wsp = glowSpr(scene, "rgba(255,200,200,1)", "rgba(255,40,30,.7)", Math.cos(i * 1.3) * 3, Math.sin(i * 1.3) * 3, -30 + 4 - i * 2.5, 1.6, 1); warn.push(wsp); }
+        var port = new THREE.Mesh(new THREE.TorusGeometry(1.7, .25, 8, 24), new THREE.MeshBasicMaterial({ color: 0xffb060 })); port.position.set(0, 0, -22.8); scene.add(port);
+        var iris = new THREE.Mesh(new THREE.CircleGeometry(1.7, 24), new THREE.MeshLambertMaterial({ color: 0x888888, emissive: 0x202020, side: THREE.DoubleSide })); iris.position.set(0, 0, -22.9); iris.scale.set(.01, .01, 1); scene.add(iris);
+        var tube = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 1, 16, 1, true), new THREE.MeshLambertMaterial({ color: 0xcfd6e0, emissive: 0x18202a, side: THREE.DoubleSide })); tube.rotation.x = Math.PI / 2; scene.add(tube);
+        // 운석
+        var met = new THREE.Mesh(new THREE.IcosahedronGeometry(.9, 0), new THREE.MeshLambertMaterial({ color: 0x6a5a4a, emissive: 0x401800 })); scene.add(met);
+        var tail = glowSpr(scene, "rgba(255,230,180,1)", "rgba(255,110,30,.6)", 0, 0, 0, 5, .9);
+        var deb = mkPoints(150, function (k) { return [0, 0, 0]; }, 0xffd9a0, .22, 1); deb.material.sizeAttenuation = true; scene.add(deb);
+        var dv = []; for (i = 0; i < 150; i++) dv.push([(rnd(i) - .5) * 14, (rnd(i + 30) - .5) * 14, (rnd(i + 60) - .2) * 14]);
+        var alarmL = new THREE.PointLight(0xff3020, 0, 40, 2); scene.add(alarmL);
+        return {
+            update: function (t, ta) {
+                var cz = 18 - 24 * ss(.5, 13, t), sh = shakeAt(t, ta, TS_, 12.6), dt = t - TS_;
+                var drift = t >= TS_ ? 4 * (1 - Math.exp(-dt * 1.2)) : 0;
+                camera.position.set(Math.sin(t * .6) * .3 + sh[0], .4 + Math.sin(t * .8) * .12 + sh[1], cz + drift);
+                camera.rotation.set(.0 + sh[1] * .6, sh[0] * .6, sh[0] * .5 + Math.sin(t * .4) * .02, "YXZ");
+                ringS.rotation.z = ta * .25; earth.rotation.y = ta * .02;
+                warn.forEach(function (w, k) { w.material.opacity = Math.sin(ta * 5 + k) > 0 ? 1 : .2; });
+                var ext = ss(9.5, 13.6, t), len = 8.7 * ext + .01;                           // 도킹 통로가 뻗어 나온다
+                var cut = t >= TS_ ? clamp(dt / .5, 0, 1) : 0;
+                tube.scale.set(1, len, 1); tube.position.set(0, 0, -22.8 + len / 2 + cut * 14); tube.visible = ext > .01 && cut < 1;
+                port.material.color.setHex(t >= TS_ ? 0xff3a2a : 0xffb060);
+                var cl = ss(TS_ + .15, TS_ + .9, t); iris.scale.set(.01 + cl, .01 + cl, 1);
+                var mp = ss(14.6, TS_, t);                                                    // 운석: 오른쪽 위에서 통로로
+                met.position.set(14 - 14 * mp, 8 - 8 * mp, -10 - 0 * mp + (-4) * mp); tail.position.set(met.position.x + 2.2 * (1 - mp) + .5, met.position.y + 1.6 * (1 - mp) + .3, met.position.z + .2);
+                met.visible = tail.visible = t > 14.6 && t < TS_ + .02; met.rotation.x = ta * 6; met.rotation.y = ta * 4;
+                var da = deb.geometry.attributes.position;
+                for (var k = 0; k < 150; k++) { var e = Math.max(0, dt); if (t < TS_) da.setXYZ(k, 0, -999, 0); else da.setXYZ(k, dv[k][0] * e * .9, dv[k][1] * e * .9, -12 + dv[k][2] * e * .9); }
+                da.needsUpdate = true;
+                alarmL.position.set(0, 0, -20); alarmL.intensity = t >= TS_ - .3 ? 3 * (Math.sin(ta * 9) > 0 ? 1 : .2) : 0;
+                sceneTitle(ctl, t, PL, opt);
+                ctl.flash(t >= TS_ && t < TS_ + .3 ? .8 * (1 - (t - TS_) / .3) : 0);
+            }, dispose: function () { }
+        };
+    }
+
+    /* --- 마법학교: 밤의 도서관에 들어서면 금서가 펼쳐지고, 책들이 날아다니며 문이 잠긴다 --- */
+    function shelfTex() {
+        var c = document.createElement("canvas"); c.width = 256; c.height = 256; var x = c.getContext("2d");
+        x.fillStyle = "#1a0f1e"; x.fillRect(0, 0, 256, 256);
+        var cols = ["#6a2c78", "#2c4a8a", "#8a2c3a", "#2c7a6a", "#9a7a2a", "#4a2c5a"];
+        for (var r = 0; r < 6; r++) {
+            var px = 0, py = r * 42 + 4; while (px < 252) { var w = 6 + rnd(px + r * 13) * 10, h = 26 + rnd(px * 3 + r) * 12; x.fillStyle = cols[Math.floor(rnd(px + r * 7) * 6)]; x.fillRect(px, py + (36 - h), w - 1, h); x.fillStyle = "rgba(255,230,160,.5)"; x.fillRect(px + 1, py + (36 - h) + 4, w - 3, 2); px += w; }
+            x.fillStyle = "#3a2410"; x.fillRect(0, py + 36, 256, 5);
+        }
+        var t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+    }
+    function buildMagic(scene, camera, ctl, PL, opt) {
+        var BG = PL.bg, i, LZ = 44;
+        scene.background = new THREE.Color(BG); scene.fog = new THREE.Fog(BG, 3, 30);
+        var st = shelfTex(); st.repeat.set(9, 1);
+        var shM = new THREE.MeshLambertMaterial({ map: st });
+        [-1, 1].forEach(function (s) { var w = new THREE.Mesh(new THREE.PlaneGeometry(LZ, 9), shM); w.rotation.y = -s * Math.PI / 2; w.position.set(s * 5, 4.5, -2); scene.add(w); });
+        var fl = new THREE.Mesh(new THREE.PlaneGeometry(10, LZ), new THREE.MeshLambertMaterial({ map: stoneTex(280, 22, 16, 2, 8) })); fl.rotation.x = -Math.PI / 2; fl.position.z = -2; scene.add(fl);
+        var ce = new THREE.Mesh(new THREE.PlaneGeometry(10, LZ), new THREE.MeshLambertMaterial({ color: 0x120a1a })); ce.rotation.x = Math.PI / 2; ce.position.set(0, 9, -2); scene.add(ce);
+        var ew = new THREE.Mesh(new THREE.PlaneGeometry(10, 9), new THREE.MeshLambertMaterial({ color: 0x1a1024 })); ew.position.set(0, 4.5, -24); scene.add(ew);
+        var gw = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 5), new THREE.MeshBasicMaterial({ color: 0x4a2a78 })); gw.position.set(0, 4, -23.9); scene.add(gw);   // 스테인드글라스 같은 큰 창
+        glowSpr(scene, "rgba(230,200,255,.8)", "rgba(150,90,230,.35)", 0, 4, -23.6, 8, .7);
+        scene.add(new THREE.AmbientLight(PL.amb, PL.ambI));
+        // 받침대와 금서
+        var ped = new THREE.Mesh(new THREE.CylinderGeometry(.7, 1, 1.5, 12), new THREE.MeshLambertMaterial({ color: 0x3a2a4a })); ped.position.set(0, .75, -12); scene.add(ped);
+        var rune = new THREE.Mesh(new THREE.RingGeometry(2.4, 2.7, 48), new THREE.MeshBasicMaterial({ color: 0xc69aff, transparent: true, opacity: .8, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })); rune.rotation.x = -Math.PI / 2; rune.position.set(0, .05, -12); scene.add(rune);
+        var rune2 = new THREE.Mesh(new THREE.RingGeometry(1.5, 1.6, 6), rune.material); rune2.rotation.x = -Math.PI / 2; rune2.position.set(0, .06, -12); scene.add(rune2);
+        var book = new THREE.Group(); book.position.set(0, 1.75, -12); scene.add(book);
+        var pgM = new THREE.MeshLambertMaterial({ color: 0xfff0d0, emissive: 0x6a4a9a });
+        var pgL = new THREE.Mesh(new THREE.BoxGeometry(.55, .06, .8), pgM), pgR = pgL.clone(); pgL.position.x = -.28; pgR.position.x = .28; book.add(pgL); book.add(pgR);
+        var cvM = new THREE.MeshLambertMaterial({ color: 0x4a1a78, emissive: 0x240a40 });
+        var coverR = new THREE.Group(); coverR.position.x = .56; var cR = new THREE.Mesh(new THREE.BoxGeometry(.58, .05, .84), cvM); cR.position.x = -.28; coverR.add(cR); book.add(coverR);
+        var coverL = new THREE.Group(); coverL.position.x = -.56; var cL = new THREE.Mesh(new THREE.BoxGeometry(.58, .05, .84), cvM); cL.position.x = .28; coverL.add(cL); book.add(coverL);
+        var beam = new THREE.Mesh(new THREE.CylinderGeometry(.35, 1.4, 9, 18, 1, true), new THREE.MeshBasicMaterial({ color: 0xb27aff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); beam.position.set(0, 6, -12); scene.add(beam);
+        var bg = glowSpr(scene, "rgba(245,230,255,1)", "rgba(170,100,255,.6)", 0, 2.2, -12, 3.5, .5);
+        var bl = new THREE.PointLight(0xb27aff, 0, 20, 2); bl.position.set(0, 2.4, -12); scene.add(bl);
+        // 떠다니는 촛불
+        var can = [];
+        for (i = 0; i < 26; i++) {
+            var cx = (rnd(i) - .5) * 8, cy = 4 + rnd(i + 3) * 4, cz = 12 - rnd(i + 5) * 32;
+            var cd = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, .35, 6), new THREE.MeshBasicMaterial({ color: 0xfff0d0 })); cd.position.set(cx, cy, cz); scene.add(cd);
+            var cf = glowSpr(scene, "rgba(255,240,180,1)", "rgba(255,150,40,.6)", cx, cy + .3, cz, .8, 1);
+            can.push({ d: cd, f: cf, y: cy, s: i });
+        }
+        var cLights = [new THREE.PointLight(0xffc27a, 1.2, 12, 2), new THREE.PointLight(0xffc27a, 1.2, 12, 2)]; cLights.forEach(function (l) { scene.add(l); });
+        var motes = mkPoints(300, function (k) { return [(rnd(k) - .5) * 9, rnd(k + 40) * 8, 12 - rnd(k + 99) * 34]; }, 0xe8c8ff, .05, .6); scene.add(motes);
+        var flyers = [];
+        for (i = 0; i < 14; i++) {              // 서가에서 날아오르는 책들
+            var fb = new THREE.Mesh(new THREE.BoxGeometry(.5, .08, .38), new THREE.MeshBasicMaterial({ color: [0x8a4ac8, 0x4a7ac8, 0xc84a6a, 0x4ac8a0][i % 4] })); scene.add(fb);
+            flyers.push({ m: fb, s: i, side: i % 2 ? 1 : -1, z0: -2 - rnd(i) * 14 });
+        }
+        // 문
+        var doorL = new THREE.Group(), doorR = new THREE.Group(); doorL.position.set(-2.2, 0, 19); doorR.position.set(2.2, 0, 19); scene.add(doorL); scene.add(doorR);
+        var dM = new THREE.MeshLambertMaterial({ map: stoneTex(30, 40, 24, 1, 2), color: 0xcaa27a, emissive: 0x2a1a38 }); var dLight = new THREE.PointLight(0xc69aff, 0, 16, 2); dLight.position.set(0, 4, 14); scene.add(dLight);
+        var dl = new THREE.Mesh(new THREE.BoxGeometry(2.2, 6, .3), dM); dl.position.set(1.1, 3, 0); doorL.add(dl);
+        var dr = new THREE.Mesh(new THREE.BoxGeometry(2.2, 6, .3), dM); dr.position.set(-1.1, 3, 0); doorR.add(dr);
+        var seal = glowSpr(scene, "rgba(245,230,255,1)", "rgba(180,110,255,.8)", 0, 3, 18.6, 6, 0);
+        var outG = glowSpr(scene, "rgba(220,235,255,1)", "rgba(120,150,255,.5)", 0, 3, 19.6, 8, .9);
+        return {
+            update: function (t, ta) {
+                var walk = ss(.5, 12.8, t), z = 14 - 14 * walk, bob = t < 13 ? Math.sin(t * 6.4) * .035 * ss(.5, 2, t) : 0, sh = shakeAt(t, ta, TS_, 12.8);
+                var yaw = Math.PI * ss(13.9, 15.3, t);
+                camera.position.set(Math.sin(t * 3.2) * .025 + sh[0], 1.62 + bob + sh[1], z);
+                camera.rotation.set(-.03 + sh[1] * .6 + .1 * ss(7, 11, t) * (1 - ss(13.8, 14.8, t)), yaw + sh[0] * .6, sh[0] * .4, "YXZ");
+                var op = ss(6.6, 10.5, t), shut = t >= TS_ ? 1 : 0;
+                coverR.rotation.z = -2.7 * op * .9; coverL.rotation.z = 2.7 * op * .9;
+                book.position.y = 1.75 + .5 * ss(6, 10, t) + Math.sin(ta * 1.6) * .06 * ss(6, 10, t); book.rotation.y = ta * .5 * ss(7, 11, t);
+                beam.material.opacity = .28 * op; bg.material.opacity = .4 + .5 * op; bl.intensity = 2.6 * op + .3; bl.position.y = book.position.y + .6;
+                rune.rotation.z = ta * .4; rune2.rotation.z = -ta * .6; rune.material.opacity = .35 + .45 * op;
+                can.forEach(function (c) { var yy = c.y + Math.sin(ta * 1.1 + c.s) * .25; c.d.position.y = yy; c.f.position.y = yy + .3; c.f.scale.set(.8 + .12 * Math.sin(ta * 13 + c.s), .8 + .12 * Math.sin(ta * 13 + c.s), 1); });
+                cLights[0].position.set(-1.5, 4.5, camera.position.z - 4); cLights[1].position.set(1.5, 4.5, camera.position.z - 10);
+                var fp = ss(10.8, 15.6, t);
+                flyers.forEach(function (f) { var a = fp * 6.283 + f.s; f.m.visible = fp > .02 && t < TS_ + 3; f.m.position.set(f.side * (4.6 - 4.6 * fp * Math.abs(Math.sin(f.s * 1.7)) * 1.0) + Math.sin(a) * .9, 1.3 + fp * (3 + f.s % 4) + Math.cos(a * 1.3) * .5, f.z0 + fp * 9 * (f.s % 3 - 1) + Math.cos(a) * 1.5); f.m.rotation.set(a, a * 1.3, a * .7); });
+                // 문: 열려 있다가 TS 에 쾅 닫힌다
+                var cl = clamp((t - (TS_ - .5)) / .5, 0, 1), dt = t - TS_, ang = 1.35 * (1 - cl * cl) + (t > TS_ ? .035 * Math.exp(-dt * 7) * Math.sin(dt * 38) : 0);
+                doorL.rotation.y = ang; doorR.rotation.y = -ang;
+                seal.material.opacity = t >= TS_ ? Math.max(0, 1.2 - dt * .35) : 0; outG.material.opacity = t < TS_ ? .9 : Math.max(0, .9 - dt * 6);
+                motes.rotation.y = ta * .02; dLight.intensity = t >= TS_ ? 2.4 * Math.max(0, 1 - dt * .25) : 1.0;
+                sceneTitle(ctl, t, PL, opt);
+                ctl.flash(t >= TS_ && t < TS_ + .3 ? .55 * (1 - (t - TS_) / .3) : 0);
+            }, dispose: function () { }
+        };
+    }
+    var SCENE_BUILD = { lab: buildLab, ocean: buildOcean, space: buildSpace, magic: buildMagic };
+
     /* ============ 처음 장면: 피라미드 복도 ============ */
     function play(host, lines, onDone, opt) {
         var READY = 22.5, PL = pal(opt && opt.scenario), lab = PL.tech;
         stage({
             music: "intro", lines: lines, times: [1.8, 6.6, 15.9, 18.6], ready: READY, scenario: opt && opt.scenario, goText: "탐험 시작 ▶", onDone: onDone, seek: opt && opt.seek,
             build: function (scene, camera, ctl) {
+                if (opt && SCENE_BUILD[opt.scenario]) return SCENE_BUILD[opt.scenario](scene, camera, ctl, PL, opt);
                 var BG = PL.bg;
                 scene.background = new THREE.Color(BG);
                 scene.fog = new THREE.Fog(BG, 1.5, 22);
