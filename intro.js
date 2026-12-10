@@ -7,6 +7,44 @@ var Intro = (function () {
     "use strict";
     var cssDone = false;
 
+    /* ---------- 나래이션: 브라우저 내장 음성(무료). 글이 나올 때마다 읽어 준다 ---------- */
+    // 시나리오마다 말투를 다르게: rate(속도 1=보통), pitch(높낮이 1=보통). 여기 숫자만 바꾸면 목소리 분위기가 바뀐다.
+    var VOICE = {
+        pyramid: { rate: .88, pitch: .85 },
+        lab: { rate: 1.0, pitch: 1.0 },
+        ocean: { rate: .92, pitch: .9 },
+        space: { rate: .95, pitch: .95 },
+        magic: { rate: .9, pitch: 1.1 }
+    };
+    var Narr = (function () {
+        var ok = !!(window.speechSynthesis && window.SpeechSynthesisUtterance), voice = null, on = true;
+        try { if (localStorage.getItem("introNarr") === "off") on = false; } catch (e) { }
+        function pick() {
+            if (!ok) return null;
+            var vs = speechSynthesis.getVoices() || [], ko = vs.filter(function (v) { return /^ko/i.test(v.lang); });
+            if (!ko.length) return null;
+            var good = ko.filter(function (v) { return /google|yuna|sun-?hi|heami|natural/i.test(v.name); })[0];
+            return good || ko[0];
+        }
+        if (ok) { voice = pick(); speechSynthesis.onvoiceschanged = function () { voice = pick(); }; }
+        return {
+            ok: ok,
+            isOn: function () { return on; },
+            set: function (v) { on = !!v; try { localStorage.setItem("introNarr", on ? "on" : "off"); } catch (e) { } if (!on) this.stop(); },
+            say: function (text, sc) {
+                if (!ok || !on || !text) return;
+                try {
+                    speechSynthesis.cancel();
+                    var u = new SpeechSynthesisUtterance(text), vo = VOICE[sc] || VOICE.pyramid;
+                    u.lang = "ko-KR"; if (voice) u.voice = voice;
+                    u.rate = vo.rate; u.pitch = vo.pitch; u.volume = 1;
+                    speechSynthesis.speak(u);
+                } catch (e) { }
+            },
+            stop: function () { if (ok) { try { speechSynthesis.cancel(); } catch (e) { } } }
+        };
+    })();
+
     function ensureCss() {
         if (cssDone) return; cssDone = true;
         var st = document.createElement("style");
@@ -25,6 +63,7 @@ var Intro = (function () {
             ".cin .ttl i{display:block;margin-top:.8em;font-style:normal;font-size:clamp(14px,1.8vw,22px);letter-spacing:.4em;opacity:.8}" +
             ".cin button{position:absolute;z-index:4;font-family:inherit;cursor:pointer}" +
             ".cin .skip{right:2.2vw;top:11vh;background:rgba(0,0,0,.45);color:#f6ecd2;border:1px solid rgba(246,236,210,.4);border-radius:999px;padding:8px 18px;font-size:15px}" +
+            ".cin .snd{right:2.2vw;top:19vh;background:rgba(0,0,0,.45);color:#f6ecd2;border:1px solid rgba(246,236,210,.4);border-radius:999px;padding:6px 14px;font-size:18px;line-height:1}" +
             ".cin .go{left:50%;bottom:3.2vh;transform:translateX(-50%);background:linear-gradient(#f3cf6a,#c0891c);color:#2a1a02;border:0;border-radius:999px;padding:12px 34px;font-size:clamp(17px,2vw,22px);font-weight:800;box-shadow:0 4px 18px rgba(0,0,0,.6);animation:cinPulse 1.4s ease-in-out infinite alternate}" +
             "@keyframes cinPulse{to{box-shadow:0 4px 26px rgba(255,200,80,.7)}}" +
             ".cin .fade{position:absolute;inset:0;background:#000;z-index:5;opacity:0;pointer-events:none;transition:opacity .5s}" +
@@ -151,10 +190,20 @@ var Intro = (function () {
         var ov = document.createElement("div"); ov.className = "cin";
         ov.innerHTML = '<div class="vig"></div><div class="bar t"></div><div class="bar b"></div>' +
             '<div class="ttl"><b></b><i></i></div><div class="cap"></div><div class="flash"></div><div class="fade"></div>' +
-            '<button class="skip" type="button">건너뛰기 ▶▶</button>';
+            '<button class="skip" type="button">건너뛰기 ▶▶</button>' +
+            (Narr.ok ? '<button class="snd" type="button" aria-label="나래이션 켜고 끄기"></button>' : '');
         document.body.appendChild(ov);
         var cap = ov.querySelector(".cap"), ttl = ov.querySelector(".ttl"), skip = ov.querySelector(".skip"),
-            fade = ov.querySelector(".fade"), flash = ov.querySelector(".flash");
+            fade = ov.querySelector(".fade"), flash = ov.querySelector(".flash"), snd = ov.querySelector(".snd");
+        var narrSkip = false;                     // 건너뛰기를 누르면 이후 나래이션은 하지 않는다
+        function paintSnd() { if (snd) snd.textContent = Narr.isOn() ? "🔊" : "🔇"; }
+        if (snd) {
+            paintSnd();
+            snd.addEventListener("click", function () {
+                Narr.set(!Narr.isOn()); paintSnd();
+                if (Narr.isOn() && !narrSkip && capIdx >= 0) Narr.say(lines[capIdx], cfg.scenario);
+            });
+        }
         var lines = cfg.lines || [], times = cfg.times || [];
         var T = cfg.ready;                        // 이 시각에 시작 단추가 나온다
         var done = false, goBtn = null, raf = 0, skipOff = 0, t0 = performance.now(), capIdx = -1;
@@ -165,6 +214,7 @@ var Intro = (function () {
             cap.innerHTML = i >= 0 ? "<span></span>" : "";
             if (i >= 0) cap.firstChild.textContent = lines[i];
             if (i >= 0 && window.Sfx) Sfx.play("caption");
+            if (i >= 0 && !narrSkip && cfg.seek == null) Narr.say(lines[i], cfg.scenario);
         }
         var lastTitle = "";
         function setTitle(on, b, i) {
@@ -185,6 +235,7 @@ var Intro = (function () {
             goBtn.addEventListener("click", finish);
         }
         function dispose() {
+            Narr.stop();
             cancelAnimationFrame(raf);
             window.removeEventListener("resize", onResize);
             try {
@@ -199,11 +250,12 @@ var Intro = (function () {
         }
         function finish() {
             if (done) return; done = true;
+            Narr.stop();
             if (window.Sfx) { Sfx.play("go"); Sfx.music(null); }
             fade.style.transition = "opacity .45s"; fade.style.opacity = 1;
             setTimeout(function () { dispose(); cfg.onDone(); }, 480);
         }
-        skip.addEventListener("click", function () { skipOff = Math.max(0, T - (performance.now() - t0) / 1000); });
+        skip.addEventListener("click", function () { narrSkip = true; Narr.stop(); skipOff = Math.max(0, T - (performance.now() - t0) / 1000); });
 
         function onResize() {
             if (!renderer) return;
@@ -233,7 +285,9 @@ var Intro = (function () {
             ov.style.background = "radial-gradient(ellipse at center,#2a1d0e,#050302)";
             cap.style.bottom = "40vh"; cap.innerHTML = "";
             lines.forEach(function (l) { var d = document.createElement("div"); d.textContent = l; cap.appendChild(d); });
-            ready(); return;
+            ready();
+            if (Narr.ok && Narr.isOn() && cfg.seek == null) Narr.say(lines.join(" "), cfg.scenario);
+            return;
         }
 
         var seek = cfg.seek;                          // 시험용: 고정 시각
@@ -277,7 +331,7 @@ var Intro = (function () {
     function play(host, lines, onDone, opt) {
         var READY = 22.5, PL = pal(opt && opt.scenario), lab = PL.tech;
         stage({
-            music: "intro", lines: lines, times: [1.8, 6.6, 15.9, 18.6], ready: READY, goText: "탐험 시작 ▶", onDone: onDone, seek: opt && opt.seek,
+            music: "intro", lines: lines, times: [1.8, 6.6, 15.9, 18.6], ready: READY, scenario: opt && opt.scenario, goText: "탐험 시작 ▶", onDone: onDone, seek: opt && opt.seek,
             build: function (scene, camera, ctl) {
                 var BG = PL.bg;
                 scene.background = new THREE.Color(BG);
@@ -399,7 +453,7 @@ var Intro = (function () {
         var READY = opt.last ? 9.0 : 10.2;
         var title = opt.last ? th.emoji + "  " + th.name : "방 " + opt.roomNo + "  ·  " + th.name;
         stage({
-            door: true, music: "intro", lines: opt.lines, times: opt.last ? [.6, 3.8, 6.2] : [.6, 3.8, 6.6], ready: READY, goText: opt.last ? "자물쇠로 가기 ▶" : "다음 방으로 ▶", onDone: onDone, seek: o2 && o2.seek,
+            door: true, music: "intro", lines: opt.lines, times: opt.last ? [.6, 3.8, 6.2] : [.6, 3.8, 6.6], ready: READY, scenario: opt.scenario, goText: opt.last ? "자물쇠로 가기 ▶" : "다음 방으로 ▶", onDone: onDone, seek: o2 && o2.seek,
             build: function (scene, camera, ctl) {
                 var i, bg = new THREE.Color(th.bg), glow = new THREE.Color(th.glow);
                 scene.background = new THREE.Color(0x040302);
