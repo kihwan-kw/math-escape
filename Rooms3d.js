@@ -995,10 +995,10 @@ window.Rooms3D = (function () {
     freeze: function (n) { return n + ': 감시자의 눈이 초록일 때만 달리세요! 빨간색일 때 움직이면 처음으로 돌아가요.' },
     trail: function (n) { return n + ': 한 걸음씩 나타나는 빛나는 발자국을 따라 끝까지 가세요!' },
     sweeper: function (n) { return n + ': 노란 원 안에서 7초 동안 버티세요! 돌아가는 가시덩굴은 점프로 넘어요.' },
-    balloons: function (n) { return n + ': 높이 뜬 풍선 5개를 풍선 아래에서 점프해 터뜨리세요!' },
+    balloons: function (n) { return n + ': 빛기둥 아래 떠 있는 풍선 4개를 점프해서 터뜨리세요!' },
     courier: function (n) { return n + ': 빛나는 짐을 집어 파란 고리까지 3번 배달하세요!' },
     spotlight: function (n) { return n + ': 움직이는 빛줄기 안에 7초 동안 서 있으세요! 빛을 따라가야 해요.' },
-    herd: function (n) { return n + ': 가까이 가면 도망가는 빛 동물 3마리를 초록 우리에 몰아넣으세요!' },
+    herd: function (n) { return n + ': 가까이 가면 도망가는 빛 양 3마리를 울타리가 있는 초록 우리에 몰아넣으세요!' },
     colorpick: function (n) { return n + ': 위에 뜬 큰 구슬과 같은 색의 발판을 밟으세요! 3번 맞히면 돼요.' },
     counting: function (n) { return n + ': 위의 등이 몇 번 깜빡이는지 세고, 같은 숫자의 발판을 밟으세요!' },
     sumpad: function (n) { return n + ': 위에 적힌 계산을 풀고, 답이 적힌 발판을 밟으세요! 3번 맞히면 돼요.' },
@@ -1123,7 +1123,7 @@ window.Rooms3D = (function () {
     whack: { n: 'G', g: 'K', u: '톱니 장치가 돌며 솟는 기둥을 두드려요' },
     hoops: { n: 'G', g: 'D', u: '톱니가 돌아 열리는 고리를 차례로 통과해요' },
     coinrun: { n: 'W', g: 'C', u: '물에 씻겨 드러난 금화를 모아요' },
-    herd: { n: 'W', g: 'S', u: '물을 찾아 도망 다니는 빛 동물을 우리에 몰아요' },
+    herd: { n: 'W', g: 'S', u: '물을 찾아 도망 다니는 빛 양을 우리에 몰아요' },
     spotlight: { n: 'W', g: 'M', u: '물 위에 비친 움직이는 빛줄기를 따라 서 있어요' },
     jump: { n: 'R', g: 'G', u: '밧줄을 타고 높은 곳의 별을 잡아요' },
     freeze: { n: 'R', g: 'L', u: '밧줄 다리를 감시자의 눈치를 보며 건너요' },
@@ -1290,19 +1290,22 @@ window.Rooms3D = (function () {
 
   /* 5. 풍선: 높이 뜬 풍선을 점프로 터뜨린다 */
   ND.balloons = function (col) {
-    var grp = new THREE.Group(), B = [], sp = [], got = 0, i, cols = [0xff6a6a, 0x6ab0ff, 0x6aff9a, 0xffd24a, 0xff8aff];
-    for (i = 0; i < 5; i++) {
+    var N = 4, grp = new THREE.Group(), B = [], sp = [], got = 0, i, cols = [0xff6a6a, 0x6ab0ff, 0x6aff9a, 0xffd24a];
+    for (i = 0; i < N; i++) {
       var s = rspot(sp, 4); sp.push(s); var g = new THREE.Group();
-      var bl = new THREE.Mesh(new THREE.SphereGeometry(.5, 16, 12), new THREE.MeshStandardMaterial({ color: cols[i], emissive: cols[i], emissiveIntensity: .7, roughness: .3 })); bl.scale.y = 1.2; g.add(bl);
-      var st = new THREE.Mesh(new THREE.CylinderGeometry(.015, .015, 1.7, 4), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .6 })); st.position.y = -1.1; g.add(st);
-      g.position.set(s.x, 1.9, s.z); grp.add(g); B.push({ g: g, x: s.x, z: s.z, got: false, ph: i });
+      var bl = new THREE.Mesh(new THREE.SphereGeometry(.7, 16, 12), new THREE.MeshStandardMaterial({ color: cols[i], emissive: cols[i], emissiveIntensity: .8, roughness: .3 })); bl.scale.y = 1.15; g.add(bl);
+      var st = new THREE.Mesh(new THREE.CylinderGeometry(.02, .02, 1.0, 4), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .6 })); st.position.y = -.9; g.add(st);
+      g.position.set(s.x, 1.7, s.z); grp.add(g);
+      var pl = ndPole(s.x, s.z, cols[i], 7, .3, .1); pl.position.set(s.x, 3.5, s.z); grp.add(pl);
+      grp.add(ndDisc(s.x, s.z, 1.0, 1.5, cols[i], .5));
+      B.push({ g: g, x: s.x, z: s.z, got: false, ph: i });
     }
     return ndAdd('balloons', grp, {
-      pads: B, hint: function () { return '🎈 풍선 ' + got + '/5 — 풍선 바로 아래에서 점프 버튼으로 터뜨리세요!' },
+      pads: B, hint: function () { return '🎈 풍선 ' + got + '/' + N + ' — 빛기둥이 있는 곳의 풍선 아래에서 점프하면 터져요!' },
       update: function (t, dt, p) {
         B.forEach(function (q) {
-          if (q.got) return; q.g.position.y = 1.9 + Math.sin(t * 2 + q.ph) * .15;
-          if (Math.hypot(p.x - q.x, p.z - q.z) < 1.0 && jy > .6) { q.got = true; q.g.visible = false; got++; SFX('coin'); if (got >= 5) completeDev('🎈 풍선을 모두 터뜨렸어요!'); else { toast('🎈 ' + got + '/5', 1.2); updateChip(true) } }
+          if (q.got) return; q.g.position.y = 1.7 + Math.sin(t * 2 + q.ph) * .12;
+          if (Math.hypot(p.x - q.x, p.z - q.z) < 1.7 && jy > .3) { q.got = true; q.g.visible = false; got++; SFX('coin'); if (got >= N) completeDev('🎈 풍선을 모두 터뜨렸어요!'); else { toast('🎈 ' + got + '/' + N, 1.2); updateChip(true) } }
         });
       }
     });
@@ -1347,16 +1350,30 @@ window.Rooms3D = (function () {
   };
 
   /* 8. 몰이: 도망가는 빛 동물 3마리를 우리에 몰아넣는다 */
+  function ndAnimal(c) {
+    var g = new THREE.Group(), wool = new THREE.MeshStandardMaterial({ color: 0xfff6d8, emissive: c, emissiveIntensity: .45, roughness: .8 }), dark = new THREE.MeshStandardMaterial({ color: 0x3a2a1a, roughness: .7 });
+    var body = new THREE.Mesh(new THREE.SphereGeometry(.45, 14, 10), wool); body.scale.set(1.25, .95, .95); body.position.y = .55; g.add(body);
+    var head = new THREE.Mesh(new THREE.SphereGeometry(.22, 12, 10), dark); head.position.set(.62, .72, 0); g.add(head);
+    [-1, 1].forEach(function (sd) {
+      var ear = new THREE.Mesh(new THREE.SphereGeometry(.09, 8, 6), dark); ear.scale.set(1.6, .6, .8); ear.position.set(.58, .84, sd * .2); g.add(ear);
+      var eye = new THREE.Mesh(new THREE.SphereGeometry(.04, 6, 6), new THREE.MeshBasicMaterial({ color: 0xffffff })); eye.position.set(.8, .77, sd * .09); g.add(eye);
+      [-.3, .3].forEach(function (fx) { var lg = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, .35, 6), dark); lg.position.set(fx, .17, sd * .2); g.add(lg) });
+    });
+    var tail = new THREE.Mesh(new THREE.SphereGeometry(.1, 8, 6), wool); tail.position.set(-.55, .6, 0); g.add(tail);
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(1, 12, 10), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .13, blending: THREE.AdditiveBlending, depthWrite: false })));
+    return g;
+  }
   ND.herd = function (col) {
     var grp = new THREE.Group(), pen = rspot([], 1), H = [], sp = [pen], i, t0 = null, done = false;
     ndBound(pen, 10);
     grp.add(ndDisc(pen.x, pen.z, 1.5, 1.9, 0xffe27a, .9)); grp.add(ndDisc(pen.x, pen.z, 0, 1.5, 0x6aff9a, .2)); grp.add(ndPole(pen.x, pen.z, 0x6aff9a, 3.5, 1.2, .12));
+    for (i = 0; i < 12; i++) { var fa = i / 12 * Math.PI * 2, fp = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, .9, 6), new THREE.MeshStandardMaterial({ color: 0x8a5a2a })); fp.position.set(pen.x + Math.cos(fa) * 1.7, .45, pen.z + Math.sin(fa) * 1.7); grp.add(fp) }
     for (i = 0; i < 3; i++) {
-      var s = rspot(sp, 5); sp.push(s); var o = ndOrb(0xffd24a, .32); o.position.set(s.x, .8, s.z); grp.add(o); H.push({ g: o, x: s.x, z: s.z, in: false });
+      var s = rspot(sp, 5); sp.push(s); var o = ndAnimal(0xffd24a); o.position.set(s.x, 0, s.z); grp.add(o); H.push({ g: o, x: s.x, z: s.z, in: false });
     }
     return ndAdd('herd', grp, {
       keep: function () { return [[pen.x, pen.z, 2.6]] }, dbg: function () { return { pen: [pen.x, pen.z], h: H.map(function (q) { return [q.x, q.z, q.in] }) } },
-      hint: function () { var n = H.filter(function (q) { return q.in }).length; return '🐑 빛 동물 ' + n + '/3 — 가까이 가면 도망가요! 초록 우리로 몰아넣으세요' },
+      hint: function () { var n = H.filter(function (q) { return q.in }).length; return '🐑 빛 양 ' + n + '/3 — 양에게 다가가면 도망가요! 울타리 있는 초록 우리로 몰아넣으세요' },
       update: function (t, dt, p) {
         if (t0 === null) t0 = t; var mercy = t - t0 > 50, n = 0;
         H.forEach(function (q) {
@@ -1366,10 +1383,11 @@ window.Rooms3D = (function () {
           else if (d < 4.4) { var sp2 = (4.4 - d) / 4.4 * 4.2 + .8; vx = dx / d * sp2; vz = dz / d * sp2; var rr = Math.hypot(q.x, q.z); if (rr > 11.5 && (q.x * vx + q.z * vz) > 0) { var tx = -q.z / rr, tz = q.x / rr, sg = (vx * tx + vz * tz) >= 0 ? 1 : -1; vx = tx * sg * sp2; vz = tz * sg * sp2 } }
           q.x += vx * dt; q.z += vz * dt; ndBound(q, 12.6);
           var pd = Math.hypot(q.x, q.z + 3.4 * K); if (pd < 3.6 && pd > 0) { q.x = q.x / pd * 3.6; q.z = (q.z + 3.4 * K) / pd * 3.6 - 3.4 * K }
-          q.g.position.set(q.x, .8 + Math.sin(t * 4 + q.x) * .1, q.z);
+          q.g.position.set(q.x, Math.abs(Math.sin(t * 6 + q.x)) * (vx || vz ? .18 : .03), q.z);
+          if (vx || vz) q.g.rotation.y = -Math.atan2(vz, vx);
           if (Math.hypot(q.x - pen.x, q.z - pen.z) < 1.5) { q.in = true; SFX('catch'); toast('🐑 우리에 들어갔어요!', 1.2); updateChip(true) }
         });
-        if (!done && H.every(function (q) { return q.in })) { done = true; completeDev('🐑 빛 동물을 모두 우리에 넣었어요!') }
+        if (!done && H.every(function (q) { return q.in })) { done = true; completeDev('🐑 빛 양을 모두 우리에 넣었어요!') }
       }
     });
   };

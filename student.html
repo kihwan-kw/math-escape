@@ -2103,7 +2103,6 @@
                 setTimeout(function () { closeLockPanel(); }, 1100);
                 return;
             }
-            lockWrong++; setScore(-20, "-20");
             lockWrong++; setScore(-20, "-20"); if (window.Sfx) Sfx.play("wrong");
             msg.textContent = "철컥! 번호가 맞지 않아요. (-20점) " + (lockStage === 0 ? "방을 지나온 순서를 떠올려 보세요." : "조각 숫자를 다시 조합해 보세요.");
             msg.style.color = "#a8321f";
@@ -2261,11 +2260,12 @@
             clearInterval(timerId);
             var t = elapsed();
             meRef.onDisconnect().cancel();
-            setScore(200, "탈출 +200");
+            var spd = Math.max(0, 300 - Math.floor(t / 6));   // 빠를수록 보너스 (6초마다 1점씩 줄어 30분이면 0점)
+            setScore(200 + spd, "탈출 +200 · 속도 +" + spd);
             if (window.Sfx) { Sfx.play("door"); setTimeout(function () { Sfx.play("fanfare"); Sfx.music("end"); }, 1200); }
-            meRef.update({ done: true, time: t, wrong: wrong, tries: tries, progress: problems.length, score: score });
+            meRef.update({ done: true, time: t, wrong: wrong + lockWrong, tries: tries, progress: problems.length, score: score });
             $("escTime").textContent = fmt(t);
-            $("escWrong").textContent = wrong + "번";
+            $("escWrong").textContent = (wrong + lockWrong) + "번";
             $("escTries").textContent = tries + "번";
             var vc = $("vcode"); vc.innerHTML = "";
             key.digits.forEach(function (d, i) { var sp = document.createElement("span"); sp.textContent = d; sp.style.animationDelay = (1.4 + i * 0.25) + "s"; vc.appendChild(sp); });
