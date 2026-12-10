@@ -1721,6 +1721,7 @@
         // ---------- 시작 애니메이션 ----------
         function showStory() {
             show("storyBox");
+            try { if (window.Rooms3D && Rooms3D.logStory) Rooms3D.logStory(Escape.story(unitName)); } catch (e) { }
             Intro.play($("introHost"), Escape.story(unitName), function () {
                 startTime = Date.now();
                 paused = 0;
@@ -1865,7 +1866,7 @@
             var gdeg = ((idx * 137.5 + rmIdx * 53) % 300) - 150;
             var again = (lastRoom === rmIdx);
             lastRoom = rmIdx;
-            var ok = start3D($("roomView"), rmIdx, { figure: p.image, glyphDeg: gdeg, onTap: openPanel, again: again, dev: devPair(idx, rmIdx)[0], dev2: devPair(idx, rmIdx)[1], variant: idx, arrive: arrive, quest: Escape.roomQuest(rmIdx), me: { id: myKey(), name: myName }, onState: sendState });
+            var ok = start3D($("roomView"), rmIdx, { figure: p.image, glyphDeg: gdeg, onTap: openPanel, again: again, dev: devPair(idx, rmIdx)[0], dev2: devPair(idx, rmIdx)[1], variant: idx, arrive: arrive, quest: Escape.roomQuest(rmIdx), roomName: Escape.rooms[rmIdx].name, me: { id: myKey(), name: myName }, onState: sendState });
             if (ok) joinAvatars(rmIdx);
             if (!ok) { $("stage").classList.add("no3d"); $("roomView").classList.add("hidden"); openPanel(); }
             else { $("stage").classList.remove("no3d"); $("roomView").classList.remove("hidden"); }
@@ -2196,7 +2197,7 @@
             var sc = Escape.scenario();
             var ok = start3D($("lockView"), 4, {
                 final: { n: stages.length, labels: stages.map(function (x) { return x.title; }), onOpen: openLockPanel, intro: sc.finalIntro },
-                arrive: arrive, me: { id: myKey(), name: myName }, onState: sendState
+                arrive: arrive, roomName: sc.lockTitle, me: { id: myKey(), name: myName }, onState: sendState
             });
             if (ok) { joinAvatars(4); $("lstage").classList.remove("no3d"); $("lockView").classList.remove("hidden"); }
             else { $("lockView").classList.add("hidden"); fb.classList.remove("hidden"); fb.dataset.on = "1"; renderLockFallback(); }

@@ -1157,6 +1157,122 @@ window.Rooms3D = (function () {
   function useLine(dv) { var d = DEVINFO[dv]; return d ? '🎒 [' + itemName(d.n) + '] 사용 → ' + d.u + '. ' : '' }
   function gainLine(dv) { var d = DEVINFO[dv]; return d ? '🎁 획득: [' + itemName(d.g) + ']' : '' }
 
+  /* ======================================================================
+     이야기 카드 · 가방 · 얻은 물건 보여 주기
+     - 방/문제가 바뀔 때마다 '가진 물건 → 무엇을 해야 문제를 얻는지' 카드가 나오고, 읽고 버튼을 눌러야 시작한다.
+     - 장치를 풀어 얻은 물건은 3D로 떠오르고, 화면 오른쪽 '가방'에 쌓인다.
+     - 📜 버튼으로 지금까지의 이야기와 모은 물건을 언제든 다시 볼 수 있다.
+     ====================================================================== */
+  var bag = [], storyLog = [], cardEl = null, bagEl = null, logBtn = null, giftEl = null, gift3d = null, cardAfter = null;
+  function itemOnly(k) { var t = ITEMN[SCN] || ITEMN.pyramid; return t[k] || '' }
+  function mkEl(tag, css, txt) { var e = document.createElement(tag); if (css) e.style.cssText = css; if (txt != null) e.textContent = txt; return e }
+  function bagAdd(k) { if (!k) return; var i = bag.indexOf(k); if (i >= 0) bag.splice(i, 1); bag.push(k) }
+  function drawBag(hot) {
+    if (!view) return;
+    if (!bagEl) bagEl = mkEl('div', 'position:absolute;right:10px;top:66px;display:flex;flex-direction:column;gap:6px;z-index:5;pointer-events:none');
+    if (bagEl.parentNode !== view) view.appendChild(bagEl);
+    bagEl.innerHTML = '';
+    bag.slice(-5).forEach(function (k) {
+      var on = (k === hot), d = mkEl('div', 'width:64px;padding:3px 2px 4px;border-radius:12px;background:rgba(25,16,6,.8);border:2px solid ' + (on ? '#ffe27a' : 'rgba(255,226,140,.4)') + ';text-align:center;color:#ffeec0;font-size:10px;line-height:1.15;font-weight:700' + (on ? ';box-shadow:0 0 14px #ffe27a' : ''));
+      d.dataset.k = k; d.appendChild(mkEl('div', 'font-size:28px;line-height:32px', ITEMS[k])); d.appendChild(mkEl('div', '', itemOnly(k))); bagEl.appendChild(d);
+    });
+    bagEl.style.display = (opts.lobby || opts.noTarget || !bag.length) ? 'none' : 'flex';
+  }
+  function ensureLogBtn() {
+    if (!view) return;
+    if (!logBtn) {
+      logBtn = mkEl('div', 'position:absolute;right:10px;top:10px;width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;background:rgba(25,16,6,.85);border:2px solid rgba(255,226,140,.8);box-shadow:0 2px 8px rgba(0,0,0,.5);z-index:5;cursor:pointer;pointer-events:auto;user-select:none', '📜');
+      ['pointerdown', 'pointerup', 'pointermove'].forEach(function (n) { logBtn.addEventListener(n, function (e) { e.stopPropagation() }) });
+      logBtn.addEventListener('click', function (e) { e.stopPropagation(); if (panel || cardEl) return; openMission({ log: true }) });
+    }
+    if (logBtn.parentNode !== view) view.appendChild(logBtn);
+    logBtn.style.display = (opts.lobby || opts.noTarget) ? 'none' : 'flex';
+  }
+  function logPush(t) { if (t && storyLog.indexOf(t) < 0) storyLog.push(t) }
+  function closeMission() {
+    if (!cardEl) return; var a = cardAfter; cardAfter = null;
+    if (cardEl.parentNode) cardEl.parentNode.removeChild(cardEl); cardEl = null;
+    panel = false; if (joyEl && avOn) joyEl.style.display = 'block'; updateChip(true);
+    if (a) a();
+  }
+  function itemTile(k, label, unknown) {
+    var t = mkEl('div', 'flex:0 0 auto;width:104px;padding:5px 3px;border-radius:14px;text-align:center;background:' + (unknown ? 'rgba(255,255,255,.06)' : 'radial-gradient(circle,rgba(255,226,140,.35),rgba(255,226,140,.08))') + ';border:2px ' + (unknown ? 'dashed rgba(255,226,140,.5)' : 'solid rgba(255,226,140,.85)'));
+    t.appendChild(mkEl('div', 'font-size:12px;color:#ffd978;font-weight:800', label));
+    t.appendChild(mkEl('div', 'font-size:40px;line-height:48px;' + (unknown ? 'opacity:.55' : 'filter:drop-shadow(0 0 10px #ffd54a)'), unknown ? '❓' : ITEMS[k]));
+    t.appendChild(mkEl('div', 'font-size:14px;font-weight:800;color:#fff3c8', unknown ? '장치를 풀면 알 수 있어요' : itemOnly(k)));
+    return t;
+  }
+  /* m: {arrive[], quest, dv(지금 쓸 장치), gain(방금 얻은 물건 장치), final, log, title, after} */
+  function openMission(m) {
+    if (!view) { if (m.after) m.after(); return }
+    if (cardEl && cardEl.parentNode) cardEl.parentNode.removeChild(cardEl);
+    var d = m.dv ? DEVINFO[m.dv] : null, ov = mkEl('div', 'position:absolute;inset:0;z-index:8;background:rgba(8,5,2,.72);display:flex;align-items:center;justify-content:center;padding:10px;pointer-events:auto');
+    ['pointerdown', 'pointerup', 'pointermove', 'click'].forEach(function (n) { ov.addEventListener(n, function (e) { e.stopPropagation() }) });
+    var wrap = mkEl('div', 'width:100%;max-width:600px;max-height:97%;display:flex;flex-direction:column;box-sizing:border-box;padding:12px 16px;border-radius:18px;background:linear-gradient(#2a1c0a,#1a1105);border:2px solid rgba(255,226,140,.7);box-shadow:0 8px 30px rgba(0,0,0,.6)');
+    var box = mkEl('div', 'flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;box-sizing:border-box;padding:0 2px;border-radius:18px;color:#ffeec0;font-size:16px;line-height:1.5');
+    box.appendChild(mkEl('div', 'font-size:20px;font-weight:900;color:#ffe27a;margin-bottom:8px', m.log ? '📜 지금까지의 이야기' : (m.title || ('📜 ' + (opts.roomName || '새로운 방')))));
+    var lines = m.log ? storyLog : (m.arrive || []);
+    lines.forEach(function (t) { box.appendChild(mkEl('div', 'margin:3px 0;font-weight:600', sk(t))) });
+    if (!m.log && m.quest) box.appendChild(mkEl('div', 'margin:8px 0 2px;padding:8px 10px;border-radius:10px;background:rgba(255,226,140,.12);font-weight:800;color:#fff3c8', '🧭 ' + sk(m.quest)));
+    if (m.log) {
+      if (bag.length) {
+        box.appendChild(mkEl('div', 'margin:10px 0 4px;font-weight:900;color:#ffd978', '🎒 지금까지 모은 물건'));
+        var br = mkEl('div', 'display:flex;gap:8px;flex-wrap:wrap'); bag.forEach(function (k) { br.appendChild(itemTile(k, '', false)) }); box.appendChild(br);
+      }
+      if (curTask) { box.appendChild(mkEl('div', 'margin:10px 0 4px;font-weight:900;color:#ffd978', '👉 지금 할 일')); curTask.forEach(function (t) { box.appendChild(mkEl('div', 'margin:3px 0;font-weight:700', sk(t))) }) }
+    } else if (d) {
+      var how = mkEl('div', 'margin:6px 0;padding:10px 12px;border-radius:12px;background:rgba(255,226,140,.1);border:1px solid rgba(255,226,140,.4)');
+      how.appendChild(mkEl('div', 'font-weight:900;color:#ffd978;margin-bottom:4px', '👉 문제를 얻는 방법'));
+      how.appendChild(mkEl('div', 'font-weight:700', '① ' + itemOnly(d.n) + josa(itemOnly(d.n), '을') + ' 써서 ' + sk(d.u) + '.'));
+      how.appendChild(mkEl('div', 'font-weight:700', '② 성공하면 ' + itemOnly(d.g) + josa(itemOnly(d.g), '을') + ' 얻고, 빛나는 제단이 나타나요.'));
+      how.appendChild(mkEl('div', 'font-weight:700', '③ 제단에 가까이 가서 ✋ 버튼을 눌러 문제를 열어요.'));
+      box.appendChild(how);
+      var row = mkEl('div', 'display:flex;align-items:center;justify-content:center;gap:8px;margin:8px 0 6px;flex-wrap:nowrap');
+      if (m.gain && DEVINFO[m.gain]) { row.appendChild(itemTile(DEVINFO[m.gain].g, '방금 얻은 물건', false)); row.appendChild(mkEl('div', 'font-size:26px;color:#ffd978', '▶')) }
+      row.appendChild(itemTile(d.n, m.gain ? '이제 쓸 물건' : '가진 물건', false));
+      row.appendChild(mkEl('div', 'font-size:26px;color:#ffd978', '▶'));
+      row.appendChild(itemTile(d.g, '', true));
+      box.appendChild(row);
+      curTask = ['🎒 ' + itemOnly(d.n) + ' → ' + sk(d.u) + '.', '그러면 ' + itemOnly(d.g) + josa(itemOnly(d.g), '을') + ' 얻고, 제단에서 ✋ 문제를 열 수 있어요.'];
+    } else if (m.final) {
+      var fh = mkEl('div', 'margin:8px 0;padding:10px 12px;border-radius:12px;background:rgba(255,226,140,.1);border:1px solid rgba(255,226,140,.4);font-weight:700', '🔒 빛나는 장치 네 곳에 차례로 다가가 오른쪽 아래 버튼을 누르고 숫자를 넣으세요. 네 곳이 모두 열리면 문이 열려요!');
+      box.appendChild(fh); curTask = ['🔒 빛나는 장치 네 곳에 숫자를 넣으면 문이 열려요.'];
+    }
+    var go = mkEl('div', 'flex:0 0 auto;margin:10px auto 0;width:78%;text-align:center;padding:12px 0;border-radius:40px;font-size:20px;font-weight:900;color:#2a1a02;background:linear-gradient(#ffe27a,#e0a92a);cursor:pointer;user-select:none', m.log ? '닫기' : '알겠어요! 시작하기 ▶');
+    go.addEventListener('click', function (e) { e.stopPropagation(); closeMission() });
+    wrap.appendChild(box); wrap.appendChild(go); ov.appendChild(wrap); view.appendChild(ov);
+    try { if (box.scrollHeight > box.clientHeight + 4) { var mr = mkEl('div', 'flex:0 0 auto;text-align:center;font-size:13px;font-weight:800;color:#ffd978;margin-top:4px', '⬇ 아래로 밀면 더 있어요'); wrap.insertBefore(mr, go) } } catch (x) { } cardEl = ov; cardAfter = m.after || null;
+    panel = true; endJoy(); lookId = null; drag = false; if (joyEl) { joy.x = joy.y = 0; joyEl.style.display = 'none' } if (toastEl) { toastEl.style.opacity = '0'; toastT = 0 } updateChip(true);
+    try { SFX('toast') } catch (x) { }
+  }
+  var curTask = null;
+  function itemTex(k) {
+    var c = document.createElement('canvas'); c.width = c.height = 256; var g = c.getContext('2d'), gr = g.createRadialGradient(128, 128, 8, 128, 128, 124);
+    gr.addColorStop(0, 'rgba(255,244,180,.95)'); gr.addColorStop(.5, 'rgba(255,214,100,.5)'); gr.addColorStop(1, 'rgba(255,214,100,0)'); g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+    g.font = '120px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ITEMS[k], 128, 136); return new THREE.CanvasTexture(c);
+  }
+  /* 장치를 풀어 물건을 얻었을 때: 3D로 떠오르고, 화면 가운데에 크게 보였다가 가방으로 들어간다 */
+  function giveItem(dv) {
+    var d = DEVINFO[dv]; if (!d) return; bagAdd(d.g); drawBag(d.g);
+    try {
+      if (world && orc) { var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: itemTex(d.g), transparent: true, depthTest: false })); sp.scale.setScalar(.5); sp.position.set(orc.pos.x, 1.0, orc.pos.z); sp.renderOrder = 20; world.add(sp); gift3d = { sp: sp, t: 0, x: orc.pos.x, z: orc.pos.z } }
+    } catch (e) { }
+    if (!view) return;
+    if (giftEl && giftEl.parentNode) giftEl.parentNode.removeChild(giftEl);
+    var g = mkEl('div', 'position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) scale(.3);opacity:0;z-index:7;text-align:center;pointer-events:none;transition:transform .5s cubic-bezier(.2,1.6,.4,1),opacity .4s;color:#fff3c8;font-weight:900;text-shadow:0 2px 8px #000');
+    g.appendChild(mkEl('div', 'font-size:22px;color:#ffd978', '🎁 물건을 얻었어요!'));
+    g.appendChild(mkEl('div', 'font-size:96px;line-height:112px;filter:drop-shadow(0 0 22px #ffd54a)', ITEMS[d.g]));
+    g.appendChild(mkEl('div', 'font-size:22px', itemOnly(d.g)));
+    view.appendChild(g); giftEl = g;
+    setTimeout(function () { g.style.opacity = '1'; g.style.transform = 'translate(-50%,-50%) scale(1)' }, 30);
+    setTimeout(function () {
+      var tile = bagEl && bagEl.querySelector('[data-k="' + d.g + '"]'), vr = view.getBoundingClientRect(), tr = tile ? tile.getBoundingClientRect() : null;
+      var gx = tr ? (tr.left + tr.width / 2 - vr.left) : vr.width - 40, gy = tr ? (tr.top + tr.height / 2 - vr.top) : 90;
+      g.style.transition = 'left .8s ease-in,top .8s ease-in,transform .8s ease-in,opacity .8s'; g.style.left = gx + 'px'; g.style.top = gy + 'px'; g.style.transform = 'translate(-50%,-50%) scale(.15)'; g.style.opacity = '.2';
+    }, 2600);
+    setTimeout(function () { if (g.parentNode) g.parentNode.removeChild(g) }, 3500);
+  }
+
   /* ---------- 시나리오마다 장치의 이름을 이야기에 맞게 바꾼다 (같은 장치라도 피라미드에서는 '황금 기름 방울', 해저에서는 '공기방울') ---------- */
   var SKIN = {"pyramid": [["풍선", "황금 기름 방울"], ["🎈", "🪔"], ["빛 양", "신성한 양"], ["🐑", "🐏"], ["룬 발판", "룬 석판"], ["발판", "석판"], ["감시자", "스핑크스"]], "lab": [["빨간 위험체", "붉은 스파크"], ["위험체", "스파크"], ["풍선", "압력 캡슐"], ["🎈", "🧪"], ["빛 양", "탈주 로봇"], ["🐑", "🤖"], ["룬 발판", "전원 패널"], ["발판", "패널"], ["횃불", "경광등"], ["가시덩굴", "레이저 빔"], ["금화", "데이터 칩"], ["🪙", "💾"], ["정령", "보안 드론"], ["빛 구슬", "에너지 셀"], ["구슬", "에너지 셀"], ["빛 고리", "레이저 게이트"], ["고리", "게이트"], ["우리", "격리 구역"], ["기둥", "냉각탑"], ["감시자", "감시 카메라"], ["보물", "시료"], ["짐", "시료 상자"]], "ocean": [["빨간 위험체", "붉은 독해파리"], ["위험체", "독해파리"], ["풍선", "공기방울"], ["🎈", "🫧"], ["빛 양", "빛 해파리"], ["🐑", "🪼"], ["룬 발판", "산호 발판"], ["발판", "산호 발판"], ["횃불", "발광 산호"], ["가시덩굴", "독 촉수"], ["금화", "진주"], ["🪙", "🦪"], ["정령", "물의 정령"], ["빛 구슬", "진주 구슬"], ["구슬", "진주 구슬"], ["빛 고리", "물살 고리"], ["고리", "물살 고리"], ["우리", "산호 우리"], ["기둥", "산호 기둥"], ["감시자", "거대 문어"], ["보물", "조개 속 진주"], ["짐", "물자 상자"]], "space": [["빨간 위험체", "붉은 운석 파편"], ["위험체", "운석 파편"], ["풍선", "보급 캡슐"], ["🎈", "📦"], ["빛 양", "정찰 드론"], ["🐑", "🛸"], ["룬 발판", "도킹 패널"], ["발판", "패널"], ["횃불", "신호등"], ["가시덩굴", "레이저 그물"], ["금화", "에너지 셀"], ["🪙", "🔋"], ["정령", "구조 드론"], ["빛 구슬", "에너지 구체"], ["구슬", "에너지 구체"], ["빛 고리", "궤도 링"], ["고리", "궤도 링"], ["우리", "격납고"], ["기둥", "안테나"], ["감시자", "경비 AI"], ["보물", "비상 물자"], ["짐", "보급 상자"]], "magic": [["빨간 위험체", "저주 불꽃"], ["위험체", "저주 불꽃"], ["풍선", "마법 비눗방울"], ["🎈", "🫧"], ["빛 양", "마법 양"], ["룬 발판", "마법진"], ["발판", "마법진"], ["횃불", "요정 등불"], ["가시덩굴", "저주 덩굴"], ["금화", "마법 금화"], ["정령", "빛의 요정"], ["빛 구슬", "마력 구슬"], ["구슬", "마력 구슬"], ["빛 고리", "마법 고리"], ["고리", "마법 고리"], ["우리", "마법 울타리"], ["기둥", "마력 기둥"], ["감시자", "눈 달린 석상"], ["보물", "숨은 마법 책"], ["짐", "마법 상자"]]};
   var skinRe = {};
@@ -2065,7 +2181,7 @@ window.Rooms3D = (function () {
     clue0 = clue.pos.clone(); devDeg = deg; opts._d2done = 0;
     startDevice(opts.dev || 'dig', deg, clue.col);
     buildObstacles(deg);
-    stage = 'clue'; orcRise = -1; burst = null;
+    stage = 'clue'; orcRise = -1; burst = null; gift3d = null;
     target = { deg: deg * Math.PI / 180, solved: false, objs: [orc.hit] };
     av = makeAvatar(colOf(opts.me && opts.me.id) || 0x2b6fd6, null); av.position.set(0, 0, 4.4 * K); av.rotation.y = Math.PI; world.add(av);
     camTh = 0; camP = .28; avOn = true; endJoy(); lookId = null; hintHide = 0; if (hintLbl) { hintLbl.style.opacity = '1'; clearTimeout(hintT2); hintT2 = setTimeout(function () { if (hintLbl) { hintLbl.style.opacity = '0'; hintHide = 1 } }, 7000) } near = false; cine = null; busy = null; vy = 0; jy = 0; gnd = 0; remotes = {};
@@ -2076,8 +2192,12 @@ window.Rooms3D = (function () {
       if (dv !== 'dig' && DEV_TXT[dv]) toast(sl + devTxt(dv, ''), 9);
       else toast(sl + (opts.again ? pickV(ST().again[idx], sv) : pickV(ST().enter[idx], sv)), opts.again ? 4.5 : 8);
     };
-    var arr = (opts.arrive && opts.arrive.length ? opts.arrive : []).concat(opts.quest && !opts.again ? ['🧭 ' + opts.quest] : []);
-    if (arr.length) seqToast(arr, first); else first();
+    var dd = DEVINFO[dv];
+    if (opts.variant === 0 && !opts.again) { bag = []; }
+    if (dd) bagAdd(dd.n);
+    (opts.arrive || []).forEach(logPush); if (opts.quest) logPush('🧭 ' + opts.quest);
+    ensureLogBtn(); drawBag(dd && dd.n);
+    openMission({ arrive: opts.again ? [] : (opts.arrive || []), quest: opts.again ? '' : opts.quest, dv: dv, title: opts.again ? '🧩 다음 문제를 얻으러 가요' : null, after: first });
   }
 
   /* ---------- 장애물: 시나리오마다 모양·배치·움직임이 다르다 ---------- */
@@ -2281,7 +2401,9 @@ window.Rooms3D = (function () {
     camTh = 0; camP = .28; avOn = true; near = false; cine = null; busy = null; vy = 0; jy = 0; gnd = 0; remotes = {};
     camera.position.set(0, 2.6, 3.2 * K + 4.4);
     var fi = function () { toast(F.intro || '마지막 방! 네 곳의 자물쇠 장치에 숫자를 넣으면 문이 열려요', 7) };
-    if (opts.arrive && opts.arrive.length) seqToast(opts.arrive, fi); else fi();
+    (opts.arrive || []).forEach(logPush); logPush('🔒 ' + (F.intro || ''));
+    ensureLogBtn(); drawBag(null);
+    openMission({ arrive: (opts.arrive || []).concat([F.intro || '']).filter(Boolean), final: true, title: '📜 ' + (opts.roomName || '마지막 방'), after: null });
   }
   function openStation(i) {
     if (!fin || panel || !fin.st[i] || fin.st[i].done) return;
@@ -2339,6 +2461,7 @@ window.Rooms3D = (function () {
     dev = null; startDevice(opts.dev2, devDeg, clue.col);
     if (obs.grp && world) world.remove(obs.grp); buildObstacles(devDeg);
     var tx = DEV_TXT[opts.dev2] ? DEV_TXT[opts.dev2]('') : '';
+    giveItem(opts.dev); openMission({ dv: opts.dev2, gain: opts.dev, title: '✅ 1단계 완료! 다음 단계로 가요' });
     toast('✅ 1단계 완료! ' + gainLine(opts.dev) + ' → ' + useLine(opts.dev2) + (tx ? devTxt(opts.dev2, '') : ' — ' + (SCN === 'lab' ? (curIdx === 1 ? '빛나는 얼음을 깨 보세요' : '빛나는 곳의 장치를 작동해 보세요') : '빛나는 땅을 파 보세요')), 9);
     updateChip(true);
   }
@@ -2346,6 +2469,7 @@ window.Rooms3D = (function () {
     if (dev && dev.type === 'ladder' && dev.phase === 'dig') { dev.dug(); return }
     if (opts.dev2 && !opts._d2done) { nextDevStage(); return }
     stage = 'oracle'; clue.done = true; orc.group.visible = true; orcRise = 0; if (star) { star.done = true; star.obj.visible = false } if (dev && dev.hide) dev.hide();
+    giveItem(opts.dev2 || opts.dev);
     SFX('found'); toast(pickV(ST().found[Math.min(curIdx, 3)], opts.variant || 0) + ' ' + gainLine(opts.dev2 || opts.dev) + ' — 이 물건은 다음 단계에서 쓰여요', 8);
     var n = 60, pos = new Float32Array(n * 3), vel = [], i; for (i = 0; i < n; i++) { pos[i * 3] = orc.pos.x; pos[i * 3 + 1] = .3; pos[i * 3 + 2] = orc.pos.z; var a = Math.random() * 6.28, sp = 1 + Math.random() * 2.5; vel.push(Math.cos(a) * sp, 2 + Math.random() * 3, Math.sin(a) * sp) }
     var geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -2502,6 +2626,7 @@ window.Rooms3D = (function () {
       }
     }
     if (burst) { burst.t += dt; var a = burst.pts.geometry.attributes.position, i2; for (i2 = 0; i2 < burst.vel.length / 3; i2++)a.setXYZ(i2, a.getX(i2) + burst.vel[i2 * 3] * dt, a.getY(i2) + (burst.vel[i2 * 3 + 1] - burst.t * 5) * dt, a.getZ(i2) + burst.vel[i2 * 3 + 2] * dt); a.needsUpdate = true; burst.pts.material.opacity = Math.max(0, 1 - burst.t / 1.6); if (burst.t > 1.7) { cur.group.remove(burst.pts); burst = null } }
+    if (gift3d) { gift3d.t += dt; var gt = gift3d.t; gift3d.sp.position.y = 1.0 + Math.min(1.6, gt * 1.4) + Math.sin(gt * 3) * .08; gift3d.sp.scale.setScalar(Math.min(2.4, .5 + gt * 3)); gift3d.sp.material.opacity = gt > 6 ? Math.max(0, 1 - (gt - 6)) : 1; if (gt > 7) { if (world) world.remove(gift3d.sp); gift3d = null } }
     if (portal) stepPortal(t, dt, p);
     stepRemotes(t, dt);
     if (toastEl && toastT && performance.now() > toastT) { toastEl.style.opacity = '0'; toastT = 0 }
@@ -2591,6 +2716,8 @@ window.Rooms3D = (function () {
   }
   function enter(i, o) {
     opts = o || {}; panel = false; paused = false; lobbyOn = false; lobbyPads = [];
+    if (cardEl && cardEl.parentNode) cardEl.parentNode.removeChild(cardEl); cardEl = null; cardAfter = null; if (giftEl && giftEl.parentNode) giftEl.parentNode.removeChild(giftEl);
+    if (logBtn) logBtn.style.display = 'none'; if (bagEl) bagEl.style.display = 'none';
     var R = roomList()[i]; curIdx = i; clearScene(); if (shardEl) shardEl.style.display = 'none'; figSpec = parseFig(opts.figure);
     scene.background = new THREE.Color(R.fog); scene.fog = new THREE.Fog(R.fog, 9 * K, 22 * K);
     [].slice.call(scene.children).forEach(function (c) { if (c.isLight) scene.remove(c) });
@@ -2696,6 +2823,8 @@ window.Rooms3D = (function () {
     openDoor: function () { if (cur && cur.openDoor) cur.openDoor() },
     finalDone: finalDone, finalOpen: finalOpen, openPortal: openPortal, __portal: function () { return portal }, __fin: function () { return fin },
     pause: function (b) { paused = !!b },
+    logStory: function (lines) { storyLog = []; bag = []; (lines || []).forEach(function (t) { storyLog.push(t) }) },
+    __give: function (d) { giveItem(d) }, __card: function () { return !!cardEl }, __closeCard: closeMission, __bag: function () { return bag.slice() },
     setRemote: setRemote,
     chain: chainDev, DEVINFO: DEVINFO, itemName: itemName,
     setScenario: function (id) { SCN = (TH[id] || id === 'lab') ? id : 'pyramid' },
