@@ -1568,7 +1568,7 @@
         var problems = [], spare = [], unitName = "";
         var key = null;
         var lastRoom = -1, myName = "", avRef = null, avListen = null, avListenRoom = -1, curRoom = 0, idx = 0, started = false, locked = false, finished = false;
-        var score = 0, pw = 0, lockWrong = 0, lockStage = 0, stages = [], usedT = [], wrong = 0, tries = 0, startTime = 0, paused = 0, timerId = null, entered = "";
+        var useLock = true, score = 0, pw = 0, lockWrong = 0, lockStage = 0, stages = [], usedT = [], wrong = 0, tries = 0, startTime = 0, paused = 0, timerId = null, entered = "";
 
         function $(id) { return document.getElementById(id); }
 
@@ -1669,6 +1669,7 @@
                 if (!snap.exists()) { msg.textContent = "방 코드를 다시 확인해 주세요."; return; }
                 var v = snap.val();
                 applyScenario(v.scenario);
+                useLock = (v.lock !== false);   // 선생님이 '마지막 숫자 자물쇠 방'을 끄면 4번째 열쇠 조각 뒤에 바로 탈출
                 subjectName = v.subject || "";
                 room = roomRef(code);
                 // 문제 은행에서 이 학생 몫의 문제를 무작위로 뽑는다 (학생마다 다름). 깨진 문제는 여기서도 한 번 더 걸러낸다.
@@ -1742,7 +1743,7 @@
             fade.classList.add("on");
             setTimeout(function () {
                 leaveAvatars(); closePanel(true);
-                if (isLast) showLock(lines); else showProblem(lines);
+                if (isLast) toFinal(lines); else showProblem(lines);
                 setTimeout(function () { fade.classList.remove("on"); }, 300);
             }, 650);
         }
@@ -1762,7 +1763,7 @@
                 scenario: scId
             }, function () {
                 paused += Date.now() - from;   // 이야기 보는 시간은 기록에서 뺀다
-                if (isLast) { showLock(); } else { showProblem(); }
+                if (isLast) { toFinal(); } else { showProblem(); }
             });
         }
 
@@ -1850,7 +1851,7 @@
             if (window.Sfx) { Sfx.music(scId); Sfx.humStop(); }
             locked = false;
             ensureGood();
-            if (idx >= problems.length) { showLock(); return; }
+            if (idx >= problems.length) { toFinal(); return; }
             var p = problems[idx];
             show("gameBox");
             var got = key.positions.filter(function (q) { return q < idx; }).length;
@@ -2104,7 +2105,6 @@
                 setTimeout(function () { closeLockPanel(); }, 1100);
                 return;
             }
-            lockWrong++; setScore(-20, "-20");
             lockWrong++; setScore(-20, "-20"); if (window.Sfx) Sfx.play("wrong");
             msg.textContent = "철컥! 번호가 맞지 않아요. (-20점) " + (lockStage === 0 ? "방을 지나온 순서를 떠올려 보세요." : "조각 숫자를 다시 조합해 보세요.");
             msg.style.color = "#a8321f";
@@ -2181,6 +2181,12 @@
                 b.addEventListener("click", function () { tileJ = j; press(key.digits[j]); });
                 el.appendChild(b);
             });
+        }
+
+        // 마지막 숫자 자물쇠 방: 선생님이 껐으면 건너뛰고 바로 탈출한다
+        function toFinal(arrive) {
+            if (useLock) { showLock(arrive); return; }
+            leaveAvatars(); closePanel(true); escape();
         }
 
         function showLock(arrive) {
@@ -2262,11 +2268,12 @@
             clearInterval(timerId);
             var t = elapsed();
             meRef.onDisconnect().cancel();
-            setScore(200, "탈출 +200");
+            var spd = Math.max(0, 300 - Math.floor(t / 6));   // 빨리 탈출할수록 보너스 (최대 300점)
+            setScore(200 + spd, "탈출 +" + (200 + spd));
             if (window.Sfx) { Sfx.play("door"); setTimeout(function () { Sfx.play("fanfare"); Sfx.music("end"); }, 1200); }
-            meRef.update({ done: true, time: t, wrong: wrong, tries: tries, progress: problems.length, score: score });
+            meRef.update({ done: true, time: t, wrong: wrong + lockWrong, tries: tries, progress: problems.length, score: score });
             $("escTime").textContent = fmt(t);
-            $("escWrong").textContent = wrong + "번";
+            $("escWrong").textContent = (wrong + lockWrong) + "번";
             $("escTries").textContent = tries + "번";
             var vc = $("vcode"); vc.innerHTML = "";
             key.digits.forEach(function (d, i) { var sp = document.createElement("span"); sp.textContent = d; sp.style.animationDelay = (1.4 + i * 0.25) + "s"; vc.appendChild(sp); });
@@ -2276,7 +2283,7 @@
             var esc = Escape.scenario();
             $("escStory").textContent = esc.escStory;
             document.querySelector("#victory h1").textContent = esc.escTitle;
-            var door3d = window.Rooms3D && Rooms3D.ok !== false;
+            var door3d = useLock && window.Rooms3D && Rooms3D.ok !== false;
             if (door3d) { try { if (Rooms3D.finalOpen) Rooms3D.finalOpen(); else Rooms3D.openDoor(); } catch (e) { door3d = false; } }
             leaveAvatars();
             startLobby();

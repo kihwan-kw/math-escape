@@ -7,6 +7,7 @@
     var ctx = null, master = null, musicBus = null, sfxBus = null, noiseBuf = null;
     var enabled = true, volume = 1, last = {}, hums = {}, musTimer = 0, musTheme = null, musStep = 0;
     try { enabled = localStorage.getItem("mx_sound") !== "off"; } catch (e) { }
+    if (/[?&]mute=1/.test(location.search)) enabled = false;   // 주소 끝에 ?mute=1 을 붙이면 소리 없이 열린다 (수업 중 선생님 확인용)
 
     function ensure() {
         if (ctx) return ctx;

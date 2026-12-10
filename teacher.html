@@ -2,6 +2,15 @@
 <html lang="ko">
 
 <head>
+    <script>
+        /* 교사 화면은 어떤 경우에도 소리가 나지 않게 막는다 (효과음·배경음악·음성 안내 모두) */
+        (function () {
+            try { window.AudioContext = window.webkitAudioContext = function () { throw new Error("muted"); }; } catch (e) { }
+            try { HTMLMediaElement.prototype.play = function () { return Promise.resolve(); }; } catch (e) { }
+            try { window.Audio = function () { var a = document.createElement("audio"); a.muted = true; a.play = function () { return Promise.resolve(); }; return a; }; } catch (e) { }
+            try { if (window.speechSynthesis) { window.speechSynthesis.speak = function () { }; } } catch (e) { }
+        })();
+    </script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>탈출 아카데미 - 교사 화면</title>
@@ -501,6 +510,7 @@
             <label for="scenario">이야기(시나리오)</label>
             <select id="scenario"></select>
             <div id="scDesc"></div>
+            <label style="display:flex;align-items:center;gap:8px;margin-top:12px;cursor:pointer"><input type="checkbox" id="useLock" checked style="width:auto;margin:0"> 마지막 '숫자 자물쇠 방' 넣기 <small style="opacity:.7">(숫자 크기·조합이 어려운 저학년은 꺼 두세요. 끄면 열쇠 조각 4개를 모으는 순간 탈출해요)</small></label>
             <div class="grid2">
                 <div><label for="grade">학년</label>
                     <select id="grade">
@@ -652,7 +662,7 @@
             var code = makeRoomCode();
             roomRef(code).once("value").then(function (s) {
                 if (s.exists()) code = makeRoomCode();
-                return roomRef(code).set({ scenario: $("scenario").value, grade: grade, subject: subject, unit: label, units: units, count: cnt, status: "waiting", pool: pool }).then(function () {
+                return roomRef(code).set({ scenario: $("scenario").value, lock: $("useLock").checked, grade: grade, subject: subject, unit: label, units: units, count: cnt, status: "waiting", pool: pool }).then(function () {
                     enterRoom(code, label, pool.length, cnt);
                 });
             }).catch(function (e) {

@@ -17,7 +17,7 @@ var Intro = (function () {
         magic: { rate: .9, pitch: 1.1 }
     };
     var Narr = (function () {
-        var tts = !!(window.speechSynthesis && window.SpeechSynthesisUtterance), ok = true, voice = null, on = true;
+        var tts = !!(window.speechSynthesis && window.SpeechSynthesisUtterance), ok = true, voice = null, on = !/[?&]mute=1/.test(location.search);
         var MAN = null, cache = {}, curAudio = null, loading = false, waiters = [];
         try { if (localStorage.getItem("introNarr") === "off") on = false; } catch (e) { }
         function pick() {
