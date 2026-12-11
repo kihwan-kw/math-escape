@@ -1005,41 +1005,41 @@ window.Rooms3D = (function () {
     shards: function (n) { return n + ': 흩어진 빛 조각 3개를 모으세요! 하나는 높은 곳에 있어요 (점프!)' },
     plates: function (n) { return n + ': 바닥 룬 발판이 켜지는 순서를 잘 보고, 똑같이 밟아 보세요!' },
     sequence: function (n) { return n + ': 빛나는 순서를 기억했다가, 같은 순서로 발판을 밟으세요!' },
-    coinrun: function (n) { return n + ': 금화 5개를 모으세요! 돌아다니는 빨간 위험체에 닿으면 처음부터예요.' },
-    charge: function (n) { return n + ': 빛나는 원 위에 서서 에너지를 3번 충전하세요!' },
-    wisp: function (n) { return n + ': 도망 다니는 빛의 정령을 3번 붙잡으세요! (달리기 버튼이 도움이 돼요)' },
+    coinrun: function (n) { return n + ': 금화를 모으세요! 돌아다니는 빨간 위험체에 닿으면 처음부터예요.' },
+    charge: function (n) { return n + ': 빛나는 원 위에 서서 에너지를 2번 충전하세요!' },
+    wisp: function (n) { return n + ': 도망 다니는 빛의 정령을 붙잡으세요! (달리기 버튼이 도움이 돼요)' },
     relay: function (n) { return n + ': 바닥의 빛 고리 4개를 제한 시간 안에 모두 밟아 켜세요!' },
     torches: function (n) { return n + ': 횃불 4개를 1번부터 4번까지 순서대로 가까이 가서 밝히세요!' },
     freeze: function (n) { return n + ': 감시자의 눈이 초록일 때만 달리세요! 빨간색일 때 움직이면 처음으로 돌아가요.' },
     trail: function (n) { return n + ': 한 걸음씩 나타나는 빛나는 발자국을 따라 끝까지 가세요!' },
     sweeper: function (n) { return n + ': 노란 원 안에서 7초 동안 버티세요! 돌아가는 가시덩굴은 점프로 넘어요.' },
     balloons: function (n) { return n + ': 빛기둥 아래 떠 있는 풍선 4개를 점프해서 터뜨리세요!' },
-    courier: function (n) { return n + ': 빛나는 짐을 집어 파란 고리까지 3번 배달하세요!' },
+    courier: function (n) { return n + ': 빛나는 짐을 집어 파란 고리까지 2번 배달하세요!' },
     spotlight: function (n) { return n + ': 움직이는 빛줄기 안에 7초 동안 서 있으세요! 빛을 따라가야 해요.' },
     herd: function (n) { return n + ': 가까이 가면 도망가는 빛 양 3마리를 울타리가 있는 초록 우리에 몰아넣으세요!' },
-    colorpick: function (n) { return n + ': 위에 뜬 큰 구슬과 같은 색의 발판을 밟으세요! 3번 맞히면 돼요.' },
+    colorpick: function (n) { return n + ': 위에 뜬 큰 구슬과 같은 색의 발판을 밟으세요! 2번 맞히면 돼요.' },
     counting: function (n) { return n + ': 위의 등이 몇 번 깜빡이는지 세고, 같은 숫자의 발판을 밟으세요!' },
     boxpush: function (n) { return n + ': 상자를 몸으로 밀어서 초록 고리 안에 넣으세요!' },
-    numline: function (n) { return n + ': 식을 풀어 알맞은 눈금 위에 1초 서 있으세요. 2문제예요.' },
+    numline: function (n) { return n + ': 알려 주는 숫자가 적힌 눈금 위에 1초 서 있으세요. 2번이에요.' },
     sorting: function (n) { return n + ': 빛 구슬을 주워 같은 색 고리까지 옮기세요. 3개 모두!' },
     lightsout: function (n) { return n + ': 칸을 밟으면 그 칸과 상하좌우 칸의 불이 바뀌어요. 9칸을 모두 켜세요!' },
     memory: function (n) { return n + ': 칸을 밟아 그림을 확인하고, 같은 그림 짝 3쌍을 찾으세요!' },
     oddone: function (n) { return n + ': 다섯 개 중 다른 하나를 3번 찾아내세요. (색 → 모양 → 높이)' },
-    scale: function (n) { return n + ': 추를 주워 가운데 고리에 올려 왼쪽 무게와 똑같이 맞추세요!' },
+    scale: function (n) { return n + ': 왼쪽 무게와 같은 숫자의 추를 주워 가운데 고리에 올리세요!' },
     shellgame: function (n) { return n + ': 구슬이 든 컵을 눈으로 따라가다가, 멈추면 그 컵 앞에 서세요. 2번!' },
-    measure: function (n) { return n + ': 3L, 5L 통만 써서 5L 통에 정확히 4L의 물을 만드세요!' },
+    measure: function (n) { return n + ': 발판을 밟아 물을 채우고 옮겨서 5L 통에 정확히 2L를 만드세요!' },
     ferry: function (n) { return n + ': 오가는 배에 올라타 강 건너편 노란 고리까지 가세요. 물에 빠지면 처음으로!' },
-    rhythm: function (n) { return n + ': 가운데 원에서 줄어드는 고리가 초록 선에 닿을 때 점프! 4번 연속 맞추세요.' },
+    rhythm: function (n) { return n + ': 가운데 원에서 줄어드는 고리가 초록 선에 닿을 때 점프! 3번 연속 맞추세요.' },
     tightrope: function (n) { return n + ': 빛나는 외줄 위로만 걸어 노란 고리까지 가세요. 벗어나면 처음부터!' },
-    bounce: function (n) { return n + ': 분홍 원 안에서 식이 알려 주는 횟수만큼 점프하세요!' },
+    bounce: function (n) { return n + ': 분홍 원 안에서 머리 위에 적힌 횟수만큼 점프하세요!' },
     mixcolor: function (n) { return n + ': 위의 구슬과 같은 색이 되도록 물감 발판 두 개를 밟고 솥에 들어가세요. 2번!' },
-    meteor: function (n) { return n + ': 운석 그림자를 피하며 주황 원 안에서 10초를 버티세요!' },
+    meteor: function (n) { return n + ': 운석 그림자를 피하며 주황 원 안에서 6초를 버티세요!' },
     allon: function (n) { return n + ': 스위치는 4초만 켜져요. 세 개를 한꺼번에 켜세요!' },
-    starfall: function (n) { return n + ': 별똥별 그림자 위로 달려가 6개를 받으세요!' },
+    starfall: function (n) { return n + ': 별똥별 그림자 위로 달려가 4개를 받으세요!' },
     searchlight: function (n) { return n + ': 파란 고리에서 출발해 탐조등에 들키지 않고 가운데 탑까지 가세요!' },
     windstorm: function (n) { return n + ': 돌풍에 밀려 구덩이에 빠지지 않게 버티며 건너편까지 가세요!' },
     treadmill: function (n) { return n + ': 컨베이어가 잠깐 쉬는 틈에 달려서 건너편 노란 고리까지 가세요!' },
-    sumpad: function (n) { return n + ': 위에 적힌 계산을 풀고, 답이 적힌 발판을 밟으세요! 3번 맞히면 돼요.' },
+    sumpad: function (n) { return n + ': 위에 적힌 우리말 숫자(하나, 둘…)와 같은 숫자 발판을 밟으세요! 2번 맞히면 돼요.' },
     hoops: function (n) { return n + ': 떠 있는 고리 4개를 번호 순서대로 점프해서 통과하세요!' },
     dash: function (n) { return n + ': 파란 출발 고리를 밟고 제한 시간 안에 노란 도착 고리까지 달리세요!' },
     minefield: function (n) { return n + ': 바닥 칸이 빨갛게 변하면 위험해요! 점프하거나 피해서 노란 고리까지 건너세요.' },
@@ -1172,11 +1172,11 @@ window.Rooms3D = (function () {
     sequence: { n: 'D', g: 'G', u: '암호대로 빛나는 순서를 기억해 밟아요' },
     counting: { n: 'D', g: 'M', u: '암호 신호의 깜빡임 횟수를 세어 맞는 숫자를 밟아요' },
     ascend: { n: 'D', g: 'S', u: '암호 숫자를 작은 것부터 차례로 밟아요' },
-    charge: { n: 'P', g: 'D', u: '에너지를 받아 충전 지점 3곳에서 기다려요' },
+    charge: { n: 'P', g: 'D', u: '에너지를 받아 충전 지점 2곳에서 기다려요' },
     wisp: { n: 'P', g: 'W', u: '에너지에 이끌린 빛의 정령을 붙잡아요' },
     guide: { n: 'P', g: 'C', u: '에너지가 밝혀 주는 안내자를 따라가요' },
     sweeper: { n: 'S', g: 'L', u: '씨앗이 자라는 동안 돌아가는 가시덩굴을 피해 버텨요' },
-    sumpad: { n: 'S', g: 'R', u: '씨앗 상자에 적힌 계산의 답 발판을 밟아요' },
+    sumpad: { n: 'S', g: 'R', u: '씨앗 상자에 적힌 우리말 숫자와 같은 숫자 발판을 밟아요' },
     dash: { n: 'S', g: 'P', u: '씨앗이 시들기 전에 끝까지 달려가요' },
     boxpush: { n: 'M', g: 'S', u: '지도에 표시된 자리까지 무거운 상자를 밀어 옮겨요' },
     numline: { n: 'M', g: 'L', u: '지도의 눈금(수직선) 위 알맞은 자리에 서요' },
@@ -1186,7 +1186,7 @@ window.Rooms3D = (function () {
     oddone: { n: 'L', g: 'W', u: '불빛으로 비춰 다른 하나를 찾아내요' },
     scale: { n: 'G', g: 'M', u: '톱니 저울에 추를 올려 무게를 맞춰요' },
     shellgame: { n: 'G', g: 'P', u: '돌아가는 톱니 컵 중 구슬이 든 컵을 맞혀요' },
-    measure: { n: 'W', g: 'K', u: '물통의 물로 정확한 양을 재요' },
+    measure: { n: 'W', g: 'K', u: '물통의 물을 채우고 옮겨 정확한 양을 만들어요' },
     ferry: { n: 'W', g: 'G', u: '물길 위를 오가는 배를 타고 건너요' },
     rhythm: { n: 'R', g: 'C', u: '밧줄이 흔들리는 박자에 맞춰 뛰어요' },
     tightrope: { n: 'R', g: 'S', u: '밧줄을 걸쳐 놓은 외줄 위를 건너요' },
@@ -1489,11 +1489,11 @@ window.Rooms3D = (function () {
       keep: function () { return [[goal.x, goal.z, 2.4]] }, dbg: function () { return { goal: [goal.x, goal.z], st: state } },
       hint: function () { return (state === 'r' ? '🔴 멈춰요! 움직이면 처음으로 돌아가요' : (state === 'y' ? '🟡 곧 멈춰야 해요!' : '🟢 지금 달려요!')) + ' — 빛나는 초록 원까지 가세요' },
       update: function (t, dt, p) {
-        var ph = t % 5; state = ph < 2.8 ? 'g' : (ph < 3.4 ? 'y' : 'r');
+        var ph = t % 5; state = ph < 3.2 ? 'g' : (ph < 4.0 ? 'y' : 'r');
         em.color.setHex(state === 'g' ? 0x4aff7a : (state === 'y' ? 0xffd24a : 0xff3a3a)); eye.rotation.y = Math.sin(t * .8) * .6; eye.lookAt(p.x, 2, p.z);
         if (lx === null) { lx = p.x; lz = p.z }
         var mv = Math.hypot(p.x - lx, p.z - lz) / Math.max(dt, .001); lx = p.x; lz = p.z;
-        if (!done && state === 'r' && t > grace && (mv > .8 || jy > .15)) { p.x = 0; p.z = 4.4 * K; lx = p.x; lz = p.z; grace = t + 1.2; toast('🔴 움직였어요! 처음 자리로 돌아갑니다', 2); updateChip(true) }
+        if (!done && state === 'r' && t > grace && (mv > 1.6 || jy > .15)) { p.x = 0; p.z = 4.4 * K; lx = p.x; lz = p.z; grace = t + 1.2; toast('🔴 움직였어요! 처음 자리로 돌아갑니다', 2); updateChip(true) }
         if (!done && Math.hypot(p.x - goal.x, p.z - goal.z) < 1.4) { done = true; completeDev('🟢 감시자의 눈을 피해 도착했어요!') }
       }
     });
@@ -1531,7 +1531,7 @@ window.Rooms3D = (function () {
 
   /* 4. 회전 가시덩굴: 정해진 시간 동안 원 안에서 버틴다 (점프로 넘기) */
   ND.sweeper = function (col) {
-    var grp = new THREE.Group(), pv = rspot([], 1), a = 0, ok = 0, done = false, hitT = 0, NEED = 7;
+    var grp = new THREE.Group(), pv = rspot([], 1), a = 0, ok = 0, done = false, hitT = 0, NEED = 4;
     ndBound(pv, 8.5 * KS);
     grp.add(ndDisc(pv.x, pv.z, 4.2, 4.6, 0xffe27a, .85)); grp.add(ndDisc(pv.x, pv.z, 0, 4.2, 0x6aff9a, .1));
     var arms = new THREE.Group(), am = new THREE.MeshStandardMaterial({ color: 0xff4a5a, emissive: 0xff1a2a, emissiveIntensity: .8, roughness: .4 });
@@ -1543,7 +1543,7 @@ window.Rooms3D = (function () {
       update: function (t, dt, p) {
         a += dt * .95; arms.rotation.y = a; var dx = p.x - pv.x, dz = p.z - pv.z, inz = Math.hypot(dx, dz) < 4.4;
         var u = dx * Math.cos(a) - dz * Math.sin(a), v = dx * Math.sin(a) + dz * Math.cos(a);
-        if (t > hitT && jy < .7 && Math.abs(u) < 4.2 && Math.abs(v) < .55) { hitT = t + 1.2; ok = 0; toast('🌿 가시덩굴에 닿았어요! 처음부터', 1.8); var d = Math.hypot(dx, dz) || 1; p.x += dx / d * 1.6; p.z += dz / d * 1.6; updateChip(true) }
+        if (t > hitT && jy < .7 && Math.abs(u) < 4.2 && Math.abs(v) < .55) { hitT = t + 1.2; ok = Math.max(0, ok - 2); toast('🌿 가시덩굴에 닿았어요! 조금 되돌아가요', 1.8); var d = Math.hypot(dx, dz) || 1; p.x += dx / d * 1.6; p.z += dz / d * 1.6; updateChip(true) }
         else if (inz && !done) { ok += dt; if (ok >= NEED) { done = true; completeDev('🌿 끝까지 버텼어요!') } }
         else if (!inz) ok = Math.max(0, ok - dt * .5);
       }
@@ -1585,10 +1585,10 @@ window.Rooms3D = (function () {
     function place() { box.position.set(A.x, 1.0, A.z); pole.position.set(A.x, 2.5, A.z); dr.position.set(B.x, .05, B.z); dp.position.set(B.x, 2, B.z) } place();
     return ndAdd('courier', grp, {
       keep: function () { return [[A.x, A.z, 2.2], [B.x, B.z, 2.4]] }, dbg: function () { return { a: [A.x, A.z], b: [B.x, B.z], carry: carry } },
-      hint: function () { return '📦 배달 ' + n + '/3 — ' + (carry ? '파란 고리로 짐을 가져가세요!' : '빛나는 짐을 집어 드세요') },
+      hint: function () { return '📦 배달 ' + n + '/2 — ' + (carry ? '파란 고리로 짐을 가져가세요!' : '빛나는 짐을 집어 드세요') },
       update: function (t, dt, p) {
         pole.visible = !carry; dm.opacity = carry ? .8 : .3; dr.rotation.z = t;
-        if (carry) { box.position.set(p.x, jy + 2.3 + Math.sin(t * 4) * .06, p.z); if (Math.hypot(p.x - B.x, p.z - B.z) < 1.6) { carry = false; n++; SFX('chime'); if (n >= 3) { if (!done) { done = true; box.visible = false; completeDev('📦 짐을 모두 배달했어요!') } } else { A = rspot([{ x: p.x, z: p.z }], 6); B = rspot([A], 10); place(); toast('📦 배달 완료! 다음 짐이 나타났어요 ' + n + '/3', 2); updateChip(true) } } }
+        if (carry) { box.position.set(p.x, jy + 2.3 + Math.sin(t * 4) * .06, p.z); if (Math.hypot(p.x - B.x, p.z - B.z) < 1.6) { carry = false; n++; SFX('chime'); if (n >= 2) { if (!done) { done = true; box.visible = false; completeDev('📦 짐을 모두 배달했어요!') } } else { A = rspot([{ x: p.x, z: p.z }], 6); B = rspot([A], 10); place(); toast('📦 배달 완료! 다음 짐이 나타났어요 ' + n + '/2', 2); updateChip(true) } } }
         else { box.position.y = 1.0 + Math.sin(t * 3) * .12; box.rotation.y = t; if (!done && Math.hypot(p.x - A.x, p.z - A.z) < 1.2) { carry = true; SFX('catch'); toast('📦 짐을 들었어요!', 1.2); updateChip(true) } }
       }
     });
@@ -1596,7 +1596,7 @@ window.Rooms3D = (function () {
 
   /* 7. 스포트라이트: 움직이는 빛줄기 안에 서 있는다 */
   ND.spotlight = function (col) {
-    var grp = new THREE.Group(), ok = 0, NEED = 7, done = false, pos = { x: 0, z: 1 };
+    var grp = new THREE.Group(), ok = 0, NEED = 4, done = false, pos = { x: 0, z: 1 };
     var disc = ndDisc(0, 0, 0, 1.8, 0xffe27a, .35), ring = ndDisc(0, 0, 1.8, 2.1, 0xffffff, .8), pl = ndPole(0, 0, 0xffe27a, 6, 1.7, .12); grp.add(disc); grp.add(ring); grp.add(pl);
     return ndAdd('spotlight', grp, {
       dbg: function () { return { x: pos.x, z: pos.z, ok: ok } },
@@ -1652,7 +1652,7 @@ window.Rooms3D = (function () {
       keep: function () { return [[pen.x, pen.z, 2.6]] }, dbg: function () { return { pen: [pen.x, pen.z], h: H.map(function (q) { return [q.x, q.z, q.in] }) } },
       hint: function () { var n = H.filter(function (q) { return q.in }).length; return '🐑 빛 양 ' + n + '/3 — 빛 양에게 다가가면 도망가요! 울타리 있는 초록 우리로 몰아넣으세요' },
       update: function (t, dt, p) {
-        if (t0 === null) t0 = t; var mercy = t - t0 > 50, n = 0;
+        if (t0 === null) t0 = t; var mercy = t - t0 > 25, n = 0;
         H.forEach(function (q) {
           if (q.in) { n++; return }
           var dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz) || 1, vx = 0, vz = 0;
@@ -1676,7 +1676,7 @@ window.Rooms3D = (function () {
     var big = ndOrb(NDCOL[order[0]], .9); big.position.set(0, 3.8, -1.0 * K); grp.add(big);
     return ndAdd('colorpick', grp, {
       pads: P, dbg: function () { return { target: order[rnd], pads: P.map(function (q) { return [q.x, q.z] }) } },
-      hint: function () { return '🎨 위의 큰 구슬은 ' + NDCN[order[rnd]] + '색! 같은 색 발판을 밟으세요 (' + rnd + '/3)' },
+      hint: function () { return '🎨 위의 큰 구슬은 ' + NDCN[order[rnd]] + '색! 같은 색 발판을 밟으세요 (' + rnd + '/2)' },
       update: function (t, dt, p) {
         big.rotation.y = t; big.children[0].material.emissive.setHex(NDCOL[order[rnd] == null ? 0 : order[rnd]]); big.children[1].material.color.setHex(NDCOL[order[rnd] == null ? 0 : order[rnd]]);
         P.forEach(function (q) { q.m.opacity = .35 + .15 * Math.sin(t * 4 + q.c) });
@@ -1684,7 +1684,7 @@ window.Rooms3D = (function () {
         P.forEach(function (q) {
           if (Math.hypot(p.x - q.x, p.z - q.z) < 1.0 && jy < .6) {
             cool = t + .9;
-            if (q.c === order[rnd]) { rnd++; SFX('ring'); if (rnd >= 3) { done = true; setTimeout(function () { completeDev('🎨 색을 모두 맞췄어요!') }, 400) } else { toast('🎨 정답! 다음 색을 보세요 ' + rnd + '/3', 1.6); updateChip(true) } }
+            if (q.c === order[rnd]) { rnd++; SFX('ring'); if (rnd >= 2) { done = true; setTimeout(function () { completeDev('🎨 색을 모두 맞췄어요!') }, 400) } else { toast('🎨 정답! 다음 색을 보세요 ' + rnd + '/2', 1.6); updateChip(true) } }
             else { toast('❌ 구슬은 ' + NDCN[order[rnd]] + '색이에요', 1.6) }
           }
         });
@@ -1700,7 +1700,7 @@ window.Rooms3D = (function () {
     var lamp = ndOrb(0xffe27a, .7); lamp.position.set(0, 3.4, -1.0 * K); grp.add(lamp);
     return ndAdd('counting', grp, {
       pads: P, dbg: function () { return { N: N, phase: phase, pads: P.map(function (q) { return [q.x, q.z, q.n] }) } },
-      hint: function () { return phase === 'show' ? '👀 위의 등이 몇 번 깜빡이는지 세어 보세요!' : '🔢 깜빡인 횟수와 같은 숫자 발판을 밟으세요 (' + rnd + '/3)' },
+      hint: function () { return phase === 'show' ? '👀 위의 등이 몇 번 깜빡이는지 세어 보세요!' : '🔢 깜빡인 횟수와 같은 숫자 발판을 밟으세요 (' + rnd + '/2)' },
       update: function (t, dt, p) {
         if (t0 === null) newRound(t);
         var e = t - t0, showLen = N * .9 + 1.0, on = phase === 'show' && e > .8 && e < .8 + N * .9 && ((e - .8) % .9) < .55;
@@ -1711,7 +1711,7 @@ window.Rooms3D = (function () {
         P.forEach(function (q) {
           if (Math.hypot(p.x - q.x, p.z - q.z) < 1.0 && jy < .6) {
             cool = t + .9;
-            if (q.n === N) { rnd++; SFX('ring'); if (rnd >= 3) { done = true; setTimeout(function () { completeDev('🔢 모두 정확히 세었어요!') }, 400) } else { toast('🔢 정답! 다음 문제 ' + rnd + '/3', 1.6); newRound(t + 1.2); updateChip(true) } }
+            if (q.n === N) { rnd++; SFX('ring'); if (rnd >= 2) { done = true; setTimeout(function () { completeDev('🔢 모두 정확히 세었어요!') }, 400) } else { toast('🔢 정답! 다음 문제 ' + rnd + '/2', 1.6); newRound(t + 1.2); updateChip(true) } }
             else { toast('❌ 다시 한 번 세어 볼까요?', 1.8); t0 = t + .8; phase = 'show'; updateChip(true) }
           }
         });
@@ -1723,9 +1723,9 @@ window.Rooms3D = (function () {
   ND.sumpad = function (col) {
     var grp = new THREE.Group(), sp = [], P = [], i, rnd = 0, ans = 0, done = false, cool = 0, sign = null;
     function newRound() {
-      var a = 2 + Math.floor(Math.random() * 8), b = 2 + Math.floor(Math.random() * 8), op = Math.floor(Math.random() * 3), txt;
-      if (op === 0) { ans = a + b; txt = a + ' + ' + b + ' = ?' } else if (op === 1) { if (b > a) { var x = a; a = b; b = x } ans = a - b; txt = a + ' − ' + b + ' = ?' } else { a = 2 + Math.floor(Math.random() * 5); b = 2 + Math.floor(Math.random() * 5); ans = a * b; txt = a + ' × ' + b + ' = ?' }
-      var set = [ans]; while (set.length < 4) { var v = ans + (Math.floor(Math.random() * 9) - 4); if (v >= 0 && set.indexOf(v) < 0) set.push(v) }
+      var KW = ['', '하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉', '열'], txt;
+      ans = 1 + Math.floor(Math.random() * 10); txt = '“' + KW[ans] + '” 을 숫자로?';
+      var set = [ans]; while (set.length < 4) { var v = 1 + Math.floor(Math.random() * 10); if (set.indexOf(v) < 0) set.push(v) }
       set.sort(function () { return Math.random() - .5 });
       P.forEach(function (q, k) { q.n = set[k]; if (q.lab) grp.remove(q.lab); q.lab = ndLab(q.n); q.lab.position.set(q.x, 1.9, q.z); grp.add(q.lab) });
       if (sign) grp.remove(sign); sign = ndLab(txt, '#2a4a8a', 3.2, '#ffffff'); sign.position.set(0, 3.8, -1.0 * K); grp.add(sign);
@@ -1734,14 +1734,14 @@ window.Rooms3D = (function () {
     newRound();
     return ndAdd('sumpad', grp, {
       pads: P, dbg: function () { return { ans: ans, pads: P.map(function (q) { return [q.x, q.z, q.n] }) } },
-      hint: function () { return '➕ 위 계산의 답이 적힌 발판을 밟으세요 (' + rnd + '/3)' },
+      hint: function () { return '🔤 위 글자가 뜻하는 숫자 발판을 밟으세요 (' + rnd + '/2)' },
       update: function (t, dt, p) {
         if (done || t < cool) return;
         P.forEach(function (q) {
           if (Math.hypot(p.x - q.x, p.z - q.z) < 1.0 && jy < .6) {
             cool = t + .9;
-            if (q.n === ans) { rnd++; SFX('ring'); if (rnd >= 3) { done = true; setTimeout(function () { completeDev('➕ 계산을 모두 맞혔어요!') }, 400) } else { toast('➕ 정답! 다음 계산 ' + rnd + '/3', 1.6); newRound(); updateChip(true) } }
-            else toast('❌ 다시 계산해 보세요', 1.6)
+            if (q.n === ans) { rnd++; SFX('ring'); if (rnd >= 2) { done = true; setTimeout(function () { completeDev('🔤 숫자를 모두 찾았어요!') }, 400) } else { toast('🔤 정답! 다음 숫자 ' + rnd + '/2', 1.6); newRound(); updateChip(true) } }
+            else toast('❌ 다른 발판이에요. 다시 찾아보세요', 1.6)
           }
         });
       }
@@ -1768,7 +1768,7 @@ window.Rooms3D = (function () {
 
   /* 13. 전력 질주: 출발 고리에서 도착 고리까지 제한 시간 안에 */
   ND.dash = function (col) {
-    var grp = new THREE.Group(), z0 = -1 + Math.random() * 5, sg = Math.random() < .5 ? 1 : -1, S = { x: 6.6 * sg, z: z0 }, F = { x: -6.6 * sg, z: z0 + (Math.random() - .5) * 2 }, run = false, st = 0, LIM = 6.5, done = false, cool = 0;
+    var grp = new THREE.Group(), z0 = -1 + Math.random() * 5, sg = Math.random() < .5 ? 1 : -1, S = { x: 6.6 * sg, z: z0 }, F = { x: -6.6 * sg, z: z0 + (Math.random() - .5) * 2 }, run = false, st = 0, LIM = 10, done = false, cool = 0;
     var sm = new THREE.MeshBasicMaterial({ color: 0x66aaff, transparent: true, opacity: .6, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false });
     var sr = new THREE.Mesh(new THREE.RingGeometry(.9, 1.5, 32), sm); sr.rotation.x = -Math.PI / 2; sr.position.set(S.x, .05, S.z); grp.add(sr); grp.add(ndPole(S.x, S.z, 0x66aaff, 4, 1.1, .14));
     var fm = new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: .8, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false });
@@ -1796,13 +1796,13 @@ window.Rooms3D = (function () {
       var tl = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.7), m); tl.rotation.x = -Math.PI / 2; var x = C.x + (c - 1.5) * 1.8, z = C.z + (r - 1) * 1.8; tl.position.set(x, .04, z); grp.add(tl); T.push({ x: x, z: z, m: m, bad: false });
     }
     grp.add(ndDisc(st.x, st.z, .9, 1.5, 0x66aaff, .7)); grp.add(ndDisc(gl.x, gl.z, .9, 1.5, 0xffe27a, .85)); grp.add(ndPole(gl.x, gl.z, 0xffe27a, 6, 1.1, .2));
-    function pick() { var k = []; while (k.length < 5) { var v = Math.floor(Math.random() * 12); if (k.indexOf(v) < 0) k.push(v) } T.forEach(function (q, i) { q.bad = k.indexOf(i) >= 0 }) }
+    function pick() { var k = []; while (k.length < 3) { var v = Math.floor(Math.random() * 12); if (k.indexOf(v) < 0) k.push(v) } T.forEach(function (q, i) { q.bad = k.indexOf(i) >= 0 }) }
     return ndAdd('minefield', grp, {
       keep: function () { return [[0, C.z, 7]] }, dbg: function () { return { ph: ph, st: [st.x, st.z], gl: [gl.x, gl.z], bad: T.map(function (q) { return q.bad }), tiles: T.map(function (q) { return [q.x, q.z] }) } },
       hint: function () { return (ph === 'act' ? '🔴 지금 빨간 칸은 위험해요! (점프하면 안전)' : (ph === 'warn' ? '🟠 곧 위험해질 칸이 깜빡여요' : '🟢 지금은 안전해요')) + ' — 노란 고리까지 건너세요' },
       update: function (t, dt, p) {
         if (cyc === null) { cyc = t; pick() }
-        var e = (t - cyc) % 3.6; if (e < 1.0) { ph = 'warn' } else if (e < 2.6) { ph = 'act' } else { ph = 'clear' }
+        var e = (t - cyc) % 3.6; if (e < 1.4) { ph = 'warn' } else if (e < 2.6) { ph = 'act' } else { ph = 'clear' }
         if (e < .05 && (t - cyc) > 1) { pick() }
         T.forEach(function (q) { q.m.color.setHex(ph === 'act' && q.bad ? 0xff3a3a : (ph === 'warn' && q.bad ? 0xffb02a : 0x4a8a6a)); q.m.opacity = (ph !== 'clear' && q.bad) ? .75 : .3 });
         if (done) return;
@@ -1873,19 +1873,19 @@ window.Rooms3D = (function () {
     var grp = new THREE.Group(), T = [], i, round = 0, hold = 0, last = -1, lock = 0, eq = '', ans = 0, done = false;
     for (i = 0; i < 7; i++) { var x = (i - 3) * 1.9; T.push({ x: x, z: 0, v: i, m: ndTile(grp, x, 0, 1.5, 0x66aaff, .35) }); var lb = ndLab(i, '#cfe6ff', .85); lb.position.set(x, 1.2, 0); grp.add(lb) }
     var bar = new THREE.Mesh(new THREE.BoxGeometry(13, .08, .2), glowMat(0x66aaff, .6)); bar.position.set(0, .08, -1.1); grp.add(bar);
-    function newEq() { var a = 2 + Math.floor(Math.random() * 2), v = 1 + Math.floor(Math.random() * 5), b = 1 + Math.floor(Math.random() * 4); ans = v; eq = a + 'x + ' + b + ' = ' + (a * v + b) }
+    function newEq() { var v = 1 + Math.floor(Math.random() * 6); ans = v; eq = '숫자 ' + v }
     newEq();
     return ndAdd('numline', grp, {
       keep: function () { return [[0, 0, 8]] }, dbg: function () { return { pads: T.map(function (q) { return [q.x, q.z, q.v] }), ans: ans } },
-      hint: function () { return '📏 ' + (round + 1) + '/2 — ' + eq + ' 일 때 x의 눈금 위에 1초 동안 서 있으세요' },
+      hint: function () { return '📏 ' + (round + 1) + '/2 — ' + eq + ' 이(가) 적힌 눈금 위에 1초 동안 서 있으세요' },
       update: function (t, dt, p) {
         if (done) return; var k = ndIdx(T, p, .95);
         T.forEach(function (q, j) { q.m.opacity = j === k ? .75 : .35 });
         if (k >= 0 && t > lock) { if (k === last) hold += dt; else { last = k; hold = 0 } } else { hold = 0; last = -1 }
         if (hold > 1.0) {
           hold = 0; last = -1;
-          if (T[k].v === ans) { round++; SFX('chime'); if (round >= 2) { done = true; completeDev('📏 수직선에서 답을 정확히 찾았어요!') } else { toast('📏 정답! 한 문제 더', 1.6); newEq(); lock = t + 1.2 } }
-          else { toast('📏 그 눈금이 아니에요. 다시 계산해 보세요', 1.8); SFX('wrong'); lock = t + 1.2 }
+          if (T[k].v === ans) { round++; SFX('chime'); if (round >= 2) { done = true; completeDev('📏 수직선에서 답을 정확히 찾았어요!') } else { toast('📏 정답! 한 번 더', 1.6); newEq(); lock = t + 1.2 } }
+          else { toast('📏 그 눈금이 아니에요. 다시 찾아보세요', 1.8); SFX('wrong'); lock = t + 1.2 }
         }
       }
     });
@@ -1915,7 +1915,7 @@ window.Rooms3D = (function () {
     var grp = new THREE.Group(), T = [], on = [], r, c, i, done = false, en = ndEnter(), sol = [];
     for (r = 0; r < 3; r++) for (c = 0; c < 3; c++) { var x = (c - 1) * 2.5, z = (r - 1) * 2.5; T.push({ x: x, z: z, r: r, c: c, m: ndTile(grp, x, z, 1.8, 0xffd24a, .3) }); on.push(true) }
     function press(k) { T.forEach(function (q, j) { if (j === k || (q.r === T[k].r && Math.abs(q.c - T[k].c) === 1) || (q.c === T[k].c && Math.abs(q.r - T[k].r) === 1)) on[j] = !on[j] }) }
-    do { on = on.map(function () { return true }); sol = ndShuf([0, 1, 2, 3, 4, 5, 6, 7, 8]).slice(0, 3); sol.forEach(press) } while (on.every(function (v) { return v }));
+    do { on = on.map(function () { return true }); sol = ndShuf([0, 1, 2, 3, 4, 5, 6, 7, 8]).slice(0, 2); sol.forEach(press) } while (on.every(function (v) { return v }));
     function idx(p) { for (var j = 0; j < 9; j++)if (Math.abs(p.x - T[j].x) < .9 && Math.abs(p.z - T[j].z) < .9) return j; return -1 }
     return ndAdd('lightsout', grp, {
       keep: function () { return [[0, 0, 6]] }, dbg: function () { return { pads: T.map(function (q) { return [q.x, q.z] }), on: on.slice(), sol: sol.slice() } },
@@ -1977,7 +1977,7 @@ window.Rooms3D = (function () {
 
   /* 7. 양팔저울 */
   ND.scale = function (col) {
-    var grp = new THREE.Group(), vals = ndShuf([1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 5), W = vals[0] + vals[1], St = [], i, carry = -1, sum = 0, done = false, lock = 0, pan = { x: 0, z: 0 };
+    var grp = new THREE.Group(), vals = ndShuf([1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 5), W = vals[0], St = [], i, carry = -1, sum = 0, done = false, lock = 0, pan = { x: 0, z: 0 };
     ndShuf(vals);
     for (i = 0; i < 5; i++) {
       var a = .6 + i * 1.2566, x = 6.5 * Math.cos(a), z = 6.5 * Math.sin(a), g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.CylinderGeometry(.55, .65, .7, 14), mat(0x8a929e, { emissive: 0x20242a, metalness: .5 })));
@@ -1990,7 +1990,7 @@ window.Rooms3D = (function () {
     function mid(w) { return w }
     return ndAdd('scale', grp, {
       keep: function () { return [[0, 0, 9]] }, dbg: function () { return { W: W, pan: [0, 0], st: St.map(function (q) { return [q.x, q.z, q.v, q.st] }), sum: sum } },
-      hint: function () { return '⚖️ 왼쪽 무게 ' + W + ' — 추를 주워 가운데 파란 고리에 올려 합을 ' + W + '로 맞추세요 (지금 ' + sum + ')' },
+      hint: function () { return '⚖️ 왼쪽 무게 ' + W + ' — ' + W + '이(가) 적힌 추를 주워 가운데 파란 고리에 올리세요' },
       update: function (t, dt, p) {
         St.forEach(function (q, j) { if (j === carry) { q.x = p.x; q.z = p.z; q.g.position.set(q.x, jy + 2.0, q.z) } else q.g.position.set(q.x, q.st === 1 ? -9 : .35, q.z) });
         beam.rotation.z = Math.max(-.35, Math.min(.35, (sum - W) * .05)); if (done) return;
@@ -2019,10 +2019,10 @@ window.Rooms3D = (function () {
       keep: function () { return [[0, 0, 7]] }, dbg: function () { return { ph: ph, cups: C.map(function (q, j) { return [q.x, q.z, j === ball] }) } },
       hint: function () { return '🥤 ' + (round + 1) + '/2 — ' + (ph === 'show' ? '구슬이 어느 컵 밑에 있는지 잘 보세요' : ph === 'shuf' ? '컵이 섞여요… 눈으로 따라가세요!' : '구슬이 든 컵 앞에 서세요') },
       update: function (t, dt, p) {
-        if (until < 0) until = t + 1.8;
+        if (until < 0) until = t + 2.6;
         if (ph === 'show' && t > until) { ph = 'shuf'; C.forEach(function (q) { q.lift = 0 }) }
         if (ph === 'shuf') {
-          if (!sw) { if (nsw >= (round === 0 ? 6 : 9)) { ph = 'pick'; lock = t + .4 } else { var a = Math.floor(Math.random() * 3), b = (a + 1 + Math.floor(Math.random() * 2)) % 3, ca = C.filter(function (q) { return q.s === a })[0], cb = C.filter(function (q) { return q.s === b })[0]; sw = { a: ca, b: cb, t0: t, d: round === 0 ? .55 : .38, xa: slotX[a], xb: slotX[b] }; nsw++ } }
+          if (!sw) { if (nsw >= (round === 0 ? 4 : 6)) { ph = 'pick'; lock = t + .4 } else { var a = Math.floor(Math.random() * 3), b = (a + 1 + Math.floor(Math.random() * 2)) % 3, ca = C.filter(function (q) { return q.s === a })[0], cb = C.filter(function (q) { return q.s === b })[0]; sw = { a: ca, b: cb, t0: t, d: round === 0 ? .85 : .65, xa: slotX[a], xb: slotX[b] }; nsw++ } }
           if (sw) { var e = Math.min(1, (t - sw.t0) / sw.d); sw.a.x = sw.xa + (sw.xb - sw.xa) * e; sw.b.x = sw.xb + (sw.xa - sw.xb) * e; sw.a.z = Math.sin(e * 3.1416) * 1.3; sw.b.z = -Math.sin(e * 3.1416) * 1.3; if (e >= 1) { var ts = sw.a.s; sw.a.s = sw.b.s; sw.b.s = ts; sw.a.z = sw.b.z = 0; sw = null } }
         }
         C.forEach(function (q) { q.g.position.set(q.x, q.lift * 1.3, q.z) });
@@ -2042,8 +2042,8 @@ window.Rooms3D = (function () {
     function act(k) { var m; if (k === 'f3') a = 3; else if (k === 'f5') b = 5; else if (k === 'e3') a = 0; else if (k === 'e5') b = 0; else if (k === 'p35') { m = Math.min(a, 5 - b); a -= m; b += m } else { m = Math.min(b, 3 - a); b -= m; a += m } }
     return ndAdd('measure', grp, {
       keep: function () { return [[0, -1, 8]] }, dbg: function () { return { pads: P.map(function (q) { return [q.x, q.z, q.k] }), a: a, b: b } },
-      hint: function () { return '🧪 3L통 ' + a + 'L / 5L통 ' + b + 'L — 5L 통에 물이 정확히 4L가 되게 하세요 (발판을 밟으면 그 일을 해요)' },
-      update: function (t, dt, p) { var k = ndIdx(P, p, 1.2); if (en(k) && !done) { act(P[k].k); sync(); SFX('ring'); if (b === 4) { done = true; completeDev('🧪 정확히 4L를 만들었어요!') } } }
+      hint: function () { return '🧪 3L통 ' + a + 'L / 5L통 ' + b + 'L — 5L 통에 물이 정확히 2L가 되게 하세요 (발판을 밟으면 그 일을 해요)' },
+      update: function (t, dt, p) { var k = ndIdx(P, p, 1.2); if (en(k) && !done) { act(P[k].k); sync(); SFX('ring'); if (b === 2) { done = true; completeDev('🧪 정확히 2L를 만들었어요!') } } }
     });
   };
 
@@ -2074,11 +2074,11 @@ window.Rooms3D = (function () {
     grp.add(ndDisc(0, 0, 0, 1.5, 0xffd24a, .35)); var tg = new THREE.Mesh(new THREE.RingGeometry(1.45, 1.6, 48), new THREE.MeshBasicMaterial({ color: 0x66ff99, transparent: true, opacity: .9, side: THREE.DoubleSide, depthWrite: false })); tg.rotation.x = -Math.PI / 2; tg.position.y = .07; grp.add(tg);
     return ndAdd('rhythm', grp, {
       keep: function () { return [[0, 0, 5]] }, dbg: function () { return { r: rr, n: n, pad: [0, 0] } },
-      hint: function () { return '🥁 ' + n + '/4 — 가운데 원 위에서, 줄어드는 흰 고리가 초록 선에 닿을 때 점프! (연속 4번)' },
+      hint: function () { return '🥁 ' + n + '/3 — 가운데 원 위에서, 줄어드는 흰 고리가 초록 선에 닿을 때 점프! (연속 3번)' },
       update: function (t, dt, p) {
         var f = (t % 1.7) / 1.7; rr = 3.4 - 2.7 * f; ring.scale.set(rr, rr, 1); if (done) return;
         var g = jy <= gnd + .01, js = prevG && !g && vy > 0; prevG = g;
-        if (js && ndDist(p, 0, 0) < 1.7) { if (rr < 1.55 && rr > .65) { n++; SFX('coin'); tg.material.color.setHex(0xffffff); if (n >= 4) { done = true; completeDev('🥁 박자에 딱 맞게 뛰었어요!') } } else { if (n > 0) toast('🥁 박자가 어긋났어요. 처음부터!', 1.4); n = 0; SFX('wrong') } updateChip(true) }
+        if (js && ndDist(p, 0, 0) < 1.7) { if (rr < 1.9 && rr > .45) { n++; SFX('coin'); tg.material.color.setHex(0xffffff); if (n >= 3) { done = true; completeDev('🥁 박자에 딱 맞게 뛰었어요!') } } else { if (n > 0) toast('🥁 박자가 어긋났어요. 한 칸 뒤로!', 1.4); n = Math.max(0, n - 1); SFX('wrong') } updateChip(true) }
         tg.material.color.lerp(new THREE.Color(0x66ff99), .1);
       }
     });
@@ -2098,7 +2098,7 @@ window.Rooms3D = (function () {
       update: function (t, dt, p) {
         if (done) return; if (ndDist(p, st.x, st.z) < 1.4) armed = true;
         if (armed && jy < .3) { var md = 99, j; for (j = 0; j < S.length; j++) { var d = ndDist(p, S[j].x, S[j].z); if (d < md) md = d }
-          if (md > 1.0) { p.x = st.x; p.z = st.z; toast('😱 줄에서 떨어졌어요! 처음으로', 1.8); SFX('wrong'); updateChip(true) } }
+          if (md > 1.6) { p.x = st.x; p.z = st.z; toast('😱 줄에서 떨어졌어요! 처음으로', 1.8); SFX('wrong'); updateChip(true) } }
         if (ndDist(p, gl.x, gl.z) < 1.4) { done = true; completeDev('🪢 외줄을 끝까지 건넜어요!') }
       }
     });
@@ -2106,13 +2106,13 @@ window.Rooms3D = (function () {
 
   /* 13. 정해진 횟수만큼 통통 */
   ND.bounce = function (col) {
-    var grp = new THREE.Group(), a = 2 + Math.floor(Math.random() * 2), b = 2 + Math.floor(Math.random() * 2), c = Math.floor(Math.random() * 2), N = a * b - c, n = 0, done = false, prevAir = false, i;
+    var grp = new THREE.Group(), N = 3 + Math.floor(Math.random() * 3), n = 0, done = false, prevAir = false, i;
     grp.add(ndDisc(0, 0, 0, 1.6, 0xff9ad0, .45)); grp.add(ndDisc(0, 0, 1.6, 1.85, 0xffffff, .8));
-    var lb = ndLab(a + '×' + b + (c ? '−' + c : '') + ' 번', '#ffd0ea', 1.6); lb.position.set(0, 3.4, 0); grp.add(lb);
+    var lb = ndLab(N + ' 번', '#ffd0ea', 1.6); lb.position.set(0, 3.4, 0); grp.add(lb);
     var cnt = []; for (i = 0; i < N; i++) { var o = new THREE.Mesh(new THREE.SphereGeometry(.18, 10, 8), glowMat(0x445566, .3)); o.position.set((i - (N - 1) / 2) * .55, 2.4, 0); grp.add(o); cnt.push(o) }
     return ndAdd('bounce', grp, {
       keep: function () { return [[0, 0, 5]] }, dbg: function () { return { N: N, n: n, pad: [0, 0] } },
-      hint: function () { return '🦘 분홍 원 위에서 ' + a + '×' + b + (c ? '−' + c : '') + '번 점프하세요 (' + n + '/' + N + ') — 원 밖에 착지하면 처음부터' },
+      hint: function () { return '🦘 분홍 원 위에서 ' + N + '번 점프하세요 (' + n + '/' + N + ') — 원 밖에 착지하면 처음부터' },
       update: function (t, dt, p) {
         cnt.forEach(function (o, j) { o.material.color.setHex(j < n ? 0xffd24a : 0x445566); o.material.emissive.setHex(j < n ? 0xffd24a : 0x445566) });
         var air = jy > gnd + .02; if (done) { prevAir = air; return }
@@ -2148,14 +2148,14 @@ window.Rooms3D = (function () {
 
   /* 15. 운석 피하기 */
   ND.meteor = function (col) {
-    var grp = new THREE.Group(), M = [], ok = 0, NEED = 10, nextAt = 0, grace = 0, done = false, hz = new THREE.Group(); grp.add(hz);
+    var grp = new THREE.Group(), M = [], ok = 0, NEED = 6, nextAt = 0, grace = 0, done = false, hz = new THREE.Group(); grp.add(hz);
     grp.add(ndDisc(0, 0, 8, 8.25, 0xff6a3a, .7));
     return ndAdd('meteor', grp, {
       keep: function () { return [[0, 0, 9]] }, dbg: function () { return { sh: M.map(function (m) { return [m.x, m.z, m.at - m.t] }), ok: ok } },
       hint: function () { return '☄️ 운석 그림자가 생기면 피하세요! 주황 원 안에서 ' + Math.floor(ok) + '/' + NEED + '초 버티기' },
       update: function (t, dt, p) {
         if (done) return;
-        if (t > nextAt) { nextAt = t + .55; var inside = ndDist(p, 0, 0) < 8, x, z; if (inside && Math.random() < .55) { x = p.x + (Math.random() - .5) * 3; z = p.z + (Math.random() - .5) * 3 } else { var a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * 7.5; x = r * Math.cos(a); z = r * Math.sin(a) }
+        if (t > nextAt) { nextAt = t + 1.0; var inside = ndDist(p, 0, 0) < 8, x, z; if (inside && Math.random() < .55) { x = p.x + (Math.random() - .5) * 3; z = p.z + (Math.random() - .5) * 3 } else { var a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * 7.5; x = r * Math.cos(a); z = r * Math.sin(a) }
           var sh = ndDisc(x, z, 0, 1.3, 0xff3a2a, .3), rk = new THREE.Mesh(new THREE.IcosahedronGeometry(.6, 0), glowMat(0xff7a2a, 1)); hz.add(sh); hz.add(rk); M.push({ x: x, z: z, t: t, at: t + 1.1, sh: sh, rk: rk }) }
         for (var i = M.length - 1; i >= 0; i--) {
           var m = M[i], e = (t - m.t) / 1.1; m.sh.material.opacity = .25 + .5 * Math.min(1, e); m.rk.position.set(m.x, Math.max(.4, 12 * (1 - e)), m.z);
@@ -2183,7 +2183,7 @@ window.Rooms3D = (function () {
 
   /* 17. 별똥별 받기 */
   ND.starfall = function (col) {
-    var grp = new THREE.Group(), n = 0, NEED = 6, S = null, next = 0, done = false, star = ndOrb(0xfff2a0, .4), sh = ndDisc(0, 0, 0, 1.3, 0xfff2a0, .3); grp.add(star); grp.add(sh); star.visible = sh.visible = false;
+    var grp = new THREE.Group(), n = 0, NEED = 4, S = null, next = 0, done = false, star = ndOrb(0xfff2a0, .4), sh = ndDisc(0, 0, 0, 1.3, 0xfff2a0, .3); grp.add(star); grp.add(sh); star.visible = sh.visible = false;
     grp.add(ndDisc(0, 0, 7.8, 8.0, 0xfff2a0, .5));
     return ndAdd('starfall', grp, {
       keep: function () { return [[0, 0, 9]] }, dbg: function () { return { s: S ? [S.x, S.z, S.y] : null, n: n } },
@@ -2192,8 +2192,8 @@ window.Rooms3D = (function () {
         if (done) return;
         if (!S && t > next) { var a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * 7; S = { x: r * Math.cos(a), z: r * Math.sin(a), t0: t, y: 11 }; star.visible = sh.visible = true }
         if (S) {
-          var e = (t - S.t0) / 2.2; S.y = Math.max(.7, 11 * (1 - e) + .7 * e); star.position.set(S.x, S.y, S.z); sh.position.set(S.x, .05, S.z); sh.material.opacity = .15 + .6 * Math.min(1, e);
-          if (S.y < 2.2 && ndDist(p, S.x, S.z) < 1.4) { n++; SFX('star'); S = null; star.visible = sh.visible = false; next = t + .3; updateChip(true); if (n >= NEED) { done = true; completeDev('🌠 별똥별을 모두 받았어요!') } }
+          var e = (t - S.t0) / 3.0; S.y = Math.max(.7, 11 * (1 - e) + .7 * e); star.position.set(S.x, S.y, S.z); sh.position.set(S.x, .05, S.z); sh.material.opacity = .15 + .6 * Math.min(1, e);
+          if (S.y < 2.2 && ndDist(p, S.x, S.z) < 1.9) { n++; SFX('star'); S = null; star.visible = sh.visible = false; next = t + .3; updateChip(true); if (n >= NEED) { done = true; completeDev('🌠 별똥별을 모두 받았어요!') } }
           else if (e > 1.2) { S = null; star.visible = sh.visible = false; next = t + .4 }
         }
       }
@@ -2202,17 +2202,17 @@ window.Rooms3D = (function () {
 
   /* 18. 탐조등 피해 숨어들기 */
   ND.searchlight = function (col) {
-    var grp = new THREE.Group(), ba = 0, armed = false, grace = 0, done = false, a0 = Math.random() * 6.283, st = { x: 11 * Math.cos(a0), z: 11 * Math.sin(a0) }, beam = ndFan(12.5, .28, 0xfff2a0, .4);
+    var grp = new THREE.Group(), ba = 0, armed = false, grace = 0, done = false, a0 = Math.random() * 6.283, st = { x: 11 * Math.cos(a0), z: 11 * Math.sin(a0) }, beam = ndFan(12.5, .2, 0xfff2a0, .4);
     grp.add(beam); var tw = new THREE.Mesh(new THREE.CylinderGeometry(.5, .8, 3, 12), mat(0x4a4a5a)); tw.position.y = 1.5; grp.add(tw);
     grp.add(ndDisc(0, 0, 0, 2.0, 0x66ff99, .5)); grp.add(ndDisc(st.x, st.z, 0, 1.5, 0x66aaff, .6)); grp.add(ndPole(0, 0, 0x66ff99, 6, 2, .12));
     return ndAdd('searchlight', grp, {
       keep: function () { return [[0, 0, 13]] }, dbg: function () { return { a: ba, st: [st.x, st.z], tw: [0, 0] } },
       hint: function () { return '🔦 파란 출발 고리를 밟고, 탐조등 빛에 들키지 않게 가운데 탑 초록 원까지 달려가세요' },
       update: function (t, dt, p) {
-        ba = t * 1.0; beam.rotation.y = -ba; if (done) return; if (ndDist(p, st.x, st.z) < 1.6) armed = true;
+        ba = t * .65; beam.rotation.y = -ba; if (done) return; if (ndDist(p, st.x, st.z) < 1.6) armed = true;
         var r = Math.hypot(p.x, p.z);
         if (r < 2.0 && armed) { done = true; completeDev('🔦 들키지 않고 탑에 도착했어요!'); return }
-        if (armed && t > grace && r > 2.2 && r < 12.5) { var d = Math.atan2(p.z, p.x) - ba; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) < .27) { p.x = st.x; p.z = st.z; grace = t + 1.2; toast('🔦 들켰어요! 출발 고리로', 1.8); SFX('wrong'); updateChip(true) } }
+        if (armed && t > grace && r > 2.2 && r < 12.5) { var d = Math.atan2(p.z, p.x) - ba; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) < .2) { p.x = st.x; p.z = st.z; grace = t + 1.2; toast('🔦 들켰어요! 출발 고리로', 1.8); SFX('wrong'); updateChip(true) } }
       }
     });
   };
@@ -2231,8 +2231,8 @@ window.Rooms3D = (function () {
         var c = Math.floor(t / 4), e = t % 4; if (c !== cyc) { cyc = c; dir = Math.random() < .5 ? -1 : 1 }
         ph = e < 1 ? 'calm' : e < 1.8 ? 'warn' : e < 3.4 ? 'blow' : 'calm'; arrow.visible = ph !== 'calm'; arrow.position.z = dir * 2.2; arrow.material.opacity = 1;
         if (done) return; if (ndDist(p, st.x, st.z) < 1.5) armed = true;
-        if (ph === 'blow' && jy < .3 && Math.abs(p.x) < 10.5) p.z += dir * 4.6 * dt;
-        if (armed && jy < .3 && Math.abs(p.z) > 3.3 && Math.abs(p.x) < 10) { p.x = st.x; p.z = st.z; toast('🌪️ 구덩이에 빠졌어요! 처음으로', 1.8); SFX('wrong'); updateChip(true) }
+        if (ph === 'blow' && jy < .3 && Math.abs(p.x) < 10.5) p.z += dir * 2.8 * dt;
+        if (armed && jy < .3 && Math.abs(p.z) > 3.7 && Math.abs(p.x) < 10) { p.x = st.x; p.z = st.z; toast('🌪️ 구덩이에 빠졌어요! 처음으로', 1.8); SFX('wrong'); updateChip(true) }
         if (ndDist(p, gl.x, gl.z) < 1.4) { done = true; completeDev('🌪️ 돌풍을 뚫고 건넜어요!') }
       }
     });
@@ -2248,7 +2248,7 @@ window.Rooms3D = (function () {
       keep: function () { return [[0, 0, 12]] }, dbg: function () { return { st: [st.x, st.z], gl: [gl.x, gl.z] } },
       hint: function () { return '🏃 컨베이어가 뒤로 밀어요! 쉬는 틈을 타 달려서 노란 고리까지 (점프하면 덜 밀려요)' },
       update: function (t, dt, p) {
-        var e = t % 3.4; spd = e < 2.3 ? 3.6 : .6; A.forEach(function (s) { s.position.x -= spd * dt; if (s.position.x < -8) s.position.x += 16 });
+        var e = t % 3.4; spd = e < 2.3 ? 2.2 : 0; A.forEach(function (s) { s.position.x -= spd * dt; if (s.position.x < -8) s.position.x += 16 });
         if (done) return; if (ndDist(p, st.x, st.z) < 1.5) armed = true;
         if (armed && jy < .3 && Math.abs(p.x) < 8 && Math.abs(p.z) < 2.2) p.x -= spd * dt;
         if (ndDist(p, gl.x, gl.z) < 1.4) { done = true; completeDev('🏃 컨베이어를 이겨내고 도착했어요!') }
@@ -2357,14 +2357,14 @@ window.Rooms3D = (function () {
     var grp = new THREE.Group(), hub = rspot([], 1), O = [], i, got = 0, done = false;
     ndBound(hub, 8.5 * KS);
     grp.add(ndDisc(hub.x, hub.z, 2.1, 2.3, 0xffe27a, .35)); grp.add(ndDisc(hub.x, hub.z, 3.3, 3.5, 0xffe27a, .35)); grp.add(ndPole(hub.x, hub.z, 0xffe27a, 4, .4, .25));
-    for (i = 0; i < 4; i++) { var o = ndOrb([0xff6a6a, 0x6ab0ff, 0x6aff9a, 0xffd24a][i], .3); grp.add(o); O.push({ g: o, a0: i * 1.57, R: i % 2 ? 3.4 : 2.2, w: (i % 2 ? -.7 : .9), got: false, x: 0, z: 0 }) }
+    for (i = 0; i < 3; i++) { var o = ndOrb([0xff6a6a, 0x6ab0ff, 0x6aff9a, 0xffd24a][i], .3); grp.add(o); O.push({ g: o, a0: i * 1.57, R: i % 2 ? 3.4 : 2.2, w: (i % 2 ? -.45 : .55), got: false, x: 0, z: 0 }) }
     return ndAdd('orbit', grp, {
       keep: function () { return [[hub.x, hub.z, 4.6]] }, dbg: function () { return { hub: [hub.x, hub.z], o: O.map(function (q) { return [q.x, q.z, q.got] }) } },
-      hint: function () { return '🪐 구슬 ' + got + '/4 — 돌고 있는 빛 구슬에 닿으면 붙잡아요!' },
+      hint: function () { return '🪐 구슬 ' + got + '/3 — 돌고 있는 빛 구슬에 닿으면 붙잡아요!' },
       update: function (t, dt, p) {
         O.forEach(function (q) {
           if (q.got) return; var a = q.a0 + q.w * t; q.x = hub.x + q.R * Math.sin(a); q.z = hub.z + q.R * Math.cos(a); q.g.position.set(q.x, .9 + Math.sin(t * 3 + q.a0) * .12, q.z);
-          if (Math.hypot(p.x - q.x, p.z - q.z) < 1.0 && jy < 1.5) { q.got = true; q.g.visible = false; got++; SFX('catch'); if (got >= 4) { if (!done) { done = true; completeDev('🪐 빛 구슬을 모두 붙잡았어요!') } } else { toast('🪐 ' + got + '/4', 1.2); updateChip(true) } }
+          if (Math.hypot(p.x - q.x, p.z - q.z) < 1.5 && jy < 1.5) { q.got = true; q.g.visible = false; got++; SFX('catch'); if (got >= 3) { if (!done) { done = true; completeDev('🪐 빛 구슬을 모두 붙잡았어요!') } } else { toast('🪐 ' + got + '/3', 1.2); updateChip(true) } }
         });
       }
     });
@@ -2385,9 +2385,9 @@ window.Rooms3D = (function () {
       update: function (t, dt, p) {
         if (done) return;
         if (act < 0 && t > nextAt) { var k; do { k = Math.floor(Math.random() * 6) } while (k === W.lastK); W.lastK = k; act = k; tAct = t }
-        if (act >= 0 && t - tAct > 2.6) { act = -1; nextAt = t + .6 }
+        if (act >= 0 && t - tAct > 3.8) { act = -1; nextAt = t + .6 }
         W.forEach(function (q, k) { var on = k === act; q.mm.emissive.setHex(on ? 0xffc83a : 0x222222); q.pm.scale.y = on ? 2.6 + .2 * Math.sin(t * 10) : 1; q.pm.position.y = .3 * q.pm.scale.y });
-        if (act >= 0 && Math.hypot(p.x - W[act].x, p.z - W[act].z) < 1.15 && jy < 1.2) { hits++; SFX('coin'); act = -1; nextAt = t + .5; if (hits >= 6) { done = true; completeDev('🔨 기둥을 모두 두드렸어요!') } else { toast('🔨 ' + hits + '/6', 1); updateChip(true) } }
+        if (act >= 0 && Math.hypot(p.x - W[act].x, p.z - W[act].z) < 1.15 && jy < 1.2) { hits++; SFX('coin'); act = -1; nextAt = t + .5; if (hits >= 4) { done = true; completeDev('🔨 기둥을 모두 두드렸어요!') } else { toast('🔨 ' + hits + '/4', 1); updateChip(true) } }
       }
     });
   };
@@ -2447,10 +2447,10 @@ window.Rooms3D = (function () {
     grp.add(g); grp.add(sh); world.add(grp);
     return {
       type: 'wisp', wpos: pos, grp: grp, hide: function () { grp.visible = false },
-      hint: function () { return '✨ 빛의 정령 ' + got + '/3 — 도망가요! 쫓아가서 붙잡으세요' },
+      hint: function () { return '✨ 빛의 정령 ' + got + '/2 — 도망가요! 쫓아가서 붙잡으세요' },
       update: function (t, dt, p) {
         var dx = pos.x - p.x, dz = pos.z - p.z, d = Math.hypot(dx, dz) || 1;
-        if (d < 6) { var sp = (d < 3 ? 4.6 : 3.6) * dt, sd = Math.sin(t * .7) > 0 ? 1 : -1; pos.x += (dx / d - dz / d * .7 * sd) * sp; pos.z += (dz / d + dx / d * .7 * sd) * sp }
+        if (d < 4.5) { var sp = (d < 3 ? 2.8 : 2.2) * dt, sd = Math.sin(t * .7) > 0 ? 1 : -1; pos.x += (dx / d - dz / d * .7 * sd) * sp; pos.z += (dz / d + dx / d * .7 * sd) * sp }
         var rr = Math.hypot(pos.x, pos.z), RB = 7.2 * K; if (rr > RB) { pos.x *= RB / rr; pos.z *= RB / rr }
         var pd = Math.hypot(pos.x, pos.z + 3.4 * K), PR = 1.6 * K; if (pd < PR && pd > 0) { pos.x = pos.x / pd * PR; pos.z = (pos.z + 3.4 * K) / pd * PR - 3.4 * K }
         for (var i = 0; i < obs.length; i++) { var o = obs[i], ox = pos.x - o.x, oz = pos.z - o.z, od = Math.hypot(ox, oz), R = o.r + .4; if (od < R && od > 0) { pos.x = o.x + ox / od * R; pos.z = o.z + oz / od * R } }
@@ -2458,8 +2458,8 @@ window.Rooms3D = (function () {
         core.rotation.y = t * 3; tr.rotation.x = t * 2; tr.rotation.y = t * 1.3; ha.material.opacity = .25 + .1 * Math.sin(t * 6);
         if (d < 1.15 && jy < 1.4 && t - lastT > .6) {
           lastT = t; got++; SFX('catch');
-          if (got >= 3) completeDev('✨ 빛의 정령을 모두 붙잡았어요!');
-          else { toast('✨ 붙잡았어요! ' + got + '/3', 1.8); var np = rspot([{ x: p.x, z: p.z }], 8); pos.x = np.x; pos.z = np.z; updateChip(true) }
+          if (got >= 2) completeDev('✨ 빛의 정령을 모두 붙잡았어요!');
+          else { toast('✨ 붙잡았어요! ' + got + '/2', 1.8); var np = rspot([{ x: p.x, z: p.z }], 8); pos.x = np.x; pos.z = np.z; updateChip(true) }
         }
       }
     };
@@ -2487,11 +2487,11 @@ window.Rooms3D = (function () {
           }
         });
         var n2 = rings.filter(function (q) { return q.on }).length;
-        if (lit0 >= 0 && n2 < 4 && t - lit0 > 16) { reset(); toast('⏱ 시간 초과! 다시 도전하세요', 2); updateChip(true) }
-        var left = lit0 >= 0 ? Math.max(0, 16 - (t - lit0)) : 16;
+        if (lit0 >= 0 && n2 < 4 && t - lit0 > 28) { reset(); toast('⏱ 시간 초과! 다시 도전하세요', 2); updateChip(true) }
+        var left = lit0 >= 0 ? Math.max(0, 28 - (t - lit0)) : 28;
         rings.forEach(function (r, i) {
           var pu = .5 + .5 * Math.sin(t * 4 + i);
-          r.m.color.setHex(r.on ? 0xffe27a : (lit0 >= 0 ? (left < 5 ? 0xff6a6a : 0x88ccff) : 0x667788)); r.m.opacity = r.on ? .95 : .55 + .2 * pu;
+          r.m.color.setHex(r.on ? 0xffe27a : (lit0 >= 0 ? (left < 8 ? 0xff6a6a : 0x88ccff) : 0x667788)); r.m.opacity = r.on ? .95 : .55 + .2 * pu;
           r.pm.opacity = r.on ? .3 : .1 + .05 * pu
         });
       }
@@ -2542,7 +2542,7 @@ window.Rooms3D = (function () {
   }
   function buildCoinrun(col) {
     var grp = new THREE.Group(), coins = [], hz = [], sp = [], i, got = 0;
-    for (i = 0; i < 5; i++) {
+    for (i = 0; i < 4; i++) {
       var s = rspot(sp, 4.2); sp.push(s);
       var cg = new THREE.Group();
       var c = new THREE.Mesh(new THREE.CylinderGeometry(.42, .42, .1, 20), glowMat(0xffd23a, .9)); c.rotation.x = Math.PI / 2; cg.add(c);
@@ -2550,15 +2550,15 @@ window.Rooms3D = (function () {
       var bm = new THREE.Mesh(new THREE.CylinderGeometry(.08, .08, 6, 6, 1, true), new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: .35, blending: THREE.AdditiveBlending, depthWrite: false })); bm.position.y = 2.7; cg.add(bm);
       cg.position.set(s.x, 1.0, s.z); grp.add(cg); coins.push({ g: cg, c: c, x: s.x, z: s.z, got: false });
     }
-    for (i = 0; i < 3; i++) {
+    for (i = 0; i < 2; i++) {
       var m = new THREE.Group(); var b = new THREE.Mesh(new THREE.IcosahedronGeometry(.5, 0), mat(0xff3a4a, { emissive: 0xff1a2a, emissiveIntensity: .9, flatShading: true })); m.add(b);
       var ha = new THREE.Mesh(new THREE.SphereGeometry(.95, 12, 10), new THREE.MeshBasicMaterial({ color: 0xff3a4a, transparent: true, opacity: .2, blending: THREE.AdditiveBlending, depthWrite: false })); m.add(ha);
-      grp.add(m); hz.push({ m: m, b: b, a0: Math.random() * 6.28, R: (2.8 + i * 1.9) * K, sp: (i % 2 ? -1 : 1) * (.34 + i * .07), x: 0, z: 0 });
+      grp.add(m); hz.push({ m: m, b: b, a0: Math.random() * 6.28, R: (2.8 + i * 1.9) * K, sp: (i % 2 ? -1 : 1) * (.22 + i * .05), x: 0, z: 0 });
     }
     world.add(grp); var hitT = 0;
     return {
       type: 'coinrun', coins: coins, grp: grp, hide: function () { grp.visible = false },
-      hint: function () { return '🪙 금화 ' + got + '/5 — 빨간 위험체를 피하세요! (닿으면 처음부터)' },
+      hint: function () { return '🪙 금화 ' + got + '/4 — 빨간 위험체를 피하세요! (닿으면 처음부터)' },
       update: function (t, dt, p) {
         hz.forEach(function (h) {
           var a = h.a0 + h.sp * t; h.x = h.R * Math.sin(a); h.z = -h.R * Math.cos(a) * .9 - 1.2 * K; h.m.position.set(h.x, .9 + Math.sin(t * 3 + h.a0) * .15, h.z); h.b.rotation.x = t * 2; h.b.rotation.y = t * 1.5;
@@ -2572,7 +2572,7 @@ window.Rooms3D = (function () {
           if (c.got) return; c.c.rotation.z = t * 3; c.g.position.y = 1 + Math.sin(t * 3 + i) * .1;
           if (Math.hypot(p.x - c.x, p.z - c.z) < 1.2 && jy < 1.6) {
             c.got = true; c.g.visible = false; got++; SFX('coin');
-            if (got >= 5) completeDev('🪙 금화 5개를 모두 모았어요!'); else { toast('🪙 ' + got + '/5', 1.2); updateChip(true) }
+            if (got >= 4) completeDev('🪙 금화 4개를 모두 모았어요!'); else { toast('🪙 ' + got + '/4', 1.2); updateChip(true) }
           }
         });
       }
@@ -2588,13 +2588,13 @@ window.Rooms3D = (function () {
     move(null);
     return {
       type: 'charge', padf: function () { return [pad.x, pad.z] }, grp: grp, hide: function () { grp.visible = false },
-      hint: function () { return '🔋 충전 ' + done + '/3 — 빛나는 원 위에 서서 게이지가 찰 때까지 기다리세요' },
+      hint: function () { return '🔋 충전 ' + done + '/2 — 빛나는 원 위에 서서 게이지가 찰 때까지 기다리세요' },
       update: function (t, dt, p) {
         var on = Math.hypot(p.x - pad.x, p.z - pad.z) < 1.3 && jy < .8;
-        prog = on ? Math.min(1, prog + dt / 3) : Math.max(0, prog - dt * .6);
+        prog = on ? Math.min(1, prog + dt / 2) : Math.max(0, prog - dt * .6);
         fill.scale.setScalar(Math.max(.01, prog)); fill.material.color.setHex(prog > .66 ? 0x6aff9a : (prog > .33 ? 0xffe27a : 0xffa24a));
         rg.rotation.z = t * .8; bm.material.opacity = .15 + .25 * prog + .05 * Math.sin(t * 4);
-        if (prog >= 1) { done++; SFX('charge'); if (done >= 3) { completeDev('🔋 충전이 모두 끝났어요!') } else { toast('🔋 충전 완료! 다음 장소로 이동하세요 ' + done + '/3', 2.2); move({ x: pad.x, z: pad.z }); updateChip(true) } }
+        if (prog >= 1) { done++; SFX('charge'); if (done >= 2) { completeDev('🔋 충전이 모두 끝났어요!') } else { toast('🔋 충전 완료! 다음 장소로 이동하세요 ' + done + '/2', 2.2); move({ x: pad.x, z: pad.z }); updateChip(true) } }
       }
     };
   }
