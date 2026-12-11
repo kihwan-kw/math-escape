@@ -1048,7 +1048,7 @@ window.Rooms3D = (function () {
     ascend: function (n) { return n + ': 발판에 적힌 수를 작은 수부터 큰 수 순서로 밟으세요! (음수도 있어요)' },
     orbit: function (n) { return n + ': 빙글빙글 도는 빛 구슬 4개에 닿아 붙잡으세요!' },
     whack: function (n) { return n + ': 빛나며 솟아오르는 기둥에 얼른 닿으세요! 6번이면 돼요.' },
-    guide: function (n) { return n + ': 안내자 가까이에서 따라가세요! 너무 멀어지면 멈춰 서요.' },
+    guide: function (n) { return n + ': 노란 빛 안내자를 따라가세요! 가는 길이 노란 선으로 보여요. 3곳을 지나면 끝!' },
     ladder: function (n) { return n + ': ' + (SCN === 'lab' ? (curIdx === 1 ? '빛나는 얼음을 깨 보세요. 얼음 속에 묻힌' : '빛나는 곳의 장치를 작동해 보세요. 숨겨져 있던') + ' 사다리로 높은 곳에 올라가 문제를 찾아요!' : '빛나는 땅을 파 보세요. 묻혀 있는 사다리로 높은 곳에 올라가 문제를 찾아요!') }
   };
   function buildClue(i) {
@@ -2395,16 +2395,17 @@ window.Rooms3D = (function () {
   /* 20. 안내자 따라가기: 안내자가 멈추지 않게 가까이서 따라간다 */
   ND.guide = function (col) {
     var grp = new THREE.Group(), WP = [], i, n = 0, done = false, sp = [];
-    for (i = 0; i < 5; i++) { var s = rspot(sp, 5); sp.push(s); WP.push(s) }
+    for (i = 0; i < 4; i++) { var s = rspot(sp, 5), tr = 0; while (i > 0 && tr++ < 80) { var dq = Math.hypot(s.x - WP[i - 1].x, s.z - WP[i - 1].z); if (dq <= 11 && dq >= 5) break; s = rspot(sp, 5) } sp.push(s); WP.push(s) }
+    for (i = 1; i < WP.length; i++) { var a0 = WP[i - 1], b0 = WP[i], ln = new THREE.Mesh(new THREE.PlaneGeometry(Math.hypot(b0.x - a0.x, b0.z - a0.z), .5), new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: .22, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })); ln.rotation.order = 'YXZ'; ln.rotation.x = -Math.PI / 2; ln.rotation.y = -Math.atan2(b0.z - a0.z, b0.x - a0.x); ln.position.set((a0.x + b0.x) / 2, .05, (a0.z + b0.z) / 2); grp.add(ln) }
     var g = { x: WP[0].x, z: WP[0].z }, tgt = 1, o = ndOrb(0xffe27a, .35); grp.add(o);
     WP.forEach(function (q, k) { if (k > 0) { grp.add(ndDisc(q.x, q.z, .5, .8, 0xffe27a, .35)) } });
     return ndAdd('guide', grp, {
       pads: WP.slice(1), dbg: function () { return { g: [g.x, g.z], tgt: tgt } },
-      hint: function () { return '🏮 안내자 ' + n + '/4 — 안내자 가까이에서 따라가세요. 멀어지면 멈춰요!' },
+      hint: function () { return '🏮 안내자 ' + n + '/3 — 노란 빛 안내자를 따라가세요. 너무 멀어지면 기다려 줘요' },
       update: function (t, dt, p) {
-        if (done) return; var d = Math.hypot(p.x - g.x, p.z - g.z), near = d < 6, w = WP[tgt], dx = w.x - g.x, dz = w.z - g.z, dd = Math.hypot(dx, dz);
-        if (near && d > 1.1) { var sp2 = Math.min(3.2 * dt, dd); g.x += dx / (dd || 1) * sp2; g.z += dz / (dd || 1) * sp2 }
-        if (dd < .4) { n++; SFX('chime'); tgt++; if (tgt >= WP.length) { done = true; completeDev('🏮 안내자를 끝까지 따라갔어요!'); return } updateChip(true) }
+        if (done) return; var d = Math.hypot(p.x - g.x, p.z - g.z), near = d < 14, w = WP[tgt], dx = w.x - g.x, dz = w.z - g.z, dd = Math.hypot(dx, dz);
+        if (near) { var sp2 = Math.min((d < 3 ? 2.2 : 4.2) * dt, dd); g.x += dx / (dd || 1) * sp2; g.z += dz / (dd || 1) * sp2 }
+        if (dd < .6) { n++; SFX('chime'); tgt++; if (tgt >= WP.length) { done = true; completeDev('🏮 안내자를 끝까지 따라갔어요!'); return } updateChip(true) }
         o.position.set(g.x, 1.1 + Math.sin(t * 3) * .15, g.z); o.children[1].material.opacity = near ? .3 : .08 + .08 * Math.sin(t * 6);
       }
     });
